@@ -158,7 +158,8 @@
 - v360-v365 released 2026-11-16/17 (UX plan, table phone layout, music on every page); production on v365, repo at 5fbc2fe
 - PRODUCTION NOW BEHIND CADDY (2026-11-19 16:53 UTC, done from the Character Creator session with the user's permission): Caddy (systemd, /etc/caddy/Caddyfile) owns 443/80 and proxies https://dnd.kimse.me -> char-sheet on 127.0.0.1:3000. char-sheet .env: PORT=3000, TRUST_PROXY=1, SSL_KEY/SSL_CERT commented out (backup .env.before-caddy). Caddy renews certificates itself, so renew-cert.sh and certbot are no longer needed. Restart char-sheet as before (node server.js in its screen); it no longer binds 443/80. Rollback: E:\cc\context\deploy.md. Backup: ~/hdd1/dnd-new-bk-20261119-caddy.
 - v366 (worked-out AC/speed/saves saved server-side + HOST env) and v367 (weapon attacks follow STR/DEX/proficiency, lib/weapon-attack.js) released 2026-11-20; production on v367, repo at b739e80. Prod .env should get HOST=127.0.0.1 (behind Caddy) - not yet set.
+- v370 (book-imported spellcasters whose lists are only text in spellcasting headerEntries get Cast a Spell) released 2026-12-02: uploaded, production restarted and serving v370, repo at 35cec6c. On the prod server, screen cc is the separate Character Creator app; the dnd-new server is the other screen (find it by the shell whose cwd is hdd1/dnd-new).
 ---
 
-*Last updated: 2026-11-20*
+*Last updated: 2026-12-02*
 *This file is the source of truth for persistent facts. Edit directly to update.*
