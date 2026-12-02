@@ -21,6 +21,11 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [371] — 2026-12-02 — Map list in alphabetical order
+
+- **Prepare Map**: the map dropdown now lists maps alphabetically by name
+  (ignoring case, with "Map 2" before "Map 10").
+
 ## [370] — 2026-12-02 — Book-imported spellcasters can cast
 
 Fixes the missing **Cast a Spell** button for monsters imported from books.

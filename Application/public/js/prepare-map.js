@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-21 18:25
+// Written by Irmak Hakman — 2026-12-02 21:47
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -158,8 +158,10 @@ function renderMapList() {
     sel.innerHTML = '<option value="">No maps yet</option>';
     sel.value = '';
   } else {
+    // Alphabetical by name (case-insensitive, "Map 2" before "Map 10"); `maps` keeps its own order.
+    const byName = [...maps].sort((a, b) => (a.name || 'Untitled').localeCompare(b.name || 'Untitled', undefined, { sensitivity: 'base', numeric: true }));
     sel.innerHTML = '<option value="">— Select a map —</option>' +
-      maps.map(m => `<option value="${esc(m.id)}">${esc(m.name || 'Untitled')}</option>`).join('');
+      byName.map(m => `<option value="${esc(m.id)}">${esc(m.name || 'Untitled')}</option>`).join('');
     sel.value = currentMapId || '';
   }
   renderMapMeta();
