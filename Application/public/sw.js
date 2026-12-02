@@ -1,8 +1,8 @@
-// Written by Irmak Hakman — 2026-11-21 18:23
+// Written by Irmak Hakman — 2026-12-02 21:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
-const CACHE = 'rpg-v369';
+const CACHE = 'rpg-v370';
 
 const STATIC = [
   // Core pages

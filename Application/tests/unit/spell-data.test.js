@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-11 17:46
+// Written by Irmak Hakman — 2026-12-02 21:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -427,6 +427,28 @@ describe('monster spellcasting written only as text', () => {
     expect(S.monsterSpellcasting({ action: [{ name: 'Bite', entries: ['At will: chomp'] }] }).groups).toEqual([]);
     const both = { spellcasting: [{ will: ['{@spell light}'] }], action: ECE.action };
     expect(S.monsterSpellcasting(both).groups.map(g => g.label)).toEqual(['At will']);
+  });
+
+  it('reads lists written only in a structured entry\'s header (book imports)', () => {
+    const LICH = { spellcasting: [
+      { name: 'Spellcasting', type: 'spellcasting', displayAs: 'action', headerEntries: [
+        'The lich casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 21):',
+        'At will: {@spell Detect Magic}, {@spell Mage Hand}',
+        '2/day each: {@spell Speak with Dead}, {@spell Wall of Force}',
+        '1/day each: {@spell Create Undead} (level 8 version), {@spell Power Word Kill}'] },
+      { name: 'Protective Magic', type: 'spellcasting', displayAs: 'action', headerEntries: [
+        'The lich casts {@spell Counterspell} or {@spell Shield} in response to the spell\'s trigger.',
+        'At will: {@spell Counterspell}, {@spell Shield}'] }] };
+    const sc = S.monsterSpellcasting(LICH);
+    expect(sc.dc).toBe('21');
+    expect(sc.groups.map(g => [g.key, g.label, g.spells.map(r => r.name)])).toEqual([
+      ['0:will', 'At will', ['Detect Magic', 'Mage Hand']],
+      ['0:daily:2e', '2/day each', ['Speak with Dead', 'Wall of Force']],
+      ['0:daily:1e', '1/day each', ['Create Undead', 'Power Word Kill']],
+      ['1:will', 'At will', ['Counterspell', 'Shield']]]);
+    const rows = S.monsterSpellRows(LICH, { '0:daily:1e|power word kill': 1 }, () => null);
+    expect(rows.find(r => r.s.name === 'Power Word Kill').how.castable).toBe(false);
+    expect(rows.find(r => r.s.name === 'Create Undead').how.castable).toBe(true);
   });
 });
 

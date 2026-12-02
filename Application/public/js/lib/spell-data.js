@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-02 21:37
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -645,44 +645,63 @@ function monsterSpellcastingFromText(data) {
   for (const sec of ['trait', 'action', 'bonus', 'reaction', 'legendary']) {
     for (const e of (Array.isArray(data[sec]) ? data[sec] : [])) {
       if (!e || !/spellcasting/i.test(String(e.name || ''))) continue;
-      const sc = { name: e.name, headerEntries: [], displayAs: sec };
-      // Each list starts at its label, wherever the line breaks fall.
-      const text = _spEntryStrings(e.entries || e.entry).join('\n');
-      const LABEL = /(at will|cantrips(?:\s*\(at will\))?|\d+\s*\/\s*(?:day|long rest|short rest|rest|week)(?:\s+each)?|\d+(?:st|nd|rd|th)[\s-]level(?:\s*\(\s*\d+\s*slots?\s*\))?)\s*:/gi;
-      const marks = [];
-      let m;
-      while ((m = LABEL.exec(text))) marks.push({ at: m.index, end: LABEL.lastIndex, label: m[1].toLowerCase() });
-      if (!marks.length) continue;
-      sc.headerEntries.push(text.slice(0, marks[0].at).trim());
-      let any = false;
-      marks.forEach((mk, i) => {
-        const body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : text.length).split(/\n\s*\n/)[0];
-        const refs = _spListRefs(body);
-        if (!refs.length) return;
-        any = true;
-        const lab = mk.label;
-        let x;
-        if (lab === 'at will') (sc.will = sc.will || []).push(...refs);
-        else if (lab.startsWith('cantrip')) ((sc.spells = sc.spells || {})[0] = { spells: refs });
-        else if ((x = /^(\d+)\s*\/\s*(day|long rest|short rest|rest|week)(\s+each)?/.exec(lab))) {
-          const period = x[2] === 'day' ? 'daily' : x[2] === 'week' ? 'weekly' : 'rest';
-          const key = x[1] + (x[3] ? 'e' : '');
-          const by = (sc[period] = sc[period] || {});
-          (by[key] = by[key] || []).push(...refs);
-        } else if ((x = /^(\d+)(?:st|nd|rd|th)[\s-]level(?:\s*\(\s*(\d+)\s*slots?)?/.exec(lab))) {
-          (sc.spells = sc.spells || {})[x[1]] = { slots: parseInt(x[2], 10) || 0, spells: refs };
-        }
-      });
-      if (any) out.push(sc);
+      const sc = _spListsFromText(_spEntryStrings(e.entries || e.entry).join('\n'), { name: e.name, displayAs: sec });
+      if (sc) out.push(sc);
     }
   }
   return out;
 }
 
+/**
+ * The spell lists written in `text` ("At will: …", "2/day each: …") added to
+ * `base` in the 5etools spellcasting shape, with the text before the first
+ * list as its header; null when the text holds no list.
+ */
+function _spListsFromText(text, base) {
+  const sc = { ...base, headerEntries: [] };
+  // Each list starts at its label, wherever the line breaks fall.
+  const LABEL = /(at will|cantrips(?:\s*\(at will\))?|\d+\s*\/\s*(?:day|long rest|short rest|rest|week)(?:\s+each)?|\d+(?:st|nd|rd|th)[\s-]level(?:\s*\(\s*\d+\s*slots?\s*\))?)\s*:/gi;
+  const marks = [];
+  let m;
+  while ((m = LABEL.exec(text))) marks.push({ at: m.index, end: LABEL.lastIndex, label: m[1].toLowerCase() });
+  if (!marks.length) return null;
+  sc.headerEntries.push(text.slice(0, marks[0].at).trim());
+  let any = false;
+  marks.forEach((mk, i) => {
+    const body = text.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : text.length).split(/\n\s*\n/)[0];
+    const refs = _spListRefs(body);
+    if (!refs.length) return;
+    any = true;
+    const lab = mk.label;
+    let x;
+    if (lab === 'at will') (sc.will = sc.will || []).push(...refs);
+    else if (lab.startsWith('cantrip')) ((sc.spells = sc.spells || {})[0] = { spells: refs });
+    else if ((x = /^(\d+)\s*\/\s*(day|long rest|short rest|rest|week)(\s+each)?/.exec(lab))) {
+      const period = x[2] === 'day' ? 'daily' : x[2] === 'week' ? 'weekly' : 'rest';
+      const key = x[1] + (x[3] ? 'e' : '');
+      const by = (sc[period] = sc[period] || {});
+      (by[key] = by[key] || []).push(...refs);
+    } else if ((x = /^(\d+)(?:st|nd|rd|th)[\s-]level(?:\s*\(\s*(\d+)\s*slots?)?/.exec(lab))) {
+      (sc.spells = sc.spells || {})[x[1]] = { slots: parseInt(x[2], 10) || 0, spells: refs };
+    }
+  });
+  return any ? sc : null;
+}
+
+/**
+ * A structured spellcasting entry whose lists are only written in its header
+ * ("At will: …" lines, as some book imports store them) read as lists; any
+ * other entry as it is.
+ */
+function _spReadTextLists(sc) {
+  if (!sc || typeof sc !== 'object' || sc.will || sc.daily || sc.rest || sc.weekly || sc.spells) return sc;
+  return _spListsFromText(_spEntryStrings(sc.headerEntries).join('\n'), sc) || sc;
+}
+
 function monsterSpellcasting(data) {
   const out = { dc: '', hit: '', casterLevel: 0, groups: [] };
   const list = Array.isArray(data && data.spellcasting) && data.spellcasting.length
-    ? data.spellcasting : monsterSpellcastingFromText(data);
+    ? data.spellcasting.map(_spReadTextLists) : monsterSpellcastingFromText(data);
   list.forEach((sc, i) => {
     if (!sc || typeof sc !== 'object') return;
     const head = JSON.stringify(sc.headerEntries || []);

@@ -21,6 +21,15 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [370] — 2026-12-02 — Book-imported spellcasters can cast
+
+Fixes the missing **Cast a Spell** button for monsters imported from books.
+
+- A monster whose spell lists are only written out in its Spellcasting text
+  ("At will: …", "2/day each: …") now gets its spells read from that text, both
+  for the Cast a Spell button on the table and for the server's cast check. This
+  covers every book-imported spellcaster, such as Sammaster.
+
 ## [369] — 2026-11-21 — Table readable with light templates
 
 Released 2026-11-21.
