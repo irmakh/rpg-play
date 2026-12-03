@@ -160,7 +160,8 @@
 - v366 (worked-out AC/speed/saves saved server-side + HOST env) and v367 (weapon attacks follow STR/DEX/proficiency, lib/weapon-attack.js) released 2026-11-20; production on v367, repo at b739e80. Prod .env should get HOST=127.0.0.1 (behind Caddy) - not yet set.
 - v370 (book-imported spellcasters whose lists are only text in spellcasting headerEntries get Cast a Spell) released 2026-12-02: uploaded, production restarted and serving v370, repo at 35cec6c. On the prod server, screen cc is the separate Character Creator app; the dnd-new server is the other screen (find it by the shell whose cwd is hdd1/dnd-new).
 - v371 (Prepare Map map list alphabetical) released 2026-12-02: production serving v371, repo at 4fdce39. Nothing pending.
+- v374 (Translate to Turkish: js/lib/translate.js uses Chrome/Edge built-in Translator API on-device, nothing stored; opt blocks in with data-xl (flag button) or data-xl-auto (chat), translate="no" to skip) released 2026-12-03: production serving v374, repo at a476fc7. Prod server has only 954MB RAM and no swap - do not install memory-heavy services (e.g. LibreTranslate) there. Nothing pending.
 ---
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-03*
 *This file is the source of truth for persistent facts. Edit directly to update.*
