@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -726,6 +726,7 @@ async function calSaveEvent() {
   } catch { setSaveStatus('Save failed', true); }
 }
 
+// The DM is asked first, and still gets Undo on the notice (v384).
 function calConfirmDelete(id) {
   if (!confirm('Delete this event?')) return;
   calDoDelete(id);
@@ -749,6 +750,10 @@ async function calDoDelete(id) {
     if (!res.ok || !json.ok) { setSaveStatus('Delete failed', true); return; }
     setSaveStatus('');
     await calRefreshEvents();
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: 'Event deleted' }, json,
+        { headers: { 'X-Master-Password': masterPw }, onUndone: calRefreshEvents });
+    }
   } catch { setSaveStatus('Delete failed', true); }
 }
 

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-04 00:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -409,6 +409,7 @@ async function pcalSaveJournal() {
 function pcalDeleteJournal(id) {
   const targetId = id || pcalEditingId;
   if (!targetId) return;
+  // Asked first, and still Undo on the notice (v384).
   showConfirm('Delete this journal entry?', async () => {
     try {
       const res = await fetch(`/api/calendar/events/${targetId}`, {
@@ -420,6 +421,12 @@ function pcalDeleteJournal(id) {
       pcalCloseJournalModal();
       pcalLoaded = false;
       await pcalLoad();
+      if (typeof notifUndoToast === 'function') {
+        notifUndoToast({ kind: 'info', title: 'Journal entry deleted' }, json, {
+          headers: pcalAuthHeaders(),
+          onUndone: () => { pcalLoaded = false; pcalLoad(); },
+        });
+      }
     } catch { showAlert('Delete failed.'); }
   });
 }

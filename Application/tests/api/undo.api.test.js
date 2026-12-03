@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 12:55
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -85,7 +85,7 @@ describe('undo a give', () => {
   it('refuses once the window has run out', async () => {
     const { app, ldb, clock } = setup();
     const give = await asA(request(app).post('/api/characters/char-a/give')).send({ to: 'char-b', coins: { gp: 5 } });
-    clock.advance(60000);
+    clock.advance(11 * 60000);   // past the 10-minute window (v384)
     const res = await asA(request(app).post(`/api/undo/${give.body.undoId}`));
     expect(res.status).toBe(410);
     expect(data(ldb, 'char-b').gp).toBe('7');
@@ -162,7 +162,7 @@ describe('undo deleting a treasury item', () => {
     const res = await asDM(request(app).post(`/api/undo/${del.body.undoId}`));
     expect(res.status).toBe(200);
     expect(ldb.getTreasuryItem('t1')).toMatchObject({ name: 'Painting', mode: 'loot', valueCp: 500, imageUrl: '/uploads/treasury/p.jpg' });
-    clock.advance(60000);
+    clock.advance(11 * 60000);   // past the 10-minute window (v384)
     undo.sweep();
     expect(deletedFiles).toEqual([]);
   });

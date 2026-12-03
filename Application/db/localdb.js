@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:30
+// Written by Irmak Hakman — 2026-12-04 01:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1099,6 +1099,37 @@ function clearDrawings() {
   db.prepare('DELETE FROM map_drawings').run();
 }
 
+// ── Undo of deletes (v384) ───────────────────────────────────────────────────
+// A delete keeps the raw rows it removes; its undo puts them back exactly, same
+// id and every column, so whatever pointed at them points at them again.
+const UNDO_TABLES = new Set(['loot_items', 'shop_items', 'monsters', 'initiative_entries', 'spells',
+  'prepared_maps', 'waiting_screens', 'calendar_events', 'handouts', 'handout_recipients']);
+// Rows may also be picked by these columns: a handout's recipients go with it.
+const UNDO_BY = { handout_recipients: new Set(['handoutId']) };
+function snapshotRows(table, ids, col = 'id') {
+  if (!UNDO_TABLES.has(table)) throw new Error('snapshotRows: not an undoable table: ' + table);
+  if (col !== 'id' && !(UNDO_BY[table] && UNDO_BY[table].has(col))) throw new Error('snapshotRows: bad column ' + col);
+  if (col !== 'id') {
+    const by = db.prepare(`SELECT * FROM ${table} WHERE "${col}" = ?`);
+    return (ids || []).flatMap(id => by.all(String(id)));
+  }
+  const st = db.prepare(`SELECT * FROM ${table} WHERE id = ?`);
+  return (ids || []).map(id => st.get(String(id))).filter(Boolean);
+}
+/** Rows already back (a second undo) are left alone. Returns how many came back. */
+function restoreRows(table, rows) {
+  if (!UNDO_TABLES.has(table)) throw new Error('restoreRows: not an undoable table: ' + table);
+  let n = 0;
+  db.transaction(() => {
+    for (const r of rows || []) {
+      const cols = Object.keys(r);
+      n += db.prepare(`INSERT OR IGNORE INTO ${table} (${cols.map(c => `"${c}"`).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+        .run(...Object.values(r)).changes;
+    }
+  })();
+  return n;
+}
+
 // ── Table State ───────────────────────────────────────────────────────────────
 function getTableState() {
   return db.prepare('SELECT * FROM table_state WHERE id = ?').get(TABLE_STATE_ID)
@@ -1912,6 +1943,7 @@ function exportAll() {
     bulkCreateTreasuryItems, listMonsters, getMonster, createMonster, updateMonster, deleteMonster,
     listInitEntries, getInitEntry, getInitEntryByCharId, createInitEntry, updateInitEntry, deleteInitEntry,
     listOrphanMonsterInitEntries, clearInitEntries, getInitState, setInitState, listDrawings, addDrawing,
+    snapshotRows, restoreRows,
     updateDrawing, deleteDrawing, clearDrawings, getTableState, updateTableState, listTableTokens,
     getTableToken, getTableTokensByInitId, getMovedTableTokens, createTableToken, updateTableToken, deleteTableToken,
     clearTableTokens, listChatLog, appendChatLog, deleteChatMessage, clearChatLog, importAll,

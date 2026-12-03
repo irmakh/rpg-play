@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:25
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -510,6 +510,7 @@ async function submitEdit() {
 // ── Delete entry ──────────────────────────────────────────────────────────────
 async function deleteEntry(id) {
   const e = initDataMap[id];
+  // Asked first, and still Undo on the notice (v384).
   if (!e || !confirm(`Remove "${e.name}" from initiative?`)) return;
   try {
     const res = await fetch(`/api/initiative/entries/${id}`, {
@@ -518,7 +519,12 @@ async function deleteEntry(id) {
       body: JSON.stringify({})
     });
     if (res.status === 401 || res.status === 403) { handleUnauth(); return; }
-    if (!res.ok) showStatus('Failed to remove entry.', true);
+    if (!res.ok) { showStatus('Failed to remove entry.', true); return; }
+    // The list refreshes from the 'initiative' broadcast, also after an undo.
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: `Removed ${e.name} from initiative` }, await res.json().catch(() => ({})),
+        { headers: { 'X-Master-Password': masterPw } });
+    }
   } catch { showStatus('Network error.', true); }
 }
 

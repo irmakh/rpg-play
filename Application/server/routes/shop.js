@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 import { weaponAtkStr, weaponDmgStr } from '../../lib/weapon-attack.js';
 
@@ -115,9 +116,32 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const existing = ldb.getShopItem(req.params.id);
       if (!existing) return res.status(404).json({ error: 'Not found' });
+      const rows = ldb.snapshotRows('shop_items', [req.params.id]);
       ldb.deleteShopItem(req.params.id);
       broadcast('shop', { action: 'deleted', id: req.params.id });
-      res.json({ ok: true });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'shop_items', rows, label: `Deleted "${existing.name || 'the item'}"`,
+        after: () => broadcast('shop', { action: 'bulk-updated' }),
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
+    } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
+  });
+
+  // POST /api/shop/bulk-delete { ids } — several at once, with one undo (v384).
+  app.post('/api/shop/bulk-delete', async (req, res) => {
+    try {
+      if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
+      const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 2000).map(String) : [];
+      if (!ids.length) return res.status(400).json({ error: 'ids array required' });
+      const rows = ldb.snapshotRows('shop_items', ids);
+      for (const r of rows) ldb.deleteShopItem(r.id);
+      broadcast('shop', { action: 'bulk-updated' });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'shop_items', rows,
+        label: `Deleted ${rows.length} item${rows.length !== 1 ? 's' : ''}`,
+        after: () => broadcast('shop', { action: 'bulk-updated' }),
+      });
+      res.json({ ok: true, count: rows.length, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

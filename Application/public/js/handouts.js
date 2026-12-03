@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:15
+// Written by Irmak Hakman — 2026-12-04 01:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -296,13 +296,19 @@ async function saveHandout() {
 async function deleteHandout() {
   if (!_selId) return;
   const h = _handouts.find(x => x.id === _selId);
-  if (!await hoConfirm(`Delete “${h ? h.title : 'this handout'}”? This cannot be undone.`,
+  // Asked first, and still Undo on the notice (v386).
+  if (!await hoConfirm(`Delete “${h ? h.title : 'this handout'}”?`,
       { okLabel: 'Delete', danger: true, title: 'Delete handout' })) return;
   const res = await fetch(`/api/handouts/${encodeURIComponent(_selId)}`, { method: 'DELETE', headers: H() });
   if (!res.ok) { await hoAlert('Delete failed.'); return; }
+  const info = await res.json().catch(() => ({}));
   _dirty = false;
   clearDetail();
   loadAll();
+  if (typeof notifUndoToast === 'function') {
+    notifUndoToast({ kind: 'info', title: `Deleted “${h ? h.title : 'the handout'}”` }, info,
+      { headers: H(), onUndone: loadAll });
+  }
 }
 
 // ── Images ────────────────────────────────────────────────────────────────────

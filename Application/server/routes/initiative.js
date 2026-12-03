@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-11-16 14:44
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 import { provenCharId } from '../../lib/caller.js';
 
@@ -144,10 +145,20 @@ export default function register(app, ctx) {
         const remaining = entries.filter(e => e.id !== req.params.id);
         if (remaining.length > 0) nextId = remaining[idx % remaining.length]?.id || remaining[0].id;
       }
+      const rows = ldb.snapshotRows('initiative_entries', [req.params.id]);
       ldb.deleteInitEntry(req.params.id);
       if (wasCurrentTurn) ldb.setInitState(nextId || '');
       broadcast('initiative', { action: 'updated' });
-      res.json({ ok: true });
+      // Undo (v384) brings the entry back, and its turn if nobody has moved on.
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'initiative_entries', rows, ownerCharId: isMaster ? '' : (entry.charId || ''),
+        label: `Removed ${entry.name || 'an entry'} from initiative`,
+        after: () => {
+          if (wasCurrentTurn && (ldb.getInitState().currentId || '') === (nextId || '')) ldb.setInitState(entry.id);
+          broadcast('initiative', { action: 'updated' });
+        },
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

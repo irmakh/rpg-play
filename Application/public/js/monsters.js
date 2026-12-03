@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:15
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -538,6 +538,7 @@ async function submitAddToInit() {
 // ── Delete monster ────────────────────────────────────────────────────────────
 async function deleteMonster(monsterId) {
   const m = monsters.find(x => x.id === monsterId);
+  // Asked first, and still Undo on the notice (v384).
   if (!m || !confirm(`Remove "${m.name}" from monster list?`)) return;
   try {
     const res = await fetch(`/api/monsters/${monsterId}`, {
@@ -552,7 +553,11 @@ async function deleteMonster(monsterId) {
       document.getElementById('monster-detail').innerHTML = '<div class="app-empty">Select a monster to see its stat block.</div>';
     }
     renderTable();
-    showStatus(`${m.name} removed.`, false);
+    const info = await res.json().catch(() => ({}));
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: `Deleted "${m.name}"` }, info,
+        { headers: { 'X-Master-Password': masterPw }, onUndone: loadMonsters });
+    } else showStatus(`${m.name} removed.`, false);
   } catch { showStatus('Network error.', true); }
 }
 

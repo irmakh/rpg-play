@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 12:10
+// Written by Irmak Hakman — 2026-12-03 23:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,15 +16,16 @@
  * Entries live in memory only. A restart forgets them, which is the same as
  * the window running out: the action simply stays done.
  *
- * The page shows the button for UNDO_WINDOW_MS; the server keeps the entry a
- * few seconds longer (GRACE_MS) so a click in the last second still works.
+ * The page's Undo notice stays until it is closed (v384); the server keeps the
+ * entry for UNDO_WINDOW_MS (10 minutes), plus a few seconds (GRACE_MS) so a
+ * click in the last second still works. After that Undo says it is too late.
  * onExpire runs when an entry ends without being undone (time ran out, or the
  * reverse failed): a deleted treasury item's image files are removed only
  * then, so undoing it can bring them back.
  */
 import crypto from 'crypto';
 
-export const UNDO_WINDOW_MS = 15000;
+export const UNDO_WINDOW_MS = 10 * 60 * 1000;
 const GRACE_MS = 5000;
 const MAX_ENTRIES = 500;   // a runaway client cannot grow this without bound
 
@@ -104,4 +105,29 @@ export function createUndoRegistry({ now = () => Date.now(), windowMs = UNDO_WIN
   }
 
   return { register, undo, sweep, size: () => entries.size };
+}
+
+/**
+ * Undo for a delete (v384): `rows` are the raw rows removed from `table`
+ * (ldb.snapshotRows, taken just before the delete). The undo puts them back
+ * with ldb.restoreRows — same ids, every column — then runs `after` (a
+ * broadcast, a turn put back). `onExpire` runs if the undo never happens: a
+ * deleted screen's or map's image files are removed only then.
+ *
+ * Without an undo registry (or nothing to restore) onExpire runs at once and
+ * the route answers as before. Returns { undoId, undoUntil } or null.
+ */
+export function registerDeleteUndo(ctx, { table, rows, label = '', ownerCharId = '', after, onExpire }) {
+  if (!ctx.undo || !Array.isArray(rows) || !rows.length) {
+    if (typeof onExpire === 'function') { try { onExpire(); } catch (err) { console.error('undo onExpire:', err); } }
+    return null;
+  }
+  return ctx.undo.register({
+    campaignId: ctx.currentCampaignId ? ctx.currentCampaignId() : '',
+    ownerCharId, label, onExpire,
+    run: async () => {
+      ctx.ldb.restoreRows(table, rows);
+      if (typeof after === 'function') await after(rows);
+    },
+  });
 }

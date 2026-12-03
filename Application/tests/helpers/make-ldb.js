@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:30
+// Written by Irmak Hakman — 2026-12-04 01:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -230,6 +230,44 @@ export function makeLdb() {
   function getInitEntryByCharId(charId) {
     if (!charId) return null;
     return db.prepare("SELECT * FROM initiative_entries WHERE charId = ? AND charId != '' LIMIT 1").get(String(charId)) || null;
+  }
+
+  // ── Undo of deletes (v384) ───────────────────────────────────────────────────
+  // A delete keeps the raw rows it removes; its undo puts them back exactly, same
+  // id and every column, so whatever pointed at them points at them again.
+  const UNDO_TABLES = new Set(['loot_items', 'shop_items', 'monsters', 'initiative_entries', 'spells',
+    'prepared_maps', 'waiting_screens', 'calendar_events', 'handouts', 'handout_recipients']);
+  // Rows may also be picked by these columns: a handout's recipients go with it.
+  const UNDO_BY = { handout_recipients: new Set(['handoutId']) };
+  function snapshotRows(table, ids, col = 'id') {
+    if (!UNDO_TABLES.has(table)) throw new Error('snapshotRows: not an undoable table: ' + table);
+    if (col !== 'id' && !(UNDO_BY[table] && UNDO_BY[table].has(col))) throw new Error('snapshotRows: bad column ' + col);
+    if (col !== 'id') {
+      const by = db.prepare(`SELECT * FROM ${table} WHERE "${col}" = ?`);
+      return (ids || []).flatMap(id => by.all(String(id)));
+    }
+    // Prepared maps are kept in an array here, not a table.
+    if (table === 'prepared_maps') return (ids || []).map(id => _preparedMaps.find(m => m.id === String(id))).filter(Boolean).map(m => ({ ...m }));
+    const st = db.prepare(`SELECT * FROM ${table} WHERE id = ?`);
+    return (ids || []).map(id => st.get(String(id))).filter(Boolean);
+  }
+  /** Rows already back (a second undo) are left alone. Returns how many came back. */
+  function restoreRows(table, rows) {
+    if (!UNDO_TABLES.has(table)) throw new Error('restoreRows: not an undoable table: ' + table);
+    if (table === 'prepared_maps') {
+      let k = 0;
+      for (const r of rows || []) if (!_preparedMaps.some(m => m.id === r.id)) { _preparedMaps.push({ ...r }); k++; }
+      return k;
+    }
+    let n = 0;
+    db.transaction(() => {
+      for (const r of rows || []) {
+        const cols = Object.keys(r);
+        n += db.prepare(`INSERT OR IGNORE INTO ${table} (${cols.map(c => `"${c}"`).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+          .run(...Object.values(r)).changes;
+      }
+    })();
+    return n;
   }
 
   // ── table state ────────────────────────────────────────────────────────────
@@ -767,6 +805,7 @@ export function makeLdb() {
     listInitEntries, getInitEntry, createInitEntry, updateInitEntry, deleteInitEntry,
     listOrphanMonsterInitEntries, clearInitEntries, getInitState, setInitState, getInitEntry_byCharId, getInitEntryByCharId,
     // table state
+    snapshotRows, restoreRows,
     getTableState, updateTableState,
     // waiting screens
     listWaitingScreens, getWaitingScreen, createWaitingScreen, updateWaitingScreen, deleteWaitingScreen,

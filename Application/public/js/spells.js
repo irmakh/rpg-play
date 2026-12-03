@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -180,6 +180,7 @@ function renderDetail() {
 // ── Delete ────────────────────────────────────────────────────────────────────
 async function deleteSpells(ids) {
   if (!ids.length) return;
+  // Asked first, and still Undo on the notice (v384).
   const names = ids.map(id => library.find(r => r.id === id)?.name).filter(Boolean);
   const what = ids.length === 1 ? `"${names[0] || 'this spell'}"` : `${ids.length} spells`;
   if (!confirm(`Delete ${what} from the library? Character sheets that already have them keep their copy.`)) return;
@@ -189,8 +190,11 @@ async function deleteSpells(ids) {
     const r = await res.json().catch(() => ({}));
     if (!res.ok) { showStatus(r.error || 'Delete failed.', true); return; }
     ids.forEach(id => selected.delete(id));
-    showStatus(`Deleted ${r.removed} spell${r.removed === 1 ? '' : 's'}.`);
     await loadSpells();
+    const title = `Deleted ${r.removed} spell${r.removed === 1 ? '' : 's'}`;
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title }, r, { headers: { 'X-Master-Password': masterPw }, onUndone: loadSpells });
+    } else showStatus(title + '.');
   } catch { showStatus('Network error.', true); }
 }
 

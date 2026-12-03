@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:30
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -119,12 +119,20 @@ async function removeScreen(id) {
   const warn = id === activeId
     ? 'This screen is showing right now. Deleting it brings the players back to the map.\n\n'
     : '';
-  if (!confirm(`${warn}Delete "${rec?.name || 'this screen'}"? Its image is removed too.`)) return;
+  // Asked first, and still Undo on the notice (v384). Undo brings the screen
+  // and its image back, but not the players onto it.
+  if (!confirm(`${warn}Delete "${rec?.name || 'this screen'}"?`)) return;
   try {
     const r = await fetch('/api/waiting-screens/' + encodeURIComponent(id), {
       method: 'DELETE', headers: H(),
     });
-    if (r.ok) await load();
+    if (!r.ok) return;
+    const info = await r.json().catch(() => ({}));
+    await load();
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: `Deleted "${rec?.name || 'the screen'}"`,
+        body: info.closed ? 'The players are back on the map.' : '' }, info, { headers: H(), onUndone: load });
+    }
   } catch {}
 }
 

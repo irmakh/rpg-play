@@ -21,6 +21,26 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [384–386] — 2026-12-04 — Undo after deleting
+
+Release D (part 2) of the 2026-12-03 UX plan.
+
+- Deleting now shows **"Deleted … · Undo"**, and Undo puts it back exactly as it was
+  (same id, so whatever pointed at it works again): calendar events and players'
+  journal entries, loot items (one or many), shop items (one or many), monsters,
+  initiative entries (DM page and table; the turn comes back too if nobody moved on),
+  map notes (back in their place), library spells, waiting screens and prepared maps,
+  and handouts (with who had them and what they rolled; v386).
+- Every delete still asks "Are you sure?" first; Undo is a separate second chance.
+  Removing a token from the table and dismissing a companion now ask too (v385).
+- A deleted waiting screen's, prepared map's or handout's images are kept until the undo runs out,
+  so they come back with it. Undoing a deleted waiting screen does not put the players
+  back on it.
+- Undo notices (here and everywhere else: gives, HP, conditions, tokens) **stay until
+  you close them** with ✕; no more countdown bar. The server keeps an undo for 10
+  minutes; after that it says it is too late.
+- Selecting several shop items and deleting them is now one request with one Undo.
+
 ## [383] — 2026-12-03 — A timer on waiting screens
 
 Release D (part 1) of the 2026-12-03 UX plan.

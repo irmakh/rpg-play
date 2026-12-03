@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-12-03 23:30
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 import express from 'express';
 
@@ -315,7 +316,7 @@ export default function register(app, ctx) {
       // Deleting the screen the table is parked on must also un-park it, or the
       // players would be held on an image that no longer exists.
       const wasActive = activeWaitingId() === req.params.id;
-      dropWaitingImages(rec);
+      const rows = ldb.snapshotRows('waiting_screens', [req.params.id]);
       ldb.deleteWaitingScreen(req.params.id);
       if (wasActive) {
         ldb.updateTableState({ waitingScreenId: '', waitingUntil: '' });
@@ -323,7 +324,14 @@ export default function register(app, ctx) {
         broadcast('waiting-screen', { active: null });
       }
       waitingListChanged();
-      res.json({ ok: true, closed: wasActive });
+      // Undo (v384) brings the screen back, not the players onto it. Its image
+      // files stay until the undo runs out, so they come back with it.
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'waiting_screens', rows, label: `Deleted "${rec.name || 'the screen'}"`,
+        onExpire: () => dropWaitingImages(rec),
+        after: () => waitingListChanged(),
+      });
+      res.json({ ok: true, closed: wasActive, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -591,11 +599,26 @@ export default function register(app, ctx) {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const notes = parseNotes(ldb.getTableState().mapNotes);
+      const at = notes.findIndex(n => n.id === req.params.id);
+      if (at < 0) return res.status(404).json({ error: 'Note not found' });
+      const gone = notes[at];
       const kept = notes.filter(n => n.id !== req.params.id);
-      if (kept.length === notes.length) return res.status(404).json({ error: 'Note not found' });
       ldb.updateTableState({ mapNotes: JSON.stringify(kept) });
       broadcastNotes(kept);
-      res.json({ ok: true });
+      // Undo (v384): the note goes back where it was in the list. Notes live
+      // in one column, not rows, so this is its own reverse.
+      const undoInfo = ctx.undo ? ctx.undo.register({
+        campaignId: ctx.currentCampaignId ? ctx.currentCampaignId() : '',
+        label: `Deleted "${gone.title || 'the note'}"`,
+        run: async () => {
+          const now = parseNotes(ldb.getTableState().mapNotes);
+          if (now.some(n => n.id === gone.id)) return;
+          now.splice(Math.min(at, now.length), 0, gone);
+          ldb.updateTableState({ mapNotes: JSON.stringify(now) });
+          broadcastNotes(now);
+        },
+      }) : null;
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -1190,12 +1213,20 @@ export default function register(app, ctx) {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const { id } = req.params;
+      const rows = ldb.snapshotRows('prepared_maps', [id]);
       ldb.deletePreparedMap(id);
+      // The image (a file and its shared_media row) stays until the undo runs
+      // out (v384), so undoing brings the map back whole.
       const prepDelId = 'prep-map-' + id;
-      const prepDelItem = _mediaGet.get(prepDelId);
-      if (prepDelItem) { const s = prepDelItem.data.toString(); if (s.startsWith('FILE:')) deleteUploadFile(s.slice(5)); }
-      mediaDb.prepare('DELETE FROM shared_media WHERE id = ?').run(prepDelId);
-      res.json({ ok: true });
+      const dropImage = () => {
+        const prepDelItem = _mediaGet.get(prepDelId);
+        if (prepDelItem) { const s = prepDelItem.data.toString(); if (s.startsWith('FILE:')) deleteUploadFile(s.slice(5)); }
+        mediaDb.prepare('DELETE FROM shared_media WHERE id = ?').run(prepDelId);
+      };
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'prepared_maps', rows, label: `Deleted "${rows[0]?.name || 'the map'}"`, onExpire: dropImage,
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

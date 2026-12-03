@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-04 00:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -549,8 +549,13 @@ async function deleteSelectedToken() {
   if (!tok) return;
   // A player dismisses their own companion (table-companions.js).
   if (!isDM()) { if (tok.type === 'companion' && isMyToken(tok)) dismissCompanion(tok.id); return; }
-  // No "Are you sure?": the token goes at once and the notice offers Undo for
-  // 15 seconds (lib/undo.js puts it back with its initiative entry).
+  // Asked first (v385), and the notice still offers Undo (lib/undo.js puts it
+  // back with its initiative entry).
+  const name = (typeof tokDisplayName === 'function' ? tokDisplayName(tok) : '') || tok.name || 'this token';
+  const ok = typeof confirmDialog === 'function'
+    ? await confirmDialog({ title: `Remove ${name}?`, message: 'It is taken off the map, with its initiative entry.', confirmText: 'Remove', danger: true })
+    : confirm(`Remove ${name} from the map?`);
+  if (!ok || selectedTokenId !== tok.id) return;
   const id = selectedTokenId;
   selectedTokenId = null;
   // Network — queued

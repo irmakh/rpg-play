@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-10-22 10:05
+// Written by Irmak Hakman — 2026-12-04 01:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 /**
  * DM handouts.
@@ -206,13 +207,26 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const row = ldb.getHandout(req.params.id);
       if (!row) return res.status(404).json({ error: 'Handout not found' });
-      for (const url of [row.successImageUrl, row.successImageThumb, row.successImageMedium,
-                         row.failImageUrl, row.failImageThumb, row.failImageMedium]) {
-        if (url) deleteUploadFile(url);
-      }
+      const rows = ldb.snapshotRows('handouts', [row.id]);
+      const recipients = ldb.snapshotRows('handout_recipients', [row.id], 'handoutId');
       ldb.deleteHandout(row.id);
       broadcast('handouts', { action: 'deleted', id: row.id });
-      res.json({ ok: true });
+      // Undo (v386) brings the handout back with who had it and what they
+      // rolled. Its images stay until the undo runs out, so they come back too.
+      const dropImages = () => {
+        for (const url of [row.successImageUrl, row.successImageThumb, row.successImageMedium,
+                           row.failImageUrl, row.failImageThumb, row.failImageMedium]) {
+          if (url) deleteUploadFile(url);
+        }
+      };
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'handouts', rows, label: `Deleted "${row.title || 'the handout'}"`, onExpire: dropImages,
+        after: () => {
+          ldb.restoreRows('handout_recipients', recipients);
+          broadcast('handouts', { action: 'updated', id: row.id });
+        },
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

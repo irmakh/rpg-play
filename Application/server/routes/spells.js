@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 /**
  * The campaign's spell library.
@@ -196,10 +197,15 @@ export default function register(app, ctx) {
   app.delete('/api/spells/:id', (req, res) => {
     if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
+      const rows = ldb.snapshotRows('spells', [req.params.id]);
       const n = ldb.deleteSpells([req.params.id]);
       if (!n) return res.status(404).json({ error: 'Not found' });
       broadcast('spells', { action: 'updated' });
-      res.json({ ok: true });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'spells', rows, label: `Deleted ${rows[0]?.name || 'a spell'}`,
+        after: () => broadcast('spells', { action: 'updated' }),
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error('DELETE /api/spells/:id:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -209,9 +215,15 @@ export default function register(app, ctx) {
     try {
       const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 5000).map(String) : [];
       if (!ids.length) return res.status(400).json({ error: 'ids required' });
+      const rows = ldb.snapshotRows('spells', ids);
       const removed = ldb.deleteSpells(ids);
       if (removed) broadcast('spells', { action: 'updated' });
-      res.json({ ok: true, removed });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'spells', rows,
+        label: rows.length === 1 ? `Deleted ${rows[0].name || 'a spell'}` : `Deleted ${rows.length} spells`,
+        after: () => broadcast('spells', { action: 'updated' }),
+      });
+      res.json({ ok: true, removed, ...(undoInfo || {}) });
     } catch (err) { console.error('POST /api/spells/delete:', err); res.status(500).json({ error: 'Server error' }); }
   });
 }

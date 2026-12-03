@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-03 21:03 */
+/* Written by Irmak Hakman — 2026-12-03 23:50 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ── Notifications ───────────────────────────────────────────────────────────
@@ -89,8 +89,11 @@
 .notif-toast-close{flex-shrink:0;background:none;border:0;padding:0 calc(2px*var(--fs, 1));margin:calc(-2px*var(--fs, 1)) calc(-4px*var(--fs, 1)) 0 0;
   color:var(--ash);font-size:calc(16px * var(--fs, 1));line-height:1;cursor:pointer}
 .notif-toast-close:hover,.notif-toast-close:focus-visible{color:var(--bone)}
-/* Undo (or another action) on a toast, with a bar counting down its time. */
+/* Undo (or another action) on a toast. It stays until closed (v384), so its
+   close button is a proper button, not a corner ×. */
 .notif-toast.has-act{position:relative;overflow:hidden;align-items:center}
+.notif-toast.has-act .notif-toast-close{margin:0;min-width:calc(32px*var(--fs, 1));min-height:calc(32px*var(--fs, 1));
+  border:1px solid var(--rule-hi);border-radius:calc(4px*var(--fs, 1));font-size:calc(18px * var(--fs, 1))}
 .notif-toast-act{flex-shrink:0;background:none;border:1px solid var(--arc, var(--bone));color:var(--arc, var(--bone));
   border-radius:calc(4px*var(--fs, 1));font:inherit;font-weight:bold;cursor:pointer;
   min-height:calc(32px*var(--fs, 1));padding:0 calc(12px*var(--fs, 1))}

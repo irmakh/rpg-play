@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 19:06
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -235,17 +235,24 @@ async function saveMapNote() {
 async function deleteMapNote(id) {
   const n = mapNotes.find(m => m.id === id);
   if (!n) return;
+  // Asked first, and still Undo on the notice (v384); the note comes back
+  // through the 'notes-updated' broadcast.
   const ok = typeof confirmDialog === 'function'
     ? await confirmDialog({ title: 'Delete note?', message: `"${n.title || 'Note'}" will be removed from the map.`, confirmText: 'Delete', danger: true })
     : confirm(`Delete "${n.title || 'Note'}"?`);
   if (!ok) return;
-  if (await _noteRequest('DELETE', '/api/table/notes/' + encodeURIComponent(id))) {
+  const info = await _noteRequest('DELETE', '/api/table/notes/' + encodeURIComponent(id));
+  if (info) {
     applyMapNotes(mapNotes.filter(m => m.id !== id));
     if (_noteEditing === id) closeMapNoteEditor();
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: `Deleted "${n.title || 'Note'}"` }, info,
+        { headers: { 'X-Master-Password': masterPw } });
+    }
   }
 }
 
-/** One notes request as the DM. The page is updated by the 'notes-updated' broadcast. */
+/** One notes request as the DM, answering with the reply (truthy) or false. The page is updated by the 'notes-updated' broadcast. */
 async function _noteRequest(method, url, body) {
   try {
     const res = await fetch(url, {
@@ -261,7 +268,7 @@ async function _noteRequest(method, url, body) {
     const data = await res.json().catch(() => ({}));
     if (method === 'POST' && data.note) applyMapNotes([...mapNotes.filter(m => m.id !== data.note.id), data.note]);
     else if (method === 'PUT' && data.note) applyMapNotes(mapNotes.map(m => m.id === data.note.id ? data.note : m));
-    return true;
+    return data;
   } catch {
     showToast('Connection error.', true);
     return false;

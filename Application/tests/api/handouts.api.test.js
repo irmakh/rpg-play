@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-22 10:05
+// Written by Irmak Hakman — 2026-12-04 01:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,6 +16,7 @@ import crypto from 'crypto';
 
 import { openCampaignDb } from '../../db/localdb.js';
 import registerHandouts from '../../server/routes/handouts.js';
+import { createUndoRegistry } from '../../lib/undo.js';
 
 const MASTER_PW = 'test-master-pw-123';
 const CHAR_PW   = 'aliyr-pw';
@@ -27,7 +28,7 @@ const PROMPT       = 'A weathered stone, half-buried in ash.';
 
 const ARCANA = 2;   // index into SKILL_NAMES
 
-let ldb, app, broadcasts, ALIYR, GASTON;
+let ldb, app, broadcasts, ALIYR, GASTON, deletedFiles, clock, undoReg;
 
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -45,6 +46,8 @@ function verifyPassword(pw, stored) {
 beforeEach(() => {
   ldb = openCampaignDb(':memory:');
   broadcasts = [];
+  deletedFiles = [];
+  clock = 1000;
 
   ALIYR  = crypto.randomUUID();
   GASTON = crypto.randomUUID();
@@ -79,7 +82,9 @@ beforeEach(() => {
     },
     getCharacter,
     processImageSizes: async () => ({ original: '/o.png', thumb: '/t.webp', medium: '/m.webp' }),
-    deleteUploadFile: () => {},
+    deleteUploadFile: (url) => { deletedFiles.push(url); },
+    undo: (undoReg = createUndoRegistry({ now: () => clock, setTimer: () => null })),
+    currentCampaignId: () => 'camp-1',
     IMAGE_MIME: new Set(['image/png']),
     MAX_MEDIA_BYTES: 25 * 1024 * 1024,
   });
@@ -417,6 +422,27 @@ describe('handing out and recalling', () => {
     await dm(request(app).delete(`/api/handouts/${h.id}`));
     expect(ldb.listHandoutRecipients(h.id)).toHaveLength(0);
     expect((await aliyr(request(app).get('/api/handouts'))).body).toEqual([]);
+  });
+
+  it('undo brings it back with its recipients; images go only when the undo runs out (v386)', async () => {
+    const h = await makeHandout();
+    ldb.updateHandout(h.id, { successImageUrl: '/uploads/handouts/s.png' });
+    await handTo(h.id);
+    const before = ldb.listHandoutRecipients(h.id);
+    expect(before.length).toBeGreaterThan(0);
+    const del = await dm(request(app).delete(`/api/handouts/${h.id}`));
+    expect(del.body.undoId).toBeTruthy();
+    expect(deletedFiles).toEqual([]);
+    const u = await undoReg.undo(del.body.undoId, { campaignId: 'camp-1', isDm: true });
+    expect(u.status).toBe(200);
+    expect(ldb.getHandout(h.id).title).toBe(h.title);
+    expect(ldb.listHandoutRecipients(h.id)).toEqual(before);
+    expect((await aliyr(request(app).get('/api/handouts'))).body.length).toBe(1);
+
+    await dm(request(app).delete(`/api/handouts/${h.id}`));
+    clock += 11 * 60000;
+    undoReg.sweep();
+    expect(deletedFiles).toContain('/uploads/handouts/s.png');
   });
 
   it('broadcasts the events other clients listen for', async () => {

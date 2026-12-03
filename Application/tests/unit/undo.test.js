@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 12:58
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -69,7 +69,7 @@ describe('undo registry', () => {
     await r.undo(one.undoId, DM);
     expect(expired).toBe(0);
     r.register({ campaignId: 'c1', run: async () => {}, onExpire: () => { expired++; } });
-    advance(60000);
+    advance(UNDO_WINDOW_MS + 60000);
     r.sweep();
     expect(expired).toBe(1);
   });

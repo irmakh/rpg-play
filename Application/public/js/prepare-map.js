@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-02 21:47
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1186,12 +1186,20 @@ async function newMap() {
 
 async function deleteMap() {
   if (!currentMapId) return;
-  if (!confirm('Delete this map? This cannot be undone.')) return;
+  // Asked first, and still Undo on the notice (v384); the image stays until
+  // the undo runs out.
+  if (!confirm('Delete this map?')) return;
+  const name = prepState.name || 'the map';
   try {
-    await fetch(`/api/prepared-maps/${currentMapId}`, {
+    const res = await fetch(`/api/prepared-maps/${currentMapId}`, {
       method: 'DELETE',
       headers: { 'X-Master-Password': masterPw }
     });
+    const info = await res.json().catch(() => ({}));
+    if (typeof notifUndoToast === 'function' && res.ok) {
+      notifUndoToast({ kind: 'info', title: `Deleted "${name}"` }, info,
+        { headers: { 'X-Master-Password': masterPw }, onUndone: loadMaps });
+    }
     currentMapId = null;
     // preparedTokens must be present: code paths iterate it without guarding, so
     // a reset without the key leaves the next map edit throwing on undefined.

@@ -1,6 +1,7 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 import { calendarText } from '../../lib/local-content.js';
 import { describeWeather, weatherDetail } from '../../lib/weather-words.js';
@@ -377,9 +378,16 @@ export default function register(app, ctx) {
       if (!actor.isDM && existing.authorCharId !== actor.charId) {
         return res.status(403).json({ error: 'Forbidden' });
       }
+      const rows = ldb.snapshotRows('calendar_events', [req.params.id]);
       ldb.deleteCalendarEvent(req.params.id);
       broadcast('calendar-updated', { type: 'events' });
-      res.json({ ok: true });
+      // Undo (v384): the person who deleted it, or the DM.
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'calendar_events', rows, ownerCharId: actor.isDM ? '' : actor.charId,
+        label: `Deleted "${existing.title || 'the event'}"`,
+        after: () => broadcast('calendar-updated', { type: 'events' }),
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error('DELETE /api/calendar/events/:id:', err); res.status(500).json({ error: 'Server error' }); }
   });
 

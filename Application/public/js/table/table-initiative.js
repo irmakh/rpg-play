@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 20:55
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -350,6 +350,7 @@ async function updateInitRoll(input) {
 async function removeInitEntry(id) {
   const entry = initData.entries?.find(e => e.id === id);
   if (!entry || !isDM()) return;
+  // Asked first, and still Undo on the notice (v384).
   if (!confirm(`Remove "${entry.name}" from initiative?`)) return;
   if (_sideViewInitId === id) _sideViewInitId = null;
   try {
@@ -358,7 +359,12 @@ async function removeInitEntry(id) {
       headers: { 'Content-Type': 'application/json', 'X-Master-Password': masterPw },
       body: JSON.stringify({})
     });
-    if (!res.ok) showToast('Failed to remove entry.', true);
+    if (!res.ok) { showToast('Failed to remove entry.', true); return; }
+    // The list refreshes from the 'initiative' broadcast, also after an undo.
+    if (typeof notifUndoToast === 'function') {
+      notifUndoToast({ kind: 'info', title: `Removed ${entry.name} from initiative` }, await res.json().catch(() => ({})),
+        { headers: { 'X-Master-Password': masterPw } });
+    }
   } catch { showToast('Connection error.', true); }
 }
 

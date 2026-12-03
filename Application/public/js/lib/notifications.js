@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 21:10
+// Written by Irmak Hakman — 2026-12-03 23:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -21,9 +21,6 @@ const NOTIF_TOAST_MAX = 8;       // more than this on screen and the oldest goes
 // Kinds that pop up on screen as well as landing in the bell, even though they
 // are 'feed' (silent): every roll, and table chat — which carries group rolls.
 const NOTIF_TOAST_KINDS = new Set(['dice', 'chat']);
-// How long an Undo button stays on screen. The server keeps the undo a few
-// seconds longer (lib/undo.js), so a click in the last moment still lands.
-const NOTIF_UNDO_MS = 15000;
 
 let _notifItems   = [];
 let _notifUnread  = 0;
@@ -220,7 +217,7 @@ function notifToast(n) {
     (n.body ? `<div class="notif-toast-body">${_notifEsc(n.body)}</div>` : '') + '</div>' +
     (n.action ? `<button type="button" class="notif-toast-act">${_notifEsc(n.action.label || 'Undo')}</button>` : '') +
     `<button type="button" class="notif-toast-close" title="Close" aria-label="Close">×</button>` +
-    (n.action && n.ms ? `<span class="notif-toast-bar" style="animation-duration:${Math.round(n.ms)}ms"></span>` : '');
+    '';
   let gone = false;
   const dismiss = () => {
     if (gone) return;
@@ -246,14 +243,16 @@ function notifToast(n) {
   // Too many at once (a round of a dozen rolls): the oldest make room.
   const live = [...host.querySelectorAll('.notif-toast:not(.out)')];
   live.slice(NOTIF_TOAST_MAX).forEach(old => { old.classList.add('out'); setTimeout(() => old.remove(), 400); });
-  setTimeout(dismiss, n.ms || NOTIF_TOAST_MS);
+  // An Undo notice (sticky) stays until it is closed or used (v384).
+  if (!n.sticky) setTimeout(dismiss, n.ms || NOTIF_TOAST_MS);
   return { dismiss };
 }
 
 // ── Undo ─────────────────────────────────────────────────────────────────────
 // A route that did something at once answers with { undoId, undoUntil }
-// (lib/undo.js). notifUndoToast shows what happened with an Undo button for
-// NOTIF_UNDO_MS; notifUndo asks the server to reverse it.
+// (lib/undo.js). notifUndoToast shows what happened with an Undo button until
+// it is closed (v384; the server keeps the undo 10 minutes); notifUndo asks the
+// server to reverse it.
 //
 // opts.headers: the page's own auth headers, when it has them (the table's
 // authHeaders()); otherwise the session's, as the bell uses.
@@ -283,7 +282,7 @@ function notifUndoToast(n, info, opts = {}) {
   if (!hasServerUndo && typeof opts.undo !== 'function') return notifToast(n);
   return notifToast({
     ...n,
-    ms: NOTIF_UNDO_MS,
+    sticky: true,
     action: {
       label: 'Undo',
       run: async () => {

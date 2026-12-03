@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 13:32
+// Written by Irmak Hakman — 2026-12-04 00:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -203,7 +203,11 @@ function rollCompanionInitiative(tokId) {
 async function dismissCompanion(tokId) {
   const tok = tokens.find(t => t.id === tokId);
   if (!tok || !isMyToken(tok)) return;
-  // Dismissed at once, with Undo on the notice instead of a confirmation.
+  // Asked first (v385), and still Undo on the notice.
+  const ok = typeof confirmDialog === 'function'
+    ? await confirmDialog({ title: `Dismiss ${tok.name}?`, message: 'It leaves the map; it stays on your sheet.', confirmText: 'Dismiss', danger: true })
+    : confirm(`Dismiss ${tok.name}?`);
+  if (!ok) return;
   if (selectedTokenId === tokId) { selectedTokenId = null; if (typeof closeHpPanel === 'function') closeHpPanel(); }
   _tokQ.run(async () => {
     try {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 12:48
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -279,7 +279,7 @@ describe('treasury CRUD', () => {
     expect(ldb.getTreasuryItem(id)).toBeNull();
     expect(res.body.undoId).toBeTruthy();
     expect(deletedFiles).toEqual([]);          // kept while it can still be undone
-    t += 60000;
+    t += 11 * 60000;   // past the 10-minute window (v384)
     undo.sweep();
     expect(deletedFiles).toEqual([
       '/uploads/treasury/a.jpg',

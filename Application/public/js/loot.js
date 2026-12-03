@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 14:25
+// Written by Irmak Hakman — 2026-12-04 00:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -336,6 +336,7 @@ async function saveItemModal() {
 
 async function deleteItem(id) {
   const item = lootItems.find(i => i.id === id);
+  // Asked first, and still Undo on the notice (v384).
   if (!item || !confirm(`Delete "${item.name}" from the loot list?`)) return;
   try {
     const res = await fetch(`/api/loot/${id}`, {
@@ -344,8 +345,8 @@ async function deleteItem(id) {
     });
     if (res.status === 401) { showStatus('Unauthorized.', true); return; }
     if (!res.ok) { showStatus('Delete failed.', true); return; }
-    showStatus('Item deleted.', false);
     await loadLootItems();
+    _lootUndo(`Deleted "${item.name}"`, await res.json().catch(() => ({})));
   } catch { showStatus('Network error.', true); }
 }
 
@@ -418,7 +419,7 @@ async function applyBulkTag() {
 async function bulkDeleteSelected() {
   const ids = [...selectedItems];
   if (ids.length === 0) { showStatus('No items selected.', true); return; }
-  if (!confirm(`Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}? This cannot be undone.`)) return;
+  if (!confirm(`Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}?`)) return;
   try {
     const res = await fetch('/api/loot/bulk-delete', {
       method: 'POST',
@@ -428,10 +429,17 @@ async function bulkDeleteSelected() {
     if (res.status === 401) { handleUnauth(); return; }
     if (!res.ok) { showStatus('Failed to delete items.', true); return; }
     const data = await res.json();
-    showStatus(`Deleted ${data.count} item${data.count !== 1 ? 's' : ''}.`, false);
     clearSelection();
     await loadLootItems();
+    _lootUndo(`Deleted ${data.count} item${data.count !== 1 ? 's' : ''}`, data);
   } catch { showStatus('Network error.', true); }
+}
+
+/** The Undo notice after a delete (js/lib/notifications.js), or a plain status line. */
+function _lootUndo(title, info) {
+  if (typeof notifUndoToast !== 'function') { showStatus(title + '.', false); return; }
+  notifUndoToast({ kind: 'info', title }, info,
+    { headers: { 'X-Master-Password': masterPw }, onUndone: loadLootItems });
 }
 
 // ── Real-time updates ──────────────────────────────────────────────────────────

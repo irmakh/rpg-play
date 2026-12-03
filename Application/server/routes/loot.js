@@ -1,6 +1,7 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-04 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+import { registerDeleteUndo } from '../../lib/undo.js';
 
 // Pure row-shape helper, exported at module level by localdb.js (it closes over
 // no database), used so an imported loot row lands in treasury_items with exactly
@@ -125,9 +126,15 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const { ids } = req.body || {};
       if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'ids array required' });
+      const rows = ldb.snapshotRows('loot_items', ids);
       ldb.bulkDeleteLootItems(ids);
       broadcast('loot', { action: 'bulk-updated' });
-      res.json({ ok: true, count: ids.length });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'loot_items', rows,
+        label: `Deleted ${rows.length} item${rows.length !== 1 ? 's' : ''}`,
+        after: () => broadcast('loot', { action: 'bulk-updated' }),
+      });
+      res.json({ ok: true, count: ids.length, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -136,9 +143,14 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const existing = ldb.getLootItem(req.params.id);
       if (!existing) return res.status(404).json({ error: 'Not found' });
+      const rows = ldb.snapshotRows('loot_items', [req.params.id]);
       ldb.deleteLootItem(req.params.id);
       broadcast('loot', { action: 'deleted', id: req.params.id });
-      res.json({ ok: true });
+      const undoInfo = registerDeleteUndo(ctx, {
+        table: 'loot_items', rows, label: `Deleted "${existing.name || 'the item'}"`,
+        after: () => broadcast('loot', { action: 'bulk-updated' }),
+      });
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
