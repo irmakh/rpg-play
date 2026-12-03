@@ -21,6 +21,13 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [390–391] — 2026-12-04 — Scenes on phones
+
+- On a phone the table's **More** menu has **Scenes** in its DM section; the list opens
+  across the bottom of the screen, with Next scene.
+- Waiting screen is no longer in the phone's More menu (v391); the toolbar button and
+  scenes still show one.
+
 ## [389] — 2026-12-04 — Scenes in backups
 
 - The DM page's **Backup** has a new **Scenes** section, ticked by default, in both the

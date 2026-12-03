@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:40
+// Written by Irmak Hakman — 2026-12-04 02:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -11,6 +11,7 @@
 let _scenesList = [];
 let _scenesCurrent = '';
 
+/** btn: the toolbar button it opens under; without one (the phone's More menu) it is a sheet across the bottom. */
 async function openScenesMenu(btn) {
   if (!isDM()) return;
   if (document.getElementById('scenes-menu')) { closeScenesMenu(); return; }
@@ -65,6 +66,9 @@ async function switchTableScene(id) {
 }
 
 function _placeScenesMenu(m, btn) {
+  const sheet = !btn || !btn.getBoundingClientRect || window.innerWidth <= 760;
+  m.classList.toggle('scm-sheet', sheet);
+  if (sheet) { m.style.left = m.style.top = ''; return; }
   const r = btn.getBoundingClientRect();
   const w = m.offsetWidth, h = m.offsetHeight;
   let top = r.bottom + 4;

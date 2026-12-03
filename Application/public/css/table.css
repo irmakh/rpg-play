@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-04 01:40 */
+/* Written by Irmak Hakman — 2026-12-04 02:40 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -709,6 +709,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 #scenes-menu .scm-item.cur{color:var(--arc,#e0a93f);font-weight:600}
 #scenes-menu .scm-next{border-top:1px solid var(--rule);margin-top:2px;color:var(--arc,#e0a93f)}
 #scenes-menu .scm-manage{color:var(--ash)}
+#scenes-menu.scm-sheet{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:none;max-height:60vh}
 @media (max-width:760px){#scenes-menu .scm-item{padding:12px}}
 
 /* Picker modal */
