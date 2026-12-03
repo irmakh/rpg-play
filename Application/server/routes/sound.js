@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-23 11:55
+// Written by Irmak Hakman — 2026-12-04 01:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -197,6 +197,47 @@ export default function register(app, ctx) {
     res.json(st);
   });
 
+  /**
+   * Play track `trackIndex` of a playlist from `position` seconds, for the
+   * whole table. Shared by the control route and scenes (v387).
+   */
+  function playNow(playlistId, trackIndex, position) {
+    const state = playbackState();
+    let tracks = [];
+    if (playlistId) tracks = ldb.getSoundsForPlaylist(playlistId);
+    const idx = Math.max(0, parseInt(trackIndex) || 0);
+    const track = tracks[idx] || null;
+    const pos = typeof position === 'number' ? Math.max(0, position) : 0;
+    const keepDur = (track?.url && track.url === state.url) ? state.duration : 0;
+    setPlaybackState({
+      isPlaying: true, playlistId: playlistId || null, trackIndex: idx,
+      url: track?.url || null, name: track?.name || null, volume: state.volume,
+      position: pos, positionSetAt: Date.now(), duration: keepDur, loopMode: state.loopMode,
+    });
+    broadcast('sound', { action: 'play', url: track?.url || null, name: track?.name || null, playlistId, trackIndex: idx, volume: state.volume, position: pos, duration: keepDur });
+    // Only a genuine track change is worth a line in the feed; resuming the
+    // same track after a pause is not news.
+    if (track?.name && track.url !== state.url) {
+      ctx.notify?.({
+        to: 'players', kind: 'music', title: 'Now playing: ' + track.name,
+        // `window` opens the player in its own window rather than replacing
+        // whatever the reader was looking at. Named, so a second click
+        // focuses the window they already have.
+        data: { href: '/music.html', window: 'rpg-music' },
+      });
+    }
+  }
+
+  /** Stop the table's music. */
+  function stopNow() {
+    const state = playbackState();
+    setPlaybackState({ isPlaying: false, playlistId: null, trackIndex: 0, url: null, name: null, volume: state.volume, position: 0, positionSetAt: null, duration: 0, loopMode: state.loopMode });
+    broadcast('sound', { action: 'stop' });
+  }
+
+  // For scenes (server/routes/scenes.js, v387).
+  ctx.soundOps = { play: playNow, stop: stopNow };
+
   app.post('/api/sound/control', (req, res) => {
     if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
     const { action, playlistId, trackIndex, volume, position, duration, loopMode } = req.body || {};
@@ -204,29 +245,7 @@ export default function register(app, ctx) {
     // broadcast() reaches only this campaign's clients.
     const state = playbackState();
     if (action === 'play') {
-      let tracks = [];
-      if (playlistId) tracks = ldb.getSoundsForPlaylist(playlistId);
-      const idx = Math.max(0, parseInt(trackIndex) || 0);
-      const track = tracks[idx] || null;
-      const pos = typeof position === 'number' ? Math.max(0, position) : 0;
-      const keepDur = (track?.url && track.url === state.url) ? state.duration : 0;
-      setPlaybackState({
-        isPlaying: true, playlistId: playlistId || null, trackIndex: idx,
-        url: track?.url || null, name: track?.name || null, volume: state.volume,
-        position: pos, positionSetAt: Date.now(), duration: keepDur, loopMode: state.loopMode,
-      });
-      broadcast('sound', { action: 'play', url: track?.url || null, name: track?.name || null, playlistId, trackIndex: idx, volume: state.volume, position: pos, duration: keepDur });
-      // Only a genuine track change is worth a line in the feed; resuming the
-      // same track after a pause is not news.
-      if (track?.name && track.url !== state.url) {
-        ctx.notify?.({
-          to: 'players', kind: 'music', title: 'Now playing: ' + track.name,
-          // `window` opens the player in its own window rather than replacing
-          // whatever the reader was looking at. Named, so a second click
-          // focuses the window they already have.
-          data: { href: '/music.html', window: 'rpg-music' },
-        });
-      }
+      playNow(playlistId, trackIndex, position);
     } else if (action === 'pause') {
       const pos = typeof position === 'number' ? Math.max(0, position) : state.position;
       state.isPlaying = false;
@@ -234,8 +253,7 @@ export default function register(app, ctx) {
       state.positionSetAt = null;
       broadcast('sound', { action: 'pause', position: pos });
     } else if (action === 'stop') {
-      setPlaybackState({ isPlaying: false, playlistId: null, trackIndex: 0, url: null, name: null, volume: state.volume, position: 0, positionSetAt: null, duration: 0, loopMode: state.loopMode });
-      broadcast('sound', { action: 'stop' });
+      stopNow();
     } else if (action === 'next' || action === 'prev') {
       let tracks = [];
       if (state.playlistId) tracks = ldb.getSoundsForPlaylist(state.playlistId);

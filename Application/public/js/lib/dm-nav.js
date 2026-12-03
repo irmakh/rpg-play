@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 20:55
+// Written by Irmak Hakman — 2026-12-04 02:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -24,7 +24,8 @@ const DM_NAV_PAGES = [
   ['/prepare-map.html', 'Prepare map'],
   ['/playlists.html', 'Music'],
   ['/stories.html', 'Stories'],
-  ['/waiting-screens.html', 'Waiting screens'],
+  ['/waiting-screens.html', 'Waiting'],
+  ['/scenes.html', 'Scenes'],
 ];
 
 function _dmNavIsDm() {

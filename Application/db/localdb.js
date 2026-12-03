@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:00
+// Written by Irmak Hakman — 2026-12-04 01:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -200,6 +200,13 @@ db.exec(`
   -- scenes. While one is showing, players get the image instead of the map and
   -- the map is withheld server-side (see GET /api/table in
   -- server/routes/table.js) so the DM can keep arranging tokens unseen.
+  CREATE TABLE IF NOT EXISTS scenes (
+    id TEXT PRIMARY KEY, name TEXT DEFAULT '', sortOrder INTEGER DEFAULT 0,
+    preparedMapId TEXT DEFAULT '',
+    musicMode TEXT DEFAULT 'leave', playlistId TEXT DEFAULT '', trackIndex INTEGER DEFAULT 0,
+    waitingMode TEXT DEFAULT 'leave', waitingScreenId TEXT DEFAULT '', waitingThen TEXT DEFAULT 'keep',
+    activatedAt TEXT DEFAULT '', createdAt TEXT DEFAULT (datetime('now'))
+  );
   CREATE TABLE IF NOT EXISTS waiting_screens (
     id TEXT PRIMARY KEY, name TEXT DEFAULT '', caption TEXT DEFAULT '',
     imageUrl TEXT DEFAULT '', imageThumb TEXT DEFAULT '', imageMedium TEXT DEFAULT '',
@@ -1103,7 +1110,7 @@ function clearDrawings() {
 // A delete keeps the raw rows it removes; its undo puts them back exactly, same
 // id and every column, so whatever pointed at them points at them again.
 const UNDO_TABLES = new Set(['loot_items', 'shop_items', 'monsters', 'initiative_entries', 'spells',
-  'prepared_maps', 'waiting_screens', 'calendar_events', 'handouts', 'handout_recipients']);
+  'prepared_maps', 'waiting_screens', 'calendar_events', 'handouts', 'handout_recipients', 'scenes']);
 // Rows may also be picked by these columns: a handout's recipients go with it.
 const UNDO_BY = { handout_recipients: new Set(['handoutId']) };
 function snapshotRows(table, ids, col = 'id') {
@@ -1578,6 +1585,37 @@ function importWaitingScreens(screens) {
   })();
 }
 
+// ── Scenes (v387) ────────────────────────────────────────────────────────────
+// What the table switches to in one go: a prepared map, music, a waiting
+// screen (server/routes/scenes.js, lib/scenes.js).
+const SCENE_FIELDS = ['name', 'sortOrder', 'preparedMapId', 'musicMode', 'playlistId', 'trackIndex',
+  'waitingMode', 'waitingScreenId', 'waitingThen', 'activatedAt'];
+function listScenes() {
+  return db.prepare('SELECT * FROM scenes ORDER BY sortOrder ASC, createdAt ASC').all();
+}
+function getScene(id) {
+  return db.prepare('SELECT * FROM scenes WHERE id = ?').get(id) || null;
+}
+function createScene(id, fields) {
+  const f = { sortOrder: 0, ...fields };
+  const cols = SCENE_FIELDS.filter(k => f[k] !== undefined);
+  db.prepare(`INSERT INTO scenes (id, ${cols.map(c => `"${c}"`).join(', ')}, createdAt) VALUES (?, ${cols.map(() => '?').join(', ')}, ?)`)
+    .run(id, ...cols.map(c => f[c]), f.createdAt || new Date().toISOString());
+}
+function updateScene(id, fields) {
+  const keys = Object.keys(fields || {}).filter(k => SCENE_FIELDS.includes(k));
+  if (!keys.length) return;
+  db.prepare(`UPDATE scenes SET ${keys.map(k => `"${k}" = ?`).join(', ')} WHERE id = ?`).run(...keys.map(k => fields[k]), id);
+}
+function deleteScene(id) {
+  db.prepare('DELETE FROM scenes WHERE id = ?').run(id);
+}
+/** ids in their new order; scenes not listed keep their place after them. */
+function reorderScenes(ids) {
+  const st = db.prepare('UPDATE scenes SET sortOrder = ? WHERE id = ?');
+  db.transaction(() => { (ids || []).forEach((id, i) => st.run(i, String(id))); })();
+}
+
 // ── Waiting Screens ───────────────────────────────────────────────────────────
 function listWaitingScreens() {
   return db.prepare('SELECT * FROM waiting_screens ORDER BY createdAt DESC').all();
@@ -1951,6 +1989,7 @@ function exportAll() {
     exportHandouts, importHandouts, exportEvents, importEvents,
     exportTreasuryRequests, importTreasuryRequests, exportChatLog, importChatLog,
     exportMusic, importMusic,
+    listScenes, getScene, createScene, updateScene, deleteScene, reorderScenes,
     listWaitingScreens, getWaitingScreen, createWaitingScreen, updateWaitingScreen, deleteWaitingScreen,
     listPreparedMaps, getPreparedMap, createPreparedMap, updatePreparedMap, deletePreparedMap, getEventsData,
     saveEventsData, getCalendarState, saveCalendarState, getWeatherConfig, saveWeatherConfig, listWeatherLog,

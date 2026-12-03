@@ -21,6 +21,23 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [387–388] — 2026-12-04 — Scenes
+
+Release E of the 2026-12-03 UX plan.
+
+- A new **Scenes** page in the DM bar. A scene switches the table in one go: a prepared
+  map, music (play a playlist from a chosen track, stop, or leave it) and a waiting
+  screen (show one, then bring players back or keep it up; bring players back; or leave
+  it). Each part can be left as it is.
+- **Go** on a card switches: the waiting screen goes up first, so players never watch a
+  half-loaded map; then the map, then the music; players come back last.
+- Drag the cards to put scenes in playing order. The scene used last is marked NOW.
+- On the table, the DM's new **Scenes** button lists them, with **Next scene**.
+- A scene that loads a map onto a table with tokens or initiative asks first, like
+  Prepare Map's "Load to table" does. Deleting a scene asks too, and can be undone.
+- Prepare Map, Music and Waiting Screens buttons and scenes now run the same code.
+- The DM bar's "Waiting screens" is now "Waiting", so the search box still fits at full width (v388).
+
 ## [384–386] — 2026-12-04 — Undo after deleting
 
 Release D (part 2) of the 2026-12-03 UX plan.

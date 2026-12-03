@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-04 01:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -335,6 +335,33 @@ export default function register(app, ctx) {
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
+  /**
+   * Park the table on screen `id` (body: { minutes } or { addMinutes } for the
+   * timer, see waitingUntilFrom). Returns the active screen, or null if there
+   * is no such screen. Shared by the route below and scenes (v387).
+   */
+  function showWaitingScreenNow(id, body = {}) {
+    const rec = ldb.getWaitingScreen(id);
+    if (!rec) return null;
+    const state = ldb.getTableState();
+    const same = state.waitingScreenId === id;
+    let until = waitingUntilFrom(body, same ? state.waitingUntil : '');
+    // A different screen starts without the old one's timer.
+    if (until === undefined) until = same ? (state.waitingUntil || '') : '';
+    ldb.updateTableState({ waitingScreenId: id, waitingUntil: until });
+    syncParked(true);
+    const active = activeWaitingObj(rec);
+    broadcast('waiting-screen', { active });
+    return active;
+  }
+
+  /** Bring the players back to the map. */
+  function closeWaitingScreenNow() {
+    ldb.updateTableState({ waitingScreenId: '', waitingUntil: '' });
+    syncParked(false);
+    broadcast('waiting-screen', { active: null });
+  }
+
   // Open ({id}) or close ({id:''}) — the only route that parks the table.
   // { id, minutes } shows it with a timer; posting the showing screen's id
   // again with { minutes } or { addMinutes } changes only the timer (v383).
@@ -343,22 +370,11 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const id = String(req.body?.id || '').trim();
       if (id) {
-        const rec = ldb.getWaitingScreen(id);
-        if (!rec) return res.status(404).json({ error: 'Not found' });
-        const state = ldb.getTableState();
-        const same = state.waitingScreenId === id;
-        let until = waitingUntilFrom(req.body, same ? state.waitingUntil : '');
-        // A different screen starts without the old one's timer.
-        if (until === undefined) until = same ? (state.waitingUntil || '') : '';
-        ldb.updateTableState({ waitingScreenId: id, waitingUntil: until });
-        syncParked(true);
-        const active = activeWaitingObj(rec);
-        broadcast('waiting-screen', { active });
+        const active = showWaitingScreenNow(id, req.body || {});
+        if (!active) return res.status(404).json({ error: 'Not found' });
         return res.json({ ok: true, active });
       }
-      ldb.updateTableState({ waitingScreenId: '', waitingUntil: '' });
-      syncParked(false);
-      broadcast('waiting-screen', { active: null });
+      closeWaitingScreenNow();
       res.json({ ok: true, active: null });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
@@ -1273,98 +1289,117 @@ export default function register(app, ctx) {
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
+  /**
+   * Put prepared map `map` on the table: its image, grid, fog, items and notes,
+   * and its prepared tokens in place of every token and initiative entry.
+   * Returns how many tokens were placed. Shared by the route below and scenes (v387).
+   */
+  function loadPreparedMapNow(map) {
+    const srcId = 'prep-map-' + map.id;
+    const imgRow = _mediaGet.get(srcId);
+    if (imgRow) {
+      const srcDataStr = imgRow.data.toString();
+      if (srcDataStr.startsWith('FILE:')) {
+        const srcFilePath = path.join(__dirname, 'public', srcDataStr.slice(5));
+        const ext = path.extname(srcFilePath);
+        const destFileUrl = `/uploads/maps/${tableMapFileBase()}${ext}`;
+        const destFilePath = path.join(__dirname, 'public', destFileUrl);
+        const oldTableMap = _mediaGet.get(TABLE_MAP_MEDIA_ID);
+        if (oldTableMap) { const s = oldTableMap.data.toString(); if (s.startsWith('FILE:') && s.slice(5) !== destFileUrl) deleteUploadFile(s.slice(5)); }
+        try { fs.mkdirSync(path.dirname(destFilePath), { recursive: true }); fs.copyFileSync(srcFilePath, destFilePath); } catch {}
+        _mapUpsert.run(TABLE_MAP_MEDIA_ID, imgRow.mime_type, Buffer.from('FILE:' + destFileUrl), Date.now());
+      } else {
+        _mapUpsert.run(TABLE_MAP_MEDIA_ID, imgRow.mime_type, imgRow.data, Date.now());
+      }
+    }
+    const fogRegions = (() => { try { return JSON.parse(map.fogRegions || '[]'); } catch { return []; } })();
+    const hiddenItems = (() => { try { return JSON.parse(map.hiddenItems || '[]'); } catch { return []; } })();
+    const stateUpdate = {
+      cellSize: map.cellSize || 50,
+      offsetX: map.offsetX || 0,
+      offsetY: map.offsetY || 0,
+      mapWidth: map.mapWidth || 0,
+      mapHeight: map.mapHeight || 0,
+      hasMap: imgRow ? true : false,
+      fogRegions: JSON.stringify(fogRegions),
+      hiddenItems: JSON.stringify(hiddenItems),
+    };
+    // The map's notes replace the table's, like its fog and items do.
+    const mapNotes = parseNotes(map.mapNotes);
+    stateUpdate.mapNotes = JSON.stringify(mapNotes);
+    ldb.updateTableState(stateUpdate);
+    broadcast('table', { action: 'map-updated' });
+    broadcast('table', { action: 'fog-updated', fogRegions });
+    broadcastItems(hiddenItems);
+    broadcastNotes(mapNotes);
+
+    // Clear all existing tokens and initiative before placing prepared tokens
+    ldb.clearTableTokens();
+    ldb.clearInitEntries();
+    ldb.setInitState('');
+    broadcast('table', { action: 'tokens-cleared' });
+    broadcast('initiative', { action: 'clear' });
+
+    // Place prepared tokens onto the table
+    const preparedTokens = (() => { try { return JSON.parse(map.preparedTokens || '[]'); } catch { return []; } })();
+    // A unique monster prepared twice (before it was marked unique) is placed
+    // once, under its name.
+    const placedUnique = new Set();
+    let placed = 0;
+    for (const pt of preparedTokens) {
+      const unique = pt.type === 'monster' ? uniqueMonsterName(String(pt.linkedId || '')) : null;
+      if (unique) {
+        if (placedUnique.has(pt.linkedId)) continue;
+        placedUnique.add(pt.linkedId);
+      }
+      placed++;
+      const tokenId = genId();
+      const token = {
+        name: unique || String(pt.name || 'Token').trim(),
+        type: ['monster','npc','character','custom'].includes(pt.type) ? pt.type : 'custom',
+        linkedId: String(pt.linkedId || ''),
+        assignedCharId: '',
+        x: parseInt(pt.x) || 0,
+        y: parseInt(pt.y) || 0,
+        color: String(pt.color || '#888888'),
+        hpCurrent: parseInt(pt.hpMax) || 0,
+        hpMax: parseInt(pt.hpMax) || 0,
+        hpTemp: 0,
+        speed: parseInt(pt.speed) || 30,
+        initiativeId: '',
+        movedFt: 0,
+        visible: pt.visibleToPlayers !== false,
+        tokenSize: Math.max(1, Math.min(4, parseInt(pt.tokenSize) || 1)),
+        portrait: typeof pt.portrait === 'string' ? pt.portrait : null,
+        portraitThumb: typeof pt.portraitThumb === 'string' ? pt.portraitThumb : null,
+        label: String(unique || pt.label || '').slice(0, LABEL_MAX),
+        conditions: '[]',
+        ac: pt.ac != null ? (parseInt(pt.ac) || null) : null,
+        createdAt: new Date().toISOString(),
+      };
+      ldb.createTableToken(tokenId, token);
+      broadcastToken({ id: tokenId, ...token }, { action: 'token-added', token: { id: tokenId, ...token } });
+    }
+
+    return placed;
+  }
+
   app.post('/api/prepared-maps/:id/load-to-table', async (req, res) => {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const map = ldb.getPreparedMap(req.params.id);
       if (!map) return res.status(404).json({ error: 'Prepared map not found' });
-      const srcId = 'prep-map-' + req.params.id;
-      const imgRow = _mediaGet.get(srcId);
-      if (imgRow) {
-        const srcDataStr = imgRow.data.toString();
-        if (srcDataStr.startsWith('FILE:')) {
-          const srcFilePath = path.join(__dirname, 'public', srcDataStr.slice(5));
-          const ext = path.extname(srcFilePath);
-          const destFileUrl = `/uploads/maps/${tableMapFileBase()}${ext}`;
-          const destFilePath = path.join(__dirname, 'public', destFileUrl);
-          const oldTableMap = _mediaGet.get(TABLE_MAP_MEDIA_ID);
-          if (oldTableMap) { const s = oldTableMap.data.toString(); if (s.startsWith('FILE:') && s.slice(5) !== destFileUrl) deleteUploadFile(s.slice(5)); }
-          try { fs.mkdirSync(path.dirname(destFilePath), { recursive: true }); fs.copyFileSync(srcFilePath, destFilePath); } catch {}
-          _mapUpsert.run(TABLE_MAP_MEDIA_ID, imgRow.mime_type, Buffer.from('FILE:' + destFileUrl), Date.now());
-        } else {
-          _mapUpsert.run(TABLE_MAP_MEDIA_ID, imgRow.mime_type, imgRow.data, Date.now());
-        }
-      }
-      const fogRegions = (() => { try { return JSON.parse(map.fogRegions || '[]'); } catch { return []; } })();
-      const hiddenItems = (() => { try { return JSON.parse(map.hiddenItems || '[]'); } catch { return []; } })();
-      const stateUpdate = {
-        cellSize: map.cellSize || 50,
-        offsetX: map.offsetX || 0,
-        offsetY: map.offsetY || 0,
-        mapWidth: map.mapWidth || 0,
-        mapHeight: map.mapHeight || 0,
-        hasMap: imgRow ? true : false,
-        fogRegions: JSON.stringify(fogRegions),
-        hiddenItems: JSON.stringify(hiddenItems),
-      };
-      // The map's notes replace the table's, like its fog and items do.
-      const mapNotes = parseNotes(map.mapNotes);
-      stateUpdate.mapNotes = JSON.stringify(mapNotes);
-      ldb.updateTableState(stateUpdate);
-      broadcast('table', { action: 'map-updated' });
-      broadcast('table', { action: 'fog-updated', fogRegions });
-      broadcastItems(hiddenItems);
-      broadcastNotes(mapNotes);
-
-      // Clear all existing tokens and initiative before placing prepared tokens
-      ldb.clearTableTokens();
-      ldb.clearInitEntries();
-      ldb.setInitState('');
-      broadcast('table', { action: 'tokens-cleared' });
-      broadcast('initiative', { action: 'clear' });
-
-      // Place prepared tokens onto the table
-      const preparedTokens = (() => { try { return JSON.parse(map.preparedTokens || '[]'); } catch { return []; } })();
-      // A unique monster prepared twice (before it was marked unique) is placed
-      // once, under its name.
-      const placedUnique = new Set();
-      let placed = 0;
-      for (const pt of preparedTokens) {
-        const unique = pt.type === 'monster' ? uniqueMonsterName(String(pt.linkedId || '')) : null;
-        if (unique) {
-          if (placedUnique.has(pt.linkedId)) continue;
-          placedUnique.add(pt.linkedId);
-        }
-        placed++;
-        const tokenId = genId();
-        const token = {
-          name: unique || String(pt.name || 'Token').trim(),
-          type: ['monster','npc','character','custom'].includes(pt.type) ? pt.type : 'custom',
-          linkedId: String(pt.linkedId || ''),
-          assignedCharId: '',
-          x: parseInt(pt.x) || 0,
-          y: parseInt(pt.y) || 0,
-          color: String(pt.color || '#888888'),
-          hpCurrent: parseInt(pt.hpMax) || 0,
-          hpMax: parseInt(pt.hpMax) || 0,
-          hpTemp: 0,
-          speed: parseInt(pt.speed) || 30,
-          initiativeId: '',
-          movedFt: 0,
-          visible: pt.visibleToPlayers !== false,
-          tokenSize: Math.max(1, Math.min(4, parseInt(pt.tokenSize) || 1)),
-          portrait: typeof pt.portrait === 'string' ? pt.portrait : null,
-          portraitThumb: typeof pt.portraitThumb === 'string' ? pt.portraitThumb : null,
-          label: String(unique || pt.label || '').slice(0, LABEL_MAX),
-          conditions: '[]',
-          ac: pt.ac != null ? (parseInt(pt.ac) || null) : null,
-          createdAt: new Date().toISOString(),
-        };
-        ldb.createTableToken(tokenId, token);
-        broadcastToken({ id: tokenId, ...token }, { action: 'token-added', token: { id: tokenId, ...token } });
-      }
-
+      const placed = loadPreparedMapNow(map);
       res.json({ ok: true, tokensPlaced: placed });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
+
+  // For scenes (server/routes/scenes.js, v387): the same steps the buttons use.
+  ctx.tableOps = {
+    showWaitingScreen: showWaitingScreenNow,
+    closeWaitingScreen: closeWaitingScreenNow,
+    loadPreparedMap: loadPreparedMapNow,
+    /** What loading a map would wipe. */
+    busy: () => ({ tokens: ldb.listTableTokens().length, initiative: ldb.listInitEntries().length }),
+  };
 }

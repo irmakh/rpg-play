@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- Written by Irmak Hakman — 2026-12-04 01:40 -->
+<!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
+<html lang="en" class="lamplit">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scenes — DM</title>
+<script>(function(){try{var s=JSON.parse(sessionStorage.getItem('rpgSession')||'null');if(!s||s.role!=='dm'){location.replace('/login.html?next='+encodeURIComponent(location.pathname));}}catch(e){location.replace('/login.html');}})();</script>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#080C15">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/templates.css">
+<script src="/js/lib/template.js"></script>
+<script src="/js/lib/header-fit.js" defer></script>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/waiting-screens.css">
+<link rel="stylesheet" href="/css/scenes.css">
+<link rel="stylesheet" href="/css/notifications.css">
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');</script>
+<script src="/js/lib/icons.js"></script>
+</head>
+<body>
+
+<div class="top">
+  <a href="/dm.html" class="btn ghost sm" style="text-decoration:none"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> Back</a>
+  <h1><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg> Scenes</h1>
+  <button class="btn sm" data-notif-bell title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
+  <span class="spacer"></span>
+  <button class="btn sm" onclick="newScene()">+ New Scene</button>
+</div>
+
+<div class="hint">
+  A scene switches the table in one go: a waiting screen goes up first, the map loads, the
+  music changes, then the players come back. Each part can be left as it is. Drag the cards
+  to put the scenes in the order you will play them; the table's Scenes button lists them.
+</div>
+
+<div class="grid" id="sc-grid">
+  <div class="empty">Loading…</div>
+</div>
+
+<div id="sc-modal" class="modal-overlay" style="display:none">
+  <div class="modal-box sc-edit" role="dialog" aria-modal="true" aria-labelledby="sc-edit-title">
+    <div class="ct" id="sc-edit-title">Edit scene</div>
+    <div class="modal-body">
+      <label class="sc-f"><span>Name</span><input id="sc-name" maxlength="80"></label>
+      <label class="sc-f"><span>Map</span><select id="sc-map"></select></label>
+      <label class="sc-f"><span>Music</span><select id="sc-music"></select></label>
+      <label class="sc-f" id="sc-track-row"><span>From track</span><select id="sc-track"></select></label>
+      <label class="sc-f"><span>Waiting screen</span><select id="sc-wait"></select></label>
+      <label class="sc-f" id="sc-then-row"><span>Then</span><select id="sc-then">
+        <option value="back">bring players back once the map is loaded</option>
+        <option value="keep">keep it up (bring them back yourself)</option>
+      </select></label>
+    </div>
+    <div class="modal-btns">
+      <button type="button" class="btn" onclick="closeSceneEditor()">Cancel</button>
+      <button type="button" class="btn primary" onclick="saveScene()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/lib/esc.js" defer></script>
+<script src="/js/lib/realtime.js" defer></script>
+<script src="/js/lib/music-sync.js" defer></script>
+<script src="/js/lib/page-music.js" defer></script>
+<script src="/js/lib/notifications.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
+<script src="/js/lib/dm-nav.js" defer></script>
+<script src="/js/lib/palette.js" defer></script>
+<script src="/js/lib/prefs.js" defer></script>
+<script src="/js/lib/scene-switch.js" defer></script>
+<script src="/js/scenes.js" defer></script>
+</body>
+</html>

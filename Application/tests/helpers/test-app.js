@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 12:16
+// Written by Irmak Hakman — 2026-12-04 01:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -27,6 +27,7 @@ import registerAuth        from '../../server/routes/auth.js';
 import registerEvents      from '../../server/routes/events.js';
 import registerTreasury    from '../../server/routes/treasury.js';
 import registerSound       from '../../server/routes/sound.js';
+import registerScenes      from '../../server/routes/scenes.js';
 import registerChat        from '../../server/routes/chat.js';
 import registerNotifs      from '../../server/routes/notifications.js';
 import registerMonsters    from '../../server/routes/monsters.js';
@@ -299,6 +300,7 @@ export function makeApp({ maxStoryVideoBytes, maxSoundBytes, now } = {}) {
   registerEvents(app, ctx);
   registerTreasury(app, ctx);
   registerSound(app, ctx);
+  registerScenes(app, ctx);
   registerChat(app, ctx);
   registerNotifs(app, ctx);
   registerMonsters(app, ctx);

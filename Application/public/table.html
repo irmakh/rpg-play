@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-03 23:30 -->
+<!-- Written by Irmak Hakman — 2026-12-04 01:40 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -40,6 +40,7 @@
     <button class="btn" id="btn-music" onclick="openMusicModal()" title="Music Player"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-music"></use></svg> </button>
     <button class="btn" id="btn-handouts" onclick="openHandoutModal()" title="Hand out a handout to one or more characters"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> </button>
     <button class="btn" id="btn-waiting" onclick="openWaitingPicker()" title="Park the table on a waiting screen — players stop seeing the map"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> </button>
+    <button class="btn" id="btn-scenes" onclick="openScenesMenu(this)" title="Switch scene: map, music and waiting screen in one go"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg> </button>
   </div>
   <!-- The bell is everyone's: players get their rolls, loot and handouts here too. -->
   <button class="btn" data-notif-bell title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
@@ -847,6 +848,8 @@
 <script src="/js/lib/modal-guard.js" defer></script>
 <script src="/js/lib/waiting-timer.js" defer></script>
 <script src="/js/table/table-waiting.js" defer></script>
+<script src="/js/lib/scene-switch.js" defer></script>
+<script src="/js/table/table-scenes.js" defer></script>
 <script src="/js/table/table-main.js" defer></script>
 <script src="/js/table/table-ux.js" defer></script>
 <script src="/js/lib/minimap.js" defer></script>
