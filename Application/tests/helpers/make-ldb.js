@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:20
+// Written by Irmak Hakman — 2026-12-04 02:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -286,6 +286,26 @@ export function makeLdb() {
     const mapped = { ...fields };
     if ('hasMap' in mapped) mapped.hasMap = mapped.hasMap ? 1 : 0;
     dynUpdate('table_state', TABLE_STATE_ID, mapped);
+  }
+
+  /**
+   * Backup restore of scenes (v389). Like waiting screens, a scene already here
+   * with the same id is kept, renamed "… _old", and the backup's goes in beside it.
+   */
+  const _oldName = (name) => (name.endsWith(' _old') ? name : name + ' _old');
+  function importScenes(rows) {
+    const get = db.prepare('SELECT name FROM scenes WHERE id = ?');
+    const rekey = db.prepare('UPDATE scenes SET id = ?, name = ? WHERE id = ?');
+    db.transaction(() => {
+      for (const r of (rows || [])) {
+        if (!r || !r.id) continue;
+        const ex = get.get(r.id);
+        if (ex) rekey.run(crypto.randomUUID(), _oldName(ex.name || ''), r.id);
+        const f = {};
+        for (const k of SCENE_FIELDS) if (r[k] !== undefined && r[k] !== null) f[k] = r[k];
+        createScene(String(r.id), { ...f, createdAt: r.createdAt });
+      }
+    })();
   }
 
   // ── Scenes (v387) ────────────────────────────────────────────────────────────
@@ -846,7 +866,7 @@ export function makeLdb() {
     snapshotRows, restoreRows,
     getTableState, updateTableState,
     // waiting screens
-    listScenes, getScene, createScene, updateScene, deleteScene, reorderScenes,
+    listScenes, getScene, createScene, updateScene, deleteScene, reorderScenes, importScenes,
     listWaitingScreens, getWaitingScreen, createWaitingScreen, updateWaitingScreen, deleteWaitingScreen,
     // table tokens
     listTableTokens, getTableToken, getTableTokensByInitId,

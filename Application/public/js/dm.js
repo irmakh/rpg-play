@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-04 02:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -163,7 +163,7 @@ function closeBackupModal() {
   document.getElementById('backup-modal').style.display = 'none';
 }
 
-const BACKUP_SECTIONS = ['characters', 'monsters', 'treasury', 'maps', 'waiting', 'handouts', 'spells', 'events', 'music', 'chat', 'chatmedia'];
+const BACKUP_SECTIONS = ['characters', 'monsters', 'treasury', 'maps', 'waiting', 'scenes', 'handouts', 'spells', 'events', 'music', 'chat', 'chatmedia'];
 const _selectedBackupParts = () => BACKUP_SECTIONS.filter(p => document.getElementById('bk-' + p)?.checked);
 
 /**

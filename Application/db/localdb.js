@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:20
+// Written by Irmak Hakman — 2026-12-04 02:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1585,6 +1585,25 @@ function importWaitingScreens(screens) {
   })();
 }
 
+/**
+ * Backup restore of scenes (v389). Like waiting screens, a scene already here
+ * with the same id is kept, renamed "… _old", and the backup's goes in beside it.
+ */
+function importScenes(rows) {
+  const get = db.prepare('SELECT name FROM scenes WHERE id = ?');
+  const rekey = db.prepare('UPDATE scenes SET id = ?, name = ? WHERE id = ?');
+  db.transaction(() => {
+    for (const r of (rows || [])) {
+      if (!r || !r.id) continue;
+      const ex = get.get(r.id);
+      if (ex) rekey.run(crypto.randomUUID(), _oldName(ex.name || ''), r.id);
+      const f = {};
+      for (const k of SCENE_FIELDS) if (r[k] !== undefined && r[k] !== null) f[k] = r[k];
+      createScene(String(r.id), { ...f, createdAt: r.createdAt });
+    }
+  })();
+}
+
 // ── Scenes (v387) ────────────────────────────────────────────────────────────
 // What the table switches to in one go: a prepared map, music, a waiting
 // screen (server/routes/scenes.js, lib/scenes.js).
@@ -1985,7 +2004,7 @@ function exportAll() {
     updateDrawing, deleteDrawing, clearDrawings, getTableState, updateTableState, listTableTokens,
     getTableToken, getTableTokensByInitId, getMovedTableTokens, createTableToken, updateTableToken, deleteTableToken,
     clearTableTokens, listChatLog, appendChatLog, deleteChatMessage, clearChatLog, importAll,
-    importCharacters, importMonsters, importTreasury, importShop, importLoot, importMaps, importWaitingScreens,
+    importCharacters, importMonsters, importTreasury, importShop, importLoot, importMaps, importWaitingScreens, importScenes,
     exportHandouts, importHandouts, exportEvents, importEvents,
     exportTreasuryRequests, importTreasuryRequests, exportChatLog, importChatLog,
     exportMusic, importMusic,

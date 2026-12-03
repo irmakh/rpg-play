@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-11 14:40
+// Written by Irmak Hakman — 2026-12-04 02:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -51,7 +51,7 @@ export default function register(app, ctx) {
   // posted to chat was pulled into a map backup — on a real campaign that was 45
   // of 57 media rows and most of an 80 MB download. It is its own part now.
   // Restore still reads chatMedia out of an older 'maps' file.
-  const BACKUP_PARTS = ['characters', 'monsters', 'treasury', 'maps', 'waiting', 'handouts', 'spells', 'events', 'music', 'chat', 'chatmedia'];
+  const BACKUP_PARTS = ['characters', 'monsters', 'treasury', 'maps', 'waiting', 'scenes', 'handouts', 'spells', 'events', 'music', 'chat', 'chatmedia'];
 
   // A handout carries two images (the success and failure reveals); everything
   // else that references a picture has one.
@@ -160,6 +160,11 @@ export default function register(app, ctx) {
       case 'spells': {
         // The campaign's spell library. Text only — no files.
         return { ...base, spells: ldb.exportSpells() };
+      }
+      case 'scenes': {
+        // Scenes (v387) only point at maps, playlists and waiting screens by id:
+        // back those up too for a scene to work after a restore. Text only.
+        return { ...base, scenes: ldb.listScenes() };
       }
       case 'events': {
         // The Events screen is a single blob plus the calendar and weather tables.
@@ -434,6 +439,10 @@ export default function register(app, ctx) {
       }
       case 'spells': {
         await w(',"spells":'); await _writeJsonArray(w, ldb.exportSpells(), r => r);
+        break;
+      }
+      case 'scenes': {
+        await w(',"scenes":'); await _writeJsonArray(w, ldb.listScenes(), r => r);
         break;
       }
       case 'events': {
@@ -813,6 +822,11 @@ export default function register(app, ctx) {
         }
         ldb.importHandouts({ handouts: restored, handoutRecipients: backup.handoutRecipients });
         broadcast('handouts', { action: 'reload' });
+        break;
+      }
+      case 'scenes': {
+        ldb.importScenes(Array.isArray(backup.scenes) ? backup.scenes : []);
+        broadcast('scenes', { changed: true }, undefined, { dmOnly: true });
         break;
       }
       case 'spells': {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-09-26 16:30
+// Written by Irmak Hakman — 2026-12-04 02:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -61,6 +61,7 @@ function makeBackupApp() {
     path, fs, __dirname: TMP,
   };
   registerBackup(app, ctx);
+  app.ldb = ldb;   // for tests that look at what was restored
   return app;
 }
 
@@ -117,6 +118,26 @@ describe('POST /api/admin/restore — record files', () => {
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ ok: true, type: 'monster' });
+  });
+});
+
+describe('scenes in a backup (v389)', () => {
+  it('exports scenes and restores them; one already here with the same id is kept as "_old"', async () => {
+    const from = makeBackupApp();
+    from.ldb.createScene('sc-1', { name: 'Caravan', preparedMapId: 'map-1', musicMode: 'play', playlistId: 'pl-1', trackIndex: 2, sortOrder: 0 });
+    const exp = await request(from).get('/api/admin/backup?part=scenes');
+    expect(exp.status).toBe(200);
+    const backup = JSON.parse(exp.text);
+    expect(backup.type).toBe('scenes');
+    expect(backup.scenes.map(s => s.name)).toEqual(['Caravan']);
+
+    const to = makeBackupApp();
+    to.ldb.createScene('sc-1', { name: 'Mine', sortOrder: 0 });
+    const res = await request(to).post('/api/admin/restore').send(backup);
+    expect(res.status).toBe(200);
+    const got = to.ldb.listScenes();
+    expect(got.map(s => s.name).sort()).toEqual(['Caravan', 'Mine _old']);
+    expect(to.ldb.getScene('sc-1')).toMatchObject({ name: 'Caravan', preparedMapId: 'map-1', trackIndex: 2 });
   });
 });
 

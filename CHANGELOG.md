@@ -21,6 +21,14 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [389] — 2026-12-04 — Scenes in backups
+
+- The DM page's **Backup** has a new **Scenes** section, ticked by default, in both the
+  records archive and Import. A scene only points at its map, playlist and waiting
+  screen, so back those sections up with it.
+- Restoring a scene whose id is already in the campaign keeps both: the one already
+  here is renamed "… _old", like waiting screens and characters.
+
 ## [387–388] — 2026-12-04 — Scenes
 
 Release E of the 2026-12-03 UX plan.
