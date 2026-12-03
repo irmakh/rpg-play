@@ -162,6 +162,7 @@
 - v371 (Prepare Map map list alphabetical) released 2026-12-02: production serving v371, repo at 4fdce39. Nothing pending.
 - v374 (Translate to Turkish: js/lib/translate.js uses Chrome/Edge built-in Translator API on-device, nothing stored; opt blocks in with data-xl (flag button) or data-xl-auto (chat), translate="no" to skip) released 2026-12-03: production serving v374, repo at a476fc7. Prod server has only 954MB RAM and no swap - do not install memory-heavy services (e.g. LibreTranslate) there. Nothing pending.
 - v375 (waiting-screen caption readable, card under image on phones) and v376 (DM map notes translatable) released 2026-12-03: production serving v376, repo at c497c47. Nothing pending.
+- 2026-12-04: UX plan releases A-E all done and live; production on v391 (commit ecad1dc). Undo rule: keep confirm() everywhere, undo is a separate sticky toast (10 min server window).
 ---
 
 *Last updated: 2026-12-03*
