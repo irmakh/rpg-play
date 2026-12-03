@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-03 22:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -236,7 +236,7 @@ function chatSpellCardHTML(e) {
   if (e.damage) fx.push(btn('damage', `${e.healing ? 'Heal' : 'Damage'} ${esc(e.damage)}${e.damageType && !e.healing ? ' ' + esc(e.damageType) : ''}`));
   const desc = e.desc ? `<details class="cs-desc"><summary>Description</summary><div class="chat-html" data-xl>${sanitizeChatHtml(e.desc)}</div></details>` : '';
   return `<div class="cs-card">
-    <div class="cs-title"><span class="cs-name">${esc(sp.name || 'A spell')}</span> <span class="cs-lvl">${esc(lvl)}${how ? ' · ' + esc(how) : ''}</span></div>
+    <div class="cs-title"><span class="cs-name"${sp.name ? ' data-lk="spell" translate="no"' : ''}>${esc(sp.name || 'A spell')}</span> <span class="cs-lvl">${esc(lvl)}${how ? ' · ' + esc(how) : ''}</span></div>
     ${meta ? `<div class="cs-meta">${meta}</div>` : ''}
     ${Array.isArray(e.metamagic) && e.metamagic.length ? `<div class="cs-meta">Metamagic: ${e.metamagic.map(esc).join(', ')}${e.points ? ` (${parseInt(e.points, 10) || 0} sorcery point${e.points == 1 ? '' : 's'})` : ''}</div>` : ''}
     ${fx.length ? `<div class="cs-fx">${fx.join('')}</div>` : ''}

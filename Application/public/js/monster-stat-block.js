@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-03 21:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,7 +16,10 @@ function parseEntry(s) {
   return escaped.replace(/\{@(\w+)\s([^}]*)\}/g, (_,tag,content) => {
     const p = content.split('|');
     switch(tag) {
-      case 'spell': case 'item': case 'creature': case 'condition': case 'status': case 'variantrule': case 'sense': return '<em translate="no">'+p[0]+'</em>';
+      // v380: spell and item names open a card when tapped (js/lib/lookup-card.js).
+      case 'spell': return '<em data-lk="spell" translate="no">'+p[0]+'</em>';
+      case 'item': return '<em data-lk="item" translate="no">'+p[0]+'</em>';
+      case 'creature': case 'condition': case 'status': case 'variantrule': case 'sense': return '<em translate="no">'+p[0]+'</em>';
       case 'hit': return (parseInt(p[0])>=0?'+':'')+p[0];
       case 'damage': case 'dice': return p[0];
       case 'dc': return 'DC '+p[0];

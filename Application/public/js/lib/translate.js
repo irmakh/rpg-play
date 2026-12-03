@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:22
+// Written by Irmak Hakman — 2026-12-03 23:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -121,7 +121,9 @@ async function xlText(text) {
 
 function _xlSkip(node, block) {
   for (let el = node.parentElement; el && el !== block; el = el.parentElement) {
-    if (el.getAttribute('translate') === 'no' || /^(INPUT|TEXTAREA|SELECT|SCRIPT|STYLE|CODE|BUTTON)$/.test(el.tagName)) return true;
+    // A tappable spell or item name stays as written so it can be looked up.
+    if (el.getAttribute('translate') === 'no' || el.hasAttribute('data-lk')
+      || (el.classList && (el.classList.contains('lk-card') || el.classList.contains('lk-card-detail'))) || /^(INPUT|TEXTAREA|SELECT|SCRIPT|STYLE|CODE|BUTTON)$/.test(el.tagName)) return true;
   }
   return false;
 }

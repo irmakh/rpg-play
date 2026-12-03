@@ -21,6 +21,25 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [380–382] — 2026-12-03 — Tap a spell or item name to read it
+
+Release C of the 2026-12-03 UX plan.
+
+- **Spell names** in chat spell cards and monster stat blocks are underlined with dots;
+  tap one for a card with its level, school, casting time, range, duration, components
+  and description, from the campaign's spell library. The 🇹🇷 button translates it.
+- **Item names** in monster stat blocks work the same way: the DM gets the treasury
+  item, or the imported book item; a player only gets a card for an item they hold, and
+  it shows no more than their sheet does (unidentified stays unidentified).
+- **Send to chat** for a spell, item or companion now posts just its name; tap it for
+  the card with what the old message showed (level, range, stats, attacks, notes).
+  Everyone can open it, including players who don't hold the item and homebrew
+  spells the library lacks. Actions still post the full card (v381–382).
+- Translation leaves spell and item names as written, so a translated chat line can
+  still be tapped (v381).
+- On phones the card opens across the bottom of the screen. Close it with ✕, Escape, or
+  a tap outside.
+
 ## [378–379] — 2026-12-03 — A tidier bell, and connection problems you can't miss
 
 Release B of the 2026-12-03 UX plan.

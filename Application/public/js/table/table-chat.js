@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-03 22:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -343,8 +343,8 @@ function getChatSender() {
 // lines identically (chatCardHTML, js/lib/chat-cards.js).
 // `text` is treated as plain text (escaped, newlines -> <br>); `html` is used
 // as pre-formatted safe HTML (e.g. spell notes). Pass one of them.
-function postChatInfoCard({ name, meta, text, html, sender } = {}) {
-  const body = chatCardHTML({ name, meta, text, html });
+function postChatInfoCard({ name, meta, text, html, lk, sender } = {}) {
+  const body = chatCardHTML({ name, meta, text, html, lk });
   // The server keeps html:true only from a logged-in sender (v235), so the card
   // carries our credential; without it the card would arrive as escaped text.
   return fetch('/api/chat', {
