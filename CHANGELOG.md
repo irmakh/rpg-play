@@ -21,6 +21,14 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [375] — 2026-12-03 — Readable waiting-screen captions
+
+- **Table, waiting screens**: the caption under a waiting screen is now light text on
+  its own dark band in every display template; with a light template it was dark text
+  on dark and could not be read. Line breaks in the caption are kept.
+- **On phones** the caption sits right under the image as a card instead of at the
+  bottom edge, where the floating map button covered it. A long caption scrolls.
+
 ## [373–374] — 2026-12-03 — Translate to Turkish
 
 Turkish translation of game text, done by the browser on the reader's own computer.
