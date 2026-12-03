@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 20:35
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -258,7 +258,7 @@ function _spcDetails(s) {
   const comp = spellComponentsLabel(s);
   const desc = spellDescHTML(s);
   if (!comp && !desc && !s.notes) return '';
-  return `<div class="spc-desc">`
+  return `<div class="spc-desc" data-xl>`
     + (comp ? `<div class="spc-comp">Components: ${_spEsc(comp)}</div>` : '')
     + desc
     + (s.notes ? `<div class="spc-notes">${_spEsc(s.notes)}</div>` : '')

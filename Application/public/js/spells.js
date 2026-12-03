@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:15
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -168,7 +168,7 @@ function renderDetail() {
       <div class="sl-sub">${esc(sub)}${s.book ? ' · ' + esc(s.book) : ''}</div>
     </header>
     <div class="sl-facts">${facts}</div>
-    <div class="sl-text">${spellDescHTML(s) || '<p class="sl-none">No description in this spell&rsquo;s JSON.</p>'}</div>
+    <div class="sl-text" data-xl>${spellDescHTML(s) || '<p class="sl-none">No description in this spell&rsquo;s JSON.</p>'}</div>
     ${classes.length ? `<div class="sl-classes"><span>Classes</span>${classes.map(c => `<span class="sl-chip">${esc(c)}</span>`).join('')}</div>` : ''}
     <footer>
       <span class="sl-added">${r.addedBy ? 'Added by ' + esc(r.addedBy) : ''}${r.updatedAt ? ' · updated ' + esc(new Date(r.updatedAt).toLocaleDateString()) : ''}</span>

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-22 09:40
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -210,7 +210,7 @@ function renderTreasuryItems() {
         ${isUnidentified(item)
           ? unidentifiedHTML()
           : item.description
-            ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(item.description)}</div>`
+            ? `<div data-xl style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(item.description)}</div>`
             : ''}
         ${bonuses ? `<div class="shop-item-bonuses" style="margin-top:calc(2px*var(--fs, 1))">${esc(bonuses)}</div>` : ''}
       </div>
@@ -276,7 +276,7 @@ function openTreasuryDetail(id) {
       <div class="tr-unid">This ${esc(typeLabel.toLowerCase())} has not been identified — its properties are unknown.</div></div>`;
   } else if (item.description) {
     html += `<div style="margin-top:calc(10px*var(--fs, 1))"><div class="lbl" style="margin-bottom:calc(4px*var(--fs, 1))">Description</div>
-      <div style="font-size:calc(12px * var(--fs, 1));white-space:pre-wrap;line-height:1.5">${esc(item.description)}</div></div>`;
+      <div data-xl style="font-size:calc(12px * var(--fs, 1));white-space:pre-wrap;line-height:1.5">${esc(item.description)}</div></div>`;
   }
   document.getElementById('shop-detail-body').innerHTML = html;
 
@@ -470,7 +470,7 @@ function renderClaimedLoots() {
       ${l.descVisible === false
         ? unidentifiedHTML()
         : l.description
-          ? `<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(l.description)}</div>`
+          ? `<div data-xl style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(l.description)}</div>`
           : ''}
     </div>
     <button class="del-btn" onclick="removeLoot(${i})" title="Remove loot"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>

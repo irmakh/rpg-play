@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 13:32
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -322,7 +322,7 @@ function _mctxItemBody(item) {
   const ico = ITEM_ICONS[item.type] || '?';
   return `<div class="mctx-kind">${ico} Hidden Item</div>`
     + `<div class="mctx-name">${esc(item.label || 'Item')}</div>`
-    + (item.description ? `<div class="mctx-desc">${esc(item.description)}</div>` : '')
+    + (item.description ? `<div class="mctx-desc" data-xl>${esc(item.description)}</div>` : '')
     + `<div class="mctx-state" style="color:${item.visible ? 'var(--verdigris)' : 'var(--blood)'}">`
     +   (item.visible
         ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Revealed to players'

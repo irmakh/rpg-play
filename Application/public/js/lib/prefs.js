@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:40
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -49,6 +49,15 @@ const PREF_ROWS = [
       if (typeof notifSetMute === 'function') notifSetMute('popup', !on);
       if (on && typeof notifRequestPermission === 'function') notifRequestPermission();
     } },
+  // translate.js is loaded only on pages with text worth translating; elsewhere
+  // the switch is simply not offered.
+  { id: 'xl', label: 'Translate to Turkish 🇹🇷',
+    hint: 'A flag button on spells, monsters, items, handouts and adventure logs; chat is translated as it arrives. Runs in Chrome on this computer.',
+    show: () => typeof xlSetLang === 'function',
+    disabled: () => typeof xlSupported !== 'function' || !xlSupported(),
+    disabledHint: 'Needs desktop Chrome or Edge.',
+    get: () => typeof xlOn === 'function' && xlOn(),
+    set: (on) => { if (typeof xlSetLang === 'function') xlSetLang(on ? 'tr' : ''); } },
 ];
 
 function openPrefs() {
@@ -67,11 +76,14 @@ function openPrefs() {
     el.querySelector('.prefs-bg').onclick = closePrefs;
     _prefsStyle();
   }
-  el.querySelector('.prefs-rows').innerHTML = PREF_ROWS.map(r => `
-    <label class="prefs-row" for="pref-${r.id}">
-      <span class="prefs-text"><b>${r.label}</b><span>${r.hint}</span></span>
-      <input type="checkbox" role="switch" id="pref-${r.id}" ${r.get() ? 'checked' : ''} onchange="setPref('${r.id}', this.checked)">
-    </label>`).join('');
+  el.querySelector('.prefs-rows').innerHTML = PREF_ROWS.filter(r => !r.show || r.show()).map(r => {
+    const off = !!(r.disabled && r.disabled());
+    return `
+    <label class="prefs-row${off ? ' prefs-off' : ''}" for="pref-${r.id}">
+      <span class="prefs-text"><b>${r.label}</b><span>${off && r.disabledHint ? r.disabledHint : r.hint}</span></span>
+      <input type="checkbox" role="switch" id="pref-${r.id}" ${!off && r.get() ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="setPref('${r.id}', this.checked)">
+    </label>`;
+  }).join('');
   el.hidden = false;
   el.querySelector('input')?.focus();
 }
@@ -107,6 +119,7 @@ function _prefsStyle() {
     '.prefs-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--rule-hi,#ffffff22);cursor:pointer;min-height:44px}',
     '.prefs-text{flex:1;display:flex;flex-direction:column;gap:2px}',
     '.prefs-text span{color:var(--ash,#8c9ab3);font-size:12px}',
+    '.prefs-row.prefs-off{opacity:.55;cursor:not-allowed}',
     '.prefs-row input{width:22px;height:22px;accent-color:var(--arc,#e0a93f);flex:none}',
     '.prefs-open-btn{display:inline-flex;align-items:center;justify-content:center;margin-right:6px}',
     'html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}',

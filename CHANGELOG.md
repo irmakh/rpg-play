@@ -21,6 +21,25 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [373–374] — 2026-12-03 — Translate to Turkish
+
+Turkish translation of game text, done by the browser on the reader's own computer.
+Nothing is sent to a server and nothing is stored.
+
+- **Preferences**: a new *Translate to Turkish 🇹🇷* switch, saved per device. It needs
+  desktop Chrome or Edge; in other browsers it is greyed out. Switching it on starts
+  Chrome's one-time download of the Turkish language model.
+- **Flag button**: with the switch on, a small 🇹🇷 button appears on spell descriptions,
+  monster traits and actions, item descriptions, handouts and adventure logs in the
+  calendar. Tap it to translate that block, tap again for the English. A block stays
+  translated when the page redraws it, until the page is refreshed.
+- **Chat**: messages and roll notes are translated as they arrive; their flag button
+  shows the English. Messages already written in Turkish are left alone.
+- Names, numbers, dice (`2d6+3`) and abbreviations such as AC, HP and DC stay as they
+  are, and so does everything you type.
+- Line breaks, blank lines and indentation survive translation: text is translated a
+  line at a time, so adventure logs and other multi-line text keep their layout.
+
 ## [372] — 2026-12-03 — Waiting screens page with many screens
 
 - **Waiting Screens**: with many screens the cards no longer get squashed into thin

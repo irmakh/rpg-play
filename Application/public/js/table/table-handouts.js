@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-22 10:05
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -123,19 +123,19 @@ function showHandoutCard(h) {
 function _tblHandoutBody(h) {
   if (h.canRoll) {
     return `
-      <div class="ho-card-prompt">${esc(h.promptText || 'Something here rewards a closer look.')}</div>
+      <div class="ho-card-prompt" data-xl>${esc(h.promptText || 'Something here rewards a closer look.')}</div>
       <button class="btn primary" style="margin-top:calc(10px*var(--fs, 1))" onclick="tblRollHandout('${escJs(h.id)}',this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Examine</button>`;
   }
   if (h.awaitingDm) {
     return `
-      <div class="ho-card-prompt">${esc(h.promptText || '')}</div>
+      <div class="ho-card-prompt" data-xl>${esc(h.promptText || '')}</div>
       <div class="ho-card-wait">You study it closely…</div>`;
   }
   const img = h.imageMedium || h.imageUrl;
   return `
     ${img ? `<img class="ho-card-img" src="${esc(img)}" alt=""
                   onclick="lightboxOpen('${escJs(h.imageUrl || h.imageMedium)}')">` : ''}
-    <div class="ho-card-text">${esc(h.text || '')}</div>`;
+    <div class="ho-card-text" data-xl>${esc(h.text || '')}</div>`;
 }
 
 async function tblRollHandout(id, btn) {
@@ -372,17 +372,17 @@ function _sideHandoutPlayerRow(h) {
   const unread = (h.outcome === 'success' || h.outcome === 'fail') && !h.seenAt;
   let body;
   if (h.canRoll) {
-    body = '<div class="ho-rp-prompt">' + esc(h.promptText || 'Something here rewards a closer look.') + '</div>'
+    body = '<div class="ho-rp-prompt" data-xl>' + esc(h.promptText || 'Something here rewards a closer look.') + '</div>'
          + '<button class="btn sm primary" style="margin-top:calc(6px*var(--fs, 1))" onclick="sideHandoutExamine(\'' + escJs(h.id) + '\',this)">🔍 Examine</button>';
   } else if (h.awaitingDm) {
-    body = '<div class="ho-rp-prompt">' + esc(h.promptText || '') + '</div>'
+    body = '<div class="ho-rp-prompt" data-xl>' + esc(h.promptText || '') + '</div>'
          + '<div class="ho-rp-wait">You study it closely…</div>';
   } else {
     const img = h.imageMedium || h.imageThumb;
     body = (img
         ? '<img class="ho-rp-img" src="' + esc(img) + '" alt="" onclick="lightboxOpen(\'' + escJs(h.imageUrl || h.imageMedium) + '\')">'
         : '')
-      + '<div class="ho-rp-body">' + esc(h.text || '') + '</div>';
+      + '<div class="ho-rp-body" data-xl>' + esc(h.text || '') + '</div>';
   }
   const open = _sideHandoutIsOpen(h, null);
   return '<div class="ho-rp-item' + (unread ? ' unread' : '') + (open ? ' open' : '') + '">'

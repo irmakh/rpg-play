@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -136,7 +136,7 @@ function calRowHTML(e, o) {
   const badge = (o.dm || vis === 'private')
     ? `<span class="cal-event-badge ${e.isPublic ? 'pub' : 'priv'}">${CAL_VIS_LABEL[vis]}</span>` : '';
   const author = e.authorCharId ? `<span class="cal-row-author">${esc(e.authorName || 'Journal')}</span>` : '';
-  const body = (e.description ? `<div class="cal-event-desc">${esc(e.description)}</div>` : '')
+  const body = (e.description ? `<div class="cal-event-desc" data-xl>${esc(e.description)}</div>` : '')
     + (media && o.mediaHTML ? o.mediaHTML(e.media) : '')
     + (o.actionsHTML ? o.actionsHTML(e) : '');
   return `<details class="cal-row"${o.open && o.open[e.id] ? ' open' : ''} ontoggle="calListToggled('${escJs(o.name)}','${escJs(e.id)}',this.open)">`

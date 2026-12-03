@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 14:25
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,7 +16,7 @@ function parseEntry(s) {
   return escaped.replace(/\{@(\w+)\s([^}]*)\}/g, (_,tag,content) => {
     const p = content.split('|');
     switch(tag) {
-      case 'spell': case 'item': case 'creature': case 'condition': case 'status': case 'variantrule': case 'sense': return '<em>'+p[0]+'</em>';
+      case 'spell': case 'item': case 'creature': case 'condition': case 'status': case 'variantrule': case 'sense': return '<em translate="no">'+p[0]+'</em>';
       case 'hit': return (parseInt(p[0])>=0?'+':'')+p[0];
       case 'damage': case 'dice': return p[0];
       case 'dc': return 'DC '+p[0];
@@ -91,6 +91,8 @@ function renderMonsterStatBlock(data) {
   html+='<div style="margin:calc(3px*var(--fs, 1)) 0"><span style="color:var(--bone);font-weight:bold">Languages</span> '+esc(langStr)+'</div>';
   const scGroups={};for(const sc of(data.spellcasting||[])){const k=(sc.displayAs||'trait').toLowerCase();(scGroups[k]||(scGroups[k]=[])).push(sc);}
   const traitSc=Object.entries(scGroups).filter(([k])=>!['action','bonus','reaction','legendary','mythic'].includes(k)).flatMap(([,v])=>v);
+  // Traits onwards is prose; the flag button (translate.js) translates just this part.
+  html+='<div data-xl>';
   html+=rSection(data.trait,'Traits');
   if(traitSc.length)html+=HR+'<div style="font-size:calc(10px * var(--fs, 1));color:var(--bone);text-transform:uppercase;font-weight:bold;letter-spacing:.5px;margin-bottom:calc(4px*var(--fs, 1))">Spellcasting</div>'+rSpellEntries(traitSc);
   html+=rSectionWithSc(data.action,scGroups['action'],'Actions');
@@ -98,6 +100,6 @@ function renderMonsterStatBlock(data) {
   html+=rSectionWithSc(data.reaction,scGroups['reaction'],'Reactions');
   html+=rSectionWithSc(data.legendary,scGroups['legendary'],'Legendary Actions');
   html+=rSection(data.mythic,'Mythic Actions');
-  html+='</div>';
+  html+='</div></div>';
   return html;
 }

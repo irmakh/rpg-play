@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 00:55
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -120,8 +120,8 @@ function appendChatEntry(e) {
     // path by turning newlines in the message into <br> (the body is built as
     // single-line concatenated HTML, so the only newlines are content ones).
     const body = e.html
-      ? `<div class="chat-html" style="word-break:break-word;line-height:1.45">${sanitizeChatHtml(String(e.message || '').replace(/\n/g, '<br>'))}</div>`
-      : `<div style="word-break:break-word;white-space:pre-wrap">${esc(e.message || '')}</div>`;
+      ? `<div class="chat-html" data-xl-auto style="word-break:break-word;line-height:1.45">${sanitizeChatHtml(String(e.message || '').replace(/\n/g, '<br>'))}</div>`
+      : `<div data-xl-auto style="word-break:break-word;white-space:pre-wrap">${esc(e.message || '')}</div>`;
     div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(2px*var(--fs, 1))">
       <span class="ce-sender">${esc(e.sender || '?')}${_pmHeaderSuffix(e)}</span>
       <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>
@@ -174,7 +174,7 @@ function appendChatEntry(e) {
   const natStr = isNat20 ? ' <span style="color:var(--verdigris)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg> NAT 20!</span>'
                : isNat1  ? ' <span style="color:var(--blood)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-skull"></use></svg> NAT 1</span>' : '';
   const descStr = e.description
-    ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
+    ? `<div data-xl-auto style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
     : '';
   const partsStr = chatDamageParts(e);
   div.className = `chat-entry${cls}`;
@@ -234,7 +234,7 @@ function chatSpellCardHTML(e) {
   if (e.attack) fx.push(btn('attack', `${e.attack === 'melee' ? 'Melee' : 'Ranged'} attack ${esc(_chatSigned(e.attackBonus))}`));
   if (e.save) fx.push(`<span class="cs-fact">DC ${esc(e.saveDc || '?')} ${esc(e.save)} save</span>`);
   if (e.damage) fx.push(btn('damage', `${e.healing ? 'Heal' : 'Damage'} ${esc(e.damage)}${e.damageType && !e.healing ? ' ' + esc(e.damageType) : ''}`));
-  const desc = e.desc ? `<details class="cs-desc"><summary>Description</summary><div class="chat-html">${sanitizeChatHtml(e.desc)}</div></details>` : '';
+  const desc = e.desc ? `<details class="cs-desc"><summary>Description</summary><div class="chat-html" data-xl>${sanitizeChatHtml(e.desc)}</div></details>` : '';
   return `<div class="cs-card">
     <div class="cs-title"><span class="cs-name">${esc(sp.name || 'A spell')}</span> <span class="cs-lvl">${esc(lvl)}${how ? ' · ' + esc(how) : ''}</span></div>
     ${meta ? `<div class="cs-meta">${meta}</div>` : ''}

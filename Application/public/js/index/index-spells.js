@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -253,7 +253,7 @@ function _spDetailHTML(s) {
   const desc = spellDescHTML(s);
   return `<div class="sp-detail">
     <div class="sp-facts">${facts}</div>
-    ${desc ? `<div class="sp-desc">${desc}</div>` : ''}
+    ${desc ? `<div class="sp-desc" data-xl>${desc}</div>` : ''}
     ${s.notes ? `<div class="sp-notes">${esc(s.notes)}</div>` : ''}
   </div>`;
 }
@@ -564,7 +564,7 @@ function _splDetailHTML(row) {
   return `<div class="spl-detail">`
     + (tags.length ? `<div class="spl-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : '')
     + `<dl class="spl-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
-    + (desc ? `<div class="spl-desc">${desc}</div>` : '<div class="spl-desc sp-empty">No description in the library.</div>')
+    + (desc ? `<div class="spl-desc" data-xl>${desc}</div>` : '<div class="spl-desc sp-empty">No description in the library.</div>')
     + `</div>`;
 }
 

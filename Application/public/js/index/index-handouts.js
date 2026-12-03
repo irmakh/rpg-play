@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-22 10:05
+// Written by Irmak Hakman — 2026-12-03 18:11
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -72,11 +72,11 @@ function renderHandouts() {
     if (h.canRoll) {
       // Blind check: no skill name, no DC, no number — just an invitation.
       body = `
-        <div class="ho-prompt">${esc(h.promptText || 'Something here rewards a closer look.')}</div>
+        <div class="ho-prompt" data-xl>${esc(h.promptText || 'Something here rewards a closer look.')}</div>
         <button class="add-btn" style="margin-top:calc(8px*var(--fs, 1))" onclick="rollHandout('${escJs(h.id)}',this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg> Examine</button>`;
     } else if (h.awaitingDm) {
       body = `
-        <div class="ho-prompt">${esc(h.promptText || '')}</div>
+        <div class="ho-prompt" data-xl>${esc(h.promptText || '')}</div>
         <div class="ho-wait">You study it closely… <span class="muted">waiting for the DM</span></div>`;
     } else if (resolved) {
       body = `
@@ -84,9 +84,9 @@ function renderHandouts() {
           ? `<img class="ho-img" src="${esc(h.imageMedium || h.imageUrl)}" alt=""
                   onclick="lightboxOpen('${escJs(h.imageUrl || h.imageMedium)}')">`
           : ''}
-        <div class="ho-body">${esc(h.text || '')}</div>`;
+        <div class="ho-body" data-xl>${esc(h.text || '')}</div>`;
     } else {
-      body = `<div class="ho-prompt">${esc(h.promptText || '')}</div>`;
+      body = `<div class="ho-prompt" data-xl>${esc(h.promptText || '')}</div>`;
     }
 
     return `
