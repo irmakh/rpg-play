@@ -161,6 +161,7 @@
 - v370 (book-imported spellcasters whose lists are only text in spellcasting headerEntries get Cast a Spell) released 2026-12-02: uploaded, production restarted and serving v370, repo at 35cec6c. On the prod server, screen cc is the separate Character Creator app; the dnd-new server is the other screen (find it by the shell whose cwd is hdd1/dnd-new).
 - v371 (Prepare Map map list alphabetical) released 2026-12-02: production serving v371, repo at 4fdce39. Nothing pending.
 - v374 (Translate to Turkish: js/lib/translate.js uses Chrome/Edge built-in Translator API on-device, nothing stored; opt blocks in with data-xl (flag button) or data-xl-auto (chat), translate="no" to skip) released 2026-12-03: production serving v374, repo at a476fc7. Prod server has only 954MB RAM and no swap - do not install memory-heavy services (e.g. LibreTranslate) there. Nothing pending.
+- v375 (waiting-screen caption readable, card under image on phones) and v376 (DM map notes translatable) released 2026-12-03: production serving v376, repo at c497c47. Nothing pending.
 ---
 
 *Last updated: 2026-12-03*
