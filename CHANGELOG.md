@@ -21,6 +21,12 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [372] — 2026-12-03 — Waiting screens page with many screens
+
+- **Waiting Screens**: with many screens the cards no longer get squashed into thin
+  strips; each card keeps its full image, name, caption and buttons, and the page
+  scrolls instead.
+
 ## [371] — 2026-12-02 — Map list in alphabetical order
 
 - **Prepare Map**: the map dropdown now lists maps alphabetically by name

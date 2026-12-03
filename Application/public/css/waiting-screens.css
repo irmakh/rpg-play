@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-10-15 14:25 */
+/* Written by Irmak Hakman — 2026-12-03 17:54 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Waiting screen manager — same palette and proportions as handouts.css. */
@@ -18,12 +18,12 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
 
 .hint{flex:0 0 auto;padding:calc(12px*var(--fs, 1)) calc(18px*var(--fs, 1)) calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);line-height:1.6;max-width:calc(900px*var(--fs, 1))}
 
-.grid{flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(230px*var(--fs, 1)),1fr));gap:calc(14px*var(--fs, 1));padding:calc(16px*var(--fs, 1)) calc(18px*var(--fs, 1)) calc(24px*var(--fs, 1));align-content:start}
+.grid{flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(230px*var(--fs, 1)),1fr));gap:calc(14px*var(--fs, 1));padding:calc(16px*var(--fs, 1)) calc(18px*var(--fs, 1)) calc(24px*var(--fs, 1));align-content:start;grid-auto-rows:max-content}
 .empty{grid-column:1/-1;padding:calc(40px*var(--fs, 1));text-align:center;color:var(--ash);font-size:calc(13px * var(--fs, 1))}
 
 .card{border:1px solid var(--rule-hi);border-radius:calc(9px*var(--fs, 1));background:var(--slate);overflow:hidden;display:flex;flex-direction:column}
 .card.active{border-color:var(--arc);box-shadow:0 0 0 1px var(--arc) inset}
-.thumb{position:relative;height:calc(132px*var(--fs, 1));background:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.thumb{position:relative;flex:0 0 auto;height:calc(132px*var(--fs, 1));background:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .noimg{font-size:calc(11px * var(--fs, 1));color:var(--ash);text-align:center;padding:calc(10px*var(--fs, 1));line-height:1.6}
 .thumb:hover .overlay{opacity:1}
