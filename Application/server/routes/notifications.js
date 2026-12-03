@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-03 21:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -27,19 +27,39 @@ export default function register(app, ctx) {
     return null;
   }
 
+  /**
+   * Unread counts the bell needs (v378): `unread` is everything, as before;
+   * `important` is what its number shows (priority 'alert'); `feed` is rolls,
+   * table chat and music, shown as a dot.
+   */
+  function counts(me) {
+    return {
+      unread: ldb.unreadNotificationCount(me),
+      important: ldb.unreadNotificationCountByPriority(me, 'alert'),
+      feed: ldb.unreadNotificationCountByPriority(me, 'feed'),
+    };
+  }
+
   app.get('/api/notifications', async (req, res) => {
     try {
       const me = await viewer(req);
       if (!me) return res.status(401).json({ error: 'Unauthorized' });
 
       const limit = Math.max(1, Math.min(200, parseInt(req.query.limit) || 50));
-      const items = ldb.listNotificationsFor(me, limit).map(r => ({
+      // The latest rows, plus the latest important ones however old (v378): a
+      // busy table's rolls must not push an unread alert out of the list while
+      // the bell's number still counts it. Newest first, each delivery once.
+      const seen = new Set();
+      const rows = [...ldb.listNotificationsFor(me, limit), ...ldb.listNotificationsFor(me, limit, 'alert')]
+        .filter(r => !seen.has(r.rowId) && seen.add(r.rowId))
+        .sort((x, y) => (x.createdAt < y.createdAt ? 1 : x.createdAt > y.createdAt ? -1 : 0));
+      const items = rows.map(r => ({
         rowId: r.rowId, id: r.id, kind: r.kind, priority: r.priority,
         title: r.title, body: r.body, actorName: r.actorName,
         createdAt: r.createdAt, seen: !!r.seenAt, count: r.count || 1,
         data: (() => { try { return JSON.parse(r.dataJson || '{}'); } catch { return {}; } })(),
       }));
-      res.json({ items, unread: ldb.unreadNotificationCount(me) });
+      res.json({ items, ...counts(me) });
     } catch (err) { console.error('GET /api/notifications:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -49,7 +69,7 @@ export default function register(app, ctx) {
       if (!me) return res.status(401).json({ error: 'Unauthorized' });
       // Scoped to the viewer, so passing somebody else's row id does nothing.
       ldb.markNotificationSeen(req.params.rowId, me);
-      res.json({ ok: true, unread: ldb.unreadNotificationCount(me) });
+      res.json({ ok: true, ...counts(me) });
     } catch (err) { console.error('POST /api/notifications/:rowId/seen:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -58,8 +78,19 @@ export default function register(app, ctx) {
       const me = await viewer(req);
       if (!me) return res.status(401).json({ error: 'Unauthorized' });
       const changed = ldb.markAllNotificationsSeen(me);
-      res.json({ ok: true, changed, unread: 0 });
+      res.json({ ok: true, changed, unread: 0, important: 0, feed: 0 });
     } catch (err) { console.error('POST /api/notifications/seen-all:', err); res.status(500).json({ error: 'Server error' }); }
+  });
+
+  // Opening the bell reads the feed (rolls, table chat, music); alerts stay
+  // unread until they are opened or "Mark all read" is pressed (v378).
+  app.post('/api/notifications/seen-feed', async (req, res) => {
+    try {
+      const me = await viewer(req);
+      if (!me) return res.status(401).json({ error: 'Unauthorized' });
+      const changed = ldb.markFeedNotificationsSeen(me);
+      res.json({ ok: true, changed, ...counts(me) });
+    } catch (err) { console.error('POST /api/notifications/seen-feed:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
   app.delete('/api/notifications', async (req, res) => {

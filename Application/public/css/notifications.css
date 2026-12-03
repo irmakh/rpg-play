@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-16 13:20 */
+/* Written by Irmak Hakman — 2026-12-03 21:03 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ── Notifications ───────────────────────────────────────────────────────────
@@ -112,3 +112,19 @@
   .notif-toast,.notif-toast.out{animation:none}
   .notif-toast-bar{animation:none;opacity:.6}
 }
+
+/* ── v378: important count, feed dot, tabs, folded rolls and chat ───────── */
+/* Only rolls, chat or music are new: a small grey dot instead of a number. */
+.notif-count.dot{min-width:calc(9px*var(--fs, 1));width:calc(9px*var(--fs, 1));height:calc(9px*var(--fs, 1));padding:0;
+  top:calc(-2px*var(--fs, 1));right:calc(-2px*var(--fs, 1));background:var(--ash)}
+.notif-tabs{display:flex;flex-shrink:0;border-bottom:1px solid var(--rule-hi)}
+.notif-tab{flex:1;background:none;border:0;color:var(--ash);font:inherit;font-size:calc(12px * var(--fs, 1));
+  padding:calc(8px*var(--fs, 1)) 0;cursor:pointer;min-height:calc(36px*var(--fs, 1))}
+.notif-tab.on{color:var(--bone);font-weight:bold;box-shadow:inset 0 -2px 0 var(--arc, var(--bone))}
+.notif-tab:focus-visible{outline:2px solid var(--arc, var(--bone));outline-offset:-2px}
+.notif-tab-n{display:inline-block;margin-left:calc(5px*var(--fs, 1));padding:0 calc(5px*var(--fs, 1));border-radius:calc(8px*var(--fs, 1));
+  background:var(--blood);color:#fff;font-size:calc(10px * var(--fs, 1));line-height:calc(15px*var(--fs, 1))}
+.notif-group-more{color:var(--arc, var(--bone));font-size:calc(11px * var(--fs, 1));margin-top:2px}
+.notif-group-items{border-left:2px solid var(--rule-hi);margin-left:calc(16px*var(--fs, 1))}
+.notif-group-items .notif-row{padding-left:calc(8px*var(--fs, 1))}
+@media (max-width:760px){.notif-tab{min-height:44px}}

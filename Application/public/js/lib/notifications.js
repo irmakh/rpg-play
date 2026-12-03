@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 13:10
+// Written by Irmak Hakman — 2026-12-03 21:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -27,6 +27,13 @@ const NOTIF_UNDO_MS = 15000;
 
 let _notifItems   = [];
 let _notifUnread  = 0;
+// v378: the bell's number counts important (priority 'alert') unread only;
+// rolls, table chat and music are the "feed", shown as a dot.
+let _notifImportant = 0;
+let _notifFeed      = 0;
+let _notifTab       = 'important';   // important | feed | all
+let _notifExpanded  = new Set();     // feed groups opened in the panel
+let _notifFresh     = new Set();     // feed rows that were unread when the panel opened
 let _notifOpen    = false;
 let _notifMe      = null;        // my recipient key: a charId, or 'dm'
 let _notifReady   = false;
@@ -319,9 +326,13 @@ function _notifRenderCount() {
       pill.className = 'notif-count';
       bell.appendChild(pill);
     }
-    pill.textContent = _notifUnread > 99 ? '99+' : String(_notifUnread);
-    pill.style.display = _notifUnread ? '' : 'none';
-    bell.classList.toggle('has-unread', _notifUnread > 0);
+    const n = _notifImportant;
+    const dot = !n && _notifFeed > 0;
+    pill.textContent = dot ? '' : n > 99 ? '99+' : String(n);
+    pill.classList.toggle('dot', dot);
+    pill.style.display = n || dot ? '' : 'none';
+    pill.title = dot ? 'New rolls or chat' : '';
+    bell.classList.toggle('has-unread', n > 0);
   }
 }
 
@@ -338,28 +349,53 @@ function _notifPanel() {
          <button class="notif-link" onclick="notifToggleSettings()" title="Sound and popups"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-gear"></use></svg></button>
        </div>
        <div id="notif-settings" style="display:none"></div>
+       <div class="notif-tabs" role="tablist"></div>
        <div id="notif-list"></div>`;
     document.body.appendChild(panel);
     // A click anywhere else closes it, but not a click on a bell (that toggles).
     document.addEventListener('click', (e) => {
       if (!_notifOpen) return;
-      if (panel.contains(e.target) || e.target.closest('[data-notif-bell]')) return;
+      // The path is taken when the click happened: a tab or "Show all" redraws
+      // the panel, and by the time this runs the clicked button is detached,
+      // so panel.contains(e.target) alone would read it as a click outside.
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (path.includes(panel) || panel.contains(e.target) || !e.target.isConnected
+          || e.target.closest('[data-notif-bell]')) return;
       notifClose();
     });
   }
   return panel;
 }
 
-function _notifRenderPanel() {
-  const panel = _notifPanel();
-  const list = panel.querySelector('#notif-list');
-  if (!list) return;
+/** Alerts are "important"; everything else (rolls, table chat, music) is the feed. */
+function notifIsImportant(n) { return !!n && n.priority === 'alert'; }
 
-  if (_notifItems.length === 0) {
-    list.innerHTML = '<div class="notif-empty">Nothing yet.</div>';
-  } else {
-    list.innerHTML = _notifItems.map(n => `
-      <div class="notif-row${n.seen ? '' : ' unread'}" data-row="${_notifEsc(n.rowId)}"
+/**
+ * The feed tab folds runs of the same kind into one group, newest first:
+ * [{ key, kind, items }]. A run is broken by any other kind.
+ */
+function notifGroupFeed(items) {
+  const out = [];
+  for (const n of items) {
+    const last = out[out.length - 1];
+    if (last && last.kind === n.kind) last.items.push(n);
+    else out.push({ key: (n.kind || '') + '|' + n.rowId, kind: n.kind, items: [n] });
+  }
+  return out;
+}
+
+const NOTIF_GROUP_WORDS = { dice: ['roll', 'rolls'], chat: ['chat message', 'chat messages'], music: ['music change', 'music changes'] };
+/** "12 rolls": a group's size counts the events folded into each row too. */
+function notifGroupLabel(kind, items) {
+  const total = items.reduce((t, n) => t + (n.count > 1 ? n.count : 1), 0);
+  const w = NOTIF_GROUP_WORDS[kind] || ['update', 'updates'];
+  return `${total} ${total === 1 ? w[0] : w[1]}`;
+}
+
+function _notifRowHTML(n) {
+  const unread = !n.seen || _notifFresh.has(n.rowId);
+  return `
+      <div class="notif-row${unread ? ' unread' : ''}" data-row="${_notifEsc(n.rowId)}"
            onclick="notifOpenItem(${_notifEsc(JSON.stringify(String(n.rowId)))})">
         <span class="notif-row-icon">${notifIcon(n.kind)}</span>
         <div class="notif-row-text">
@@ -370,7 +406,81 @@ function _notifRenderPanel() {
               onclick="notifUndoRow(${_notifEsc(JSON.stringify(String(n.rowId)))}, event)">Undo</button>` : ''}
         </div>
         <span class="notif-row-when">${_notifEsc(notifAgo(n.createdAt))}</span>
-      </div>`).join('');
+      </div>`;
+}
+
+function _notifGroupHTML(g) {
+  const open = _notifExpanded.has(g.key);
+  const latest = g.items[0];
+  const unread = g.items.some(n => !n.seen || _notifFresh.has(n.rowId));
+  const keyArg = _notifEsc(JSON.stringify(g.key));
+  return `
+      <div class="notif-row notif-group${unread ? ' unread' : ''}" onclick="notifToggleGroup(${keyArg})">
+        <span class="notif-row-icon">${notifIcon(g.kind)}</span>
+        <div class="notif-row-text">
+          <div class="notif-row-title">${_notifEsc(notifGroupLabel(g.kind, g.items))}</div>
+          <div class="notif-row-body">Latest: ${_notifEsc(latest.title)}</div>
+          <div class="notif-group-more">${open ? 'Show less ‹' : `Show all ${g.items.length} ›`}</div>
+        </div>
+        <span class="notif-row-when">${_notifEsc(notifAgo(latest.createdAt))}</span>
+      </div>${open ? `<div class="notif-group-items">${g.items.map(n => _notifRowHTML(n)).join('')}</div>` : ''}`;
+}
+
+function notifSetTab(key) {
+  _notifTab = key;
+  _notifRenderPanel();
+}
+
+function notifToggleGroup(key) {
+  if (_notifExpanded.has(key)) _notifExpanded.delete(key); else _notifExpanded.add(key);
+  _notifRenderPanel();
+}
+
+/** Server counts win; an older server without them gets counted from the list. */
+function _notifTakeCounts(data) {
+  if (!data) return;
+  if (typeof data.unread === 'number') _notifUnread = data.unread;
+  if (typeof data.important === 'number') _notifImportant = data.important;
+  else if (Array.isArray(data.items)) _notifImportant = data.items.filter(n => !n.seen && notifIsImportant(n)).length;
+  if (typeof data.feed === 'number') _notifFeed = data.feed;
+  else if (Array.isArray(data.items)) _notifFeed = data.items.filter(n => !n.seen && !notifIsImportant(n)).length;
+}
+
+/** Opening the bell reads the feed. The rows stay highlighted until it closes. */
+async function _notifReadFeed() {
+  let any = false;
+  for (const n of _notifItems) {
+    if (!n.seen && !notifIsImportant(n)) { n.seen = true; _notifFresh.add(n.rowId); any = true; }
+  }
+  if (!any && !_notifFeed) return;
+  _notifFeed = 0;
+  _notifRenderCount();
+  try {
+    const res = await fetch('/api/notifications/seen-feed', { method: 'POST', headers: notifHeaders() });
+    if (res.ok) { _notifTakeCounts(await res.json()); _notifRenderCount(); }
+  } catch {}
+}
+
+function _notifRenderPanel() {
+  const panel = _notifPanel();
+  const list = panel.querySelector('#notif-list');
+  if (!list) return;
+
+  const tabs = panel.querySelector('.notif-tabs');
+  if (tabs) {
+    const tab = (key, label, n) => `<button type="button" role="tab" aria-selected="${_notifTab === key}"
+        class="notif-tab${_notifTab === key ? ' on' : ''}" onclick="notifSetTab('${key}')">${label}${
+        n ? `<span class="notif-tab-n">${n > 99 ? '99+' : n}</span>` : ''}</button>`;
+    tabs.innerHTML = tab('important', 'Important', _notifImportant) + tab('feed', 'Rolls &amp; chat', 0) + tab('all', 'All', 0);
+  }
+  const shown = _notifItems.filter(n => _notifTab === 'all' || (_notifTab === 'important') === notifIsImportant(n));
+  if (shown.length === 0) {
+    list.innerHTML = `<div class="notif-empty">${_notifItems.length === 0 ? 'Nothing yet.'
+      : _notifTab === 'important' ? 'Nothing important.' : 'No rolls or chat.'}</div>`;
+  } else if (_notifTab === 'feed') {
+    list.innerHTML = notifGroupFeed(shown).map(g => g.items.length === 1 ? _notifRowHTML(g.items[0]) : _notifGroupHTML(g)).join('');
+  } else {
+    list.innerHTML = shown.map(n => _notifRowHTML(n)).join('');
   }
 
   const settings = panel.querySelector('#notif-settings');
@@ -424,11 +534,13 @@ function notifOpen() {
     panel.style.top = '';
   }
   _notifRenderPanel();
-  notifLoad();
+  notifLoad().then(_notifReadFeed);
 }
 
 function notifClose() {
   _notifOpen = false;
+  _notifFresh.clear();
+  _notifExpanded.clear();
   _notifPanel().classList.remove('open');
 }
 
@@ -441,6 +553,8 @@ async function notifOpenItem(rowId) {
   if (!n.seen) {
     n.seen = true;
     _notifUnread = Math.max(0, _notifUnread - 1);
+    if (notifIsImportant(n)) _notifImportant = Math.max(0, _notifImportant - 1);
+    else _notifFeed = Math.max(0, _notifFeed - 1);
     _notifRenderCount();
     _notifRenderPanel();
     try {
@@ -454,6 +568,8 @@ async function notifOpenItem(rowId) {
 async function notifMarkAll() {
   for (const n of _notifItems) n.seen = true;
   _notifUnread = 0;
+  _notifImportant = 0;
+  _notifFeed = 0;
   _notifRenderCount();
   _notifRenderPanel();
   try { await fetch('/api/notifications/seen-all', { method: 'POST', headers: notifHeaders() }); } catch {}
@@ -462,6 +578,8 @@ async function notifMarkAll() {
 async function notifClear() {
   _notifItems = [];
   _notifUnread = 0;
+  _notifImportant = 0;
+  _notifFeed = 0;
   _notifRenderCount();
   _notifRenderPanel();
   try { await fetch('/api/notifications', { method: 'DELETE', headers: notifHeaders() }); } catch {}
@@ -474,10 +592,15 @@ async function notifLoad() {
     if (!res.ok) return;
     const data = await res.json();
     _notifItems = data.items || [];
-    _notifUnread = data.unread || 0;
+    _notifTakeCounts(data);
     _notifRenderCount();
     if (_notifOpen) _notifRenderPanel();
   } catch {}
+}
+
+function _notifCountNew(item) {
+  _notifUnread += 1;
+  if (notifIsImportant(item)) _notifImportant += 1; else _notifFeed += 1;
 }
 
 // ── Live delivery ────────────────────────────────────────────────────────────
@@ -503,13 +626,15 @@ function handleNotification(payload) {
     item.rowId = was.rowId;                    // keep the delivery id we can mark read
     _notifItems.splice(existing, 1);
     _notifItems.unshift(item);
-    if (was.seen) _notifUnread += 1;           // it had been read; now it is new again
+    if (was.seen) _notifCountNew(item);        // it had been read; now it is new again
   } else {
     _notifItems.unshift(item);
-    _notifUnread += 1;
+    _notifCountNew(item);
   }
   _notifRenderCount();
   if (_notifOpen) _notifRenderPanel();
+  // A roll or chat line arriving while the bell is open is read on sight.
+  if (_notifOpen && !notifIsImportant(item)) _notifReadFeed();
 
   if (_notifMe === 'dm' && _notifUndoLive(item)) {
     // The DM can reverse a player's action (a give) straight from the pop-up.

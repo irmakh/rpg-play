@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-01 17:05
+// Written by Irmak Hakman — 2026-12-03 21:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -545,5 +545,75 @@ describe('notifications — housekeeping', () => {
     expect(rows[0].title).toBe('n304');
     const all = await inbox(app, asAliyr);
     expect(all.body.items.every(i => i.title !== 'n0')).toBe(true);
+  });
+});
+
+// v378: the bell's number counts alerts only; rolls, table chat and music are
+// the "feed", shown as a dot and read by opening the bell.
+describe('notifications — important and feed counts', () => {
+  function seed(ldb) {
+    ldb.createNotification('a1', { kind: 'your-turn', priority: 'alert', title: 'Your turn' });
+    ldb.addNotificationRecipient('ra1', 'a1', 'char-a');
+    ldb.createNotification('f1', { kind: 'dice', title: 'Gerion rolled 17' });
+    ldb.addNotificationRecipient('rf1', 'f1', 'char-a');
+    ldb.createNotification('f2', { kind: 'chat', title: 'Gerion: hello' });
+    ldb.addNotificationRecipient('rf2', 'f2', 'char-a');
+    ldb.addNotificationRecipient('rf2b', 'f2', 'char-b');
+  }
+
+  it('reports important and feed unread counts beside the total', async () => {
+    const { app, ldb } = setup();
+    seed(ldb);
+    const res = await inbox(app, asAliyr);
+    expect(res.body).toMatchObject({ unread: 3, important: 1, feed: 2 });
+  });
+
+  it('opening the bell reads the feed and leaves alerts unread', async () => {
+    const { app, ldb } = setup();
+    seed(ldb);
+    const res = await asAliyr(request(app).post('/api/notifications/seen-feed'));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ changed: 2, unread: 1, important: 1, feed: 0 });
+    const items = (await inbox(app, asAliyr)).body.items;
+    expect(items.find(i => i.rowId === 'ra1').seen).toBe(false);
+    expect(items.find(i => i.rowId === 'rf1').seen).toBe(true);
+  });
+
+  it('reads only the caller\'s feed', async () => {
+    const { app, ldb } = setup();
+    seed(ldb);
+    await asAliyr(request(app).post('/api/notifications/seen-feed'));
+    expect((await inbox(app, asGerion)).body).toMatchObject({ unread: 1, feed: 1 });
+  });
+
+  it('refuses a caller who proves nothing', async () => {
+    const { app } = setup();
+    expect((await request(app).post('/api/notifications/seen-feed')).status).toBe(401);
+  });
+
+  it('marking one read updates the counts it returns', async () => {
+    const { app, ldb } = setup();
+    seed(ldb);
+    const res = await asAliyr(request(app).post('/api/notifications/ra1/seen'));
+    expect(res.body).toMatchObject({ unread: 2, important: 0, feed: 2 });
+  });
+});
+
+describe('notifications — important ones are never pushed out by rolls', () => {
+  it('lists an old unread alert even behind more than a page of newer rolls', async () => {
+    const { app, ldb } = setup();
+    ldb.createNotification('old-alert', { kind: 'your-turn', priority: 'alert', title: 'Your turn', createdAt: '2026-01-01T00:00:00.000Z' });
+    ldb.addNotificationRecipient('r-old', 'old-alert', 'char-a');
+    for (let i = 0; i < 60; i++) {
+      const at = new Date(Date.UTC(2026, 1, 1, 0, 0, i)).toISOString();
+      ldb.createNotification('roll' + i, { kind: 'dice', title: 'roll ' + i, createdAt: at });
+      ldb.addNotificationRecipient('rr' + i, 'roll' + i, 'char-a');
+    }
+    const res = await inbox(app, asAliyr);
+    expect(res.body.important).toBe(1);
+    expect(res.body.items.some(i => i.rowId === 'r-old')).toBe(true);
+    expect(res.body.items[0].title).toBe('roll 59');           // still newest first
+    expect(res.body.items.at(-1).rowId).toBe('r-old');
+    expect(new Set(res.body.items.map(i => i.rowId)).size).toBe(res.body.items.length);
   });
 });

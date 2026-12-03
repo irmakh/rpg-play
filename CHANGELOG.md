@@ -21,6 +21,24 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [378–379] — 2026-12-03 — A tidier bell, and connection problems you can't miss
+
+Release B of the 2026-12-03 UX plan.
+
+- **Notification bell**: the number counts only important notifications (your turn,
+  combat, loot and gifts, handouts, conditions, companions, calendar, weather, private
+  messages, security). New rolls, table chat or music show a small grey dot instead.
+- **Bell panel**: three tabs, *Important*, *Rolls & chat* and *All*. In *Rolls & chat*,
+  runs of the same kind fold into one row ("12 rolls · Latest: …"); tap to see them all.
+  Opening the bell marks rolls and chat read; they stay highlighted until it closes.
+  Important ones stay unread until opened or *Mark all read*.
+- **Connection bar**: after 2 seconds without a connection, a bar appears under the page
+  header: amber "Reconnecting…", red "Offline. What you change now may not reach the
+  others.", each with *Try now*; then green "Back online" for 3 seconds.
+- *(server)* `GET /api/notifications` also returns `important` and `feed` unread
+  counts, and always includes the latest important notifications even when newer rolls
+  fill the list; new `POST /api/notifications/seen-feed`.
+
 ## [377] — 2026-12-03 — Your turn on phones, condition reminders, search on phones
 
 Release A of the 2026-12-03 UX plan.

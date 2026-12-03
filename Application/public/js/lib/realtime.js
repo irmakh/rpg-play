@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 14:05
+// Written by Irmak Hakman — 2026-12-03 21:04
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -296,6 +296,24 @@ function _wsBase(wsUrl) {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 }
 
+// The next reconnect attempt, so "Try now" on the connection bar can run it at
+// once instead of waiting out the 3 seconds (v378).
+let _rtRetry = null;   // { timer, connect }
+function _rtScheduleRetry(connect) {
+  if (_rtRetry) clearTimeout(_rtRetry.timer);
+  _rtRetry = { connect, timer: setTimeout(() => { _rtRetry = null; connect(); }, 3000) };
+}
+function rtRetryNow() {
+  if (_rtRetry) {
+    const { connect, timer } = _rtRetry;
+    clearTimeout(timer);
+    _rtRetry = null;
+    connect();
+  } else if (_rtSource && _rtSource.readyState === 2) {
+    location.reload();    // EventSource gave up for good; a fresh page starts it again
+  }
+}
+
 async function connectRealtime(handlers) {
   if (_rtHandlers) { _rtMerge(handlers); return; }   // already open, or opening
   _rtHandlers = {};
@@ -325,7 +343,7 @@ async function connectRealtime(handlers) {
         // rather than leaving the page silently not live.
         console.warn('[realtime] cannot open', base, err);
         _rtConnLost();
-        setTimeout(connect, 3000);
+        _rtScheduleRetry(connect);
         return;
       }
       ws.onopen = () => _rtConnUp();
@@ -340,7 +358,7 @@ async function connectRealtime(handlers) {
         // again every 3 seconds — go and log in, as a 401 from fetch() does.
         if (e && e.code === 4401) { _dropStoredSession(); goToLogin(); return; }
         _rtConnLost();
-        setTimeout(connect, 3000);
+        _rtScheduleRetry(connect);
       };
     }
     connect();
@@ -416,6 +434,79 @@ function _rtSetConn(state) {
       + (text ? '<span class="rt-text"></span>' : '<span class="rt-sr"></span>');
     (el.querySelector('.rt-text') || el.querySelector('.rt-sr')).textContent = text || title;
   } catch {}
+  try { _rtBarUpdate(state); } catch {}
+}
+
+// ── Connection bar (v378) ────────────────────────────────────────────────────
+// The light is easy to miss, on a phone above all. After 2 seconds without a
+// connection a slim bar appears under the page header: amber while
+// reconnecting, red when offline, each with Try now; green "Back online" for 3
+// seconds when it returns. A blip shorter than 2 seconds shows nothing. Changes
+// are NOT queued while offline, so the red bar says they may not reach anyone.
+const RT_BAR_SHOW_AFTER = 2000;
+const RT_BAR_BACK_FOR = 3000;
+const RT_BAR = {
+  reconnecting: ['amber', 'Connection lost. Reconnecting…', true],
+  offline:      ['red', 'Offline. What you change now may not reach the others.', true],
+  back:         ['green', 'Back online', false],
+};
+let _rtBarTimer = null, _rtBarShown = false, _rtBarHide = null;
+
+function _rtBarUpdate(state) {
+  if (state === 'live') {
+    clearTimeout(_rtBarTimer); _rtBarTimer = null;
+    if (_rtBarShown) {
+      _rtBarRender('back');
+      clearTimeout(_rtBarHide);
+      _rtBarHide = setTimeout(() => _rtBarRender(null), RT_BAR_BACK_FOR);
+    }
+    _rtBarShown = false;
+    return;
+  }
+  if (state !== 'reconnecting' && state !== 'offline') return;
+  clearTimeout(_rtBarHide);
+  if (_rtBarShown) { _rtBarRender(state); return; }
+  if (_rtBarTimer) return;
+  _rtBarTimer = setTimeout(() => {
+    _rtBarTimer = null;
+    if (_rtConnState === 'reconnecting' || _rtConnState === 'offline') { _rtBarShown = true; _rtBarRender(_rtConnState); }
+  }, RT_BAR_SHOW_AFTER);
+}
+
+function _rtBarRender(kind) {
+  if (typeof document === 'undefined' || !document.body) return;
+  let el = document.getElementById('rt-bar');
+  if (!kind) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'rt-bar';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+    window.addEventListener('resize', _rtBarPlace);
+  }
+  const [cls, text, retry] = RT_BAR[kind];
+  el.className = 'rt-bar rt-bar-' + cls;
+  el.innerHTML = '<span class="rt-bar-text"></span>' + (retry ? '<button type="button" class="rt-bar-btn">Try now</button>' : '');
+  el.querySelector('.rt-bar-text').textContent = text;
+  const btn = el.querySelector('.rt-bar-btn');
+  if (btn) btn.onclick = () => { btn.disabled = true; btn.textContent = 'Trying…'; rtRetryNow(); };
+  el.hidden = false;
+  _rtBarPlace();
+}
+
+/** Just under the header that holds the light; the top edge on a page without one. */
+function _rtBarPlace() {
+  const el = document.getElementById('rt-bar');
+  if (!el || el.hidden) return;
+  let top = 0;
+  const light = document.getElementById('rt-conn');
+  if (light && !light.classList.contains('rt-conn-float')) {
+    const hdr = light.closest('header, .hdr, #toolbar, .top, .topbar') || light.parentElement;
+    const r = hdr ? hdr.getBoundingClientRect() : null;
+    if (r && r.bottom > 0 && r.bottom < window.innerHeight / 2) top = r.bottom;
+  }
+  el.style.top = Math.round(top) + 'px';
 }
 
 function _rtConnStyle() {
@@ -436,6 +527,17 @@ function _rtConnStyle() {
     '.rt-conn-float.rt-live{opacity:.7}',
     '@media (prefers-reduced-motion:no-preference){.rt-reconnecting .rt-dot,.rt-connecting .rt-dot{animation:rt-pulse 1s ease-in-out infinite}}',
     '@keyframes rt-pulse{50%{opacity:.35}}',
+    '.rt-bar{position:fixed;left:0;right:0;z-index:3500;display:flex;align-items:center;gap:10px;padding:7px 12px;',
+    '  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));',
+    '  font-size:calc(12.5px*var(--fs,1));font-weight:600;box-shadow:0 4px 14px #0007}',
+    '.rt-bar[hidden]{display:none}',
+    '.rt-bar-text{flex:1;min-width:0}',
+    '.rt-bar-amber{background:#3a2f12;color:#f4d58f;border-bottom:1px solid #e8b04a}',
+    '.rt-bar-red{background:#3a1714;color:#f4b2ad;border-bottom:1px solid #e5604f}',
+    '.rt-bar-green{background:#123224;color:#9fe8c4;border-bottom:1px solid #3DD68C}',
+    '.rt-bar-btn{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 10px;font:inherit;font-size:calc(12px*var(--fs,1));cursor:pointer;min-height:32px}',
+    '.rt-bar-btn:disabled{opacity:.6;cursor:default}',
+    '@media (max-width:760px){.rt-bar-btn{min-height:40px}}',
   ].join('\n');
   (document.head || document.documentElement).appendChild(st);
 }

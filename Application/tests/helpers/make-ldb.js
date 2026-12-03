@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 15:52
+// Written by Irmak Hakman — 2026-12-03 21:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -592,12 +592,15 @@ export function makeLdb() {
     db.prepare('INSERT INTO notification_recipients (id, notificationId, recipient, seenAt) VALUES (?, ?, ?, ?)')
       .run(id, notificationId, recipient, '');
   }
-  function listNotificationsFor(recipient, limit = 50) {
+  function listNotificationsFor(recipient, limit = 50, priority = '') {
+    // v378: priority 'alert' or 'feed' narrows it, so the bell can load important
+    // ones that are older than the latest rolls.
+    const only = priority === 'alert' || priority === 'feed' ? priority : '';
     return db.prepare(`
       SELECT r.id AS rowId, r.seenAt, n.id, n.kind, n.priority, n.title, n.body, n.dataJson, n.actorName, n.count, n.createdAt
         FROM notification_recipients r JOIN notifications n ON n.id = r.notificationId
-       WHERE r.recipient = ? ORDER BY n.createdAt DESC, r.rowid DESC LIMIT ?`)
-      .all(recipient, Math.max(1, Math.min(200, limit)));
+       WHERE r.recipient = ?${only ? ' AND n.priority = ?' : ''} ORDER BY n.createdAt DESC, r.rowid DESC LIMIT ?`)
+      .all(...[recipient, ...(only ? [only] : []), Math.max(1, Math.min(200, limit))]);
   }
   function unreadNotificationCount(recipient) {
     return db.prepare("SELECT COUNT(*) n FROM notification_recipients WHERE recipient = ? AND seenAt = ''")
@@ -609,6 +612,18 @@ export function makeLdb() {
   }
   function markAllNotificationsSeen(recipient, seenAt) {
     return db.prepare("UPDATE notification_recipients SET seenAt = ? WHERE recipient = ? AND seenAt = ''")
+      .run(seenAt || new Date().toISOString(), recipient).changes;
+  }
+  /** Unread deliveries of one priority ('alert' or 'feed') — the bell's number counts alerts only (v378). */
+  function unreadNotificationCountByPriority(recipient, priority) {
+    return db.prepare(`SELECT COUNT(*) n FROM notification_recipients r JOIN notifications n ON n.id = r.notificationId
+                        WHERE r.recipient = ? AND r.seenAt = '' AND n.priority = ?`).get(recipient, priority).n;
+  }
+  /** Marks every unread feed delivery (rolls, table chat, music) read — opening the bell does this (v378). */
+  function markFeedNotificationsSeen(recipient, seenAt) {
+    return db.prepare(`UPDATE notification_recipients SET seenAt = ?
+                        WHERE recipient = ? AND seenAt = ''
+                          AND notificationId IN (SELECT id FROM notifications WHERE priority = 'feed')`)
       .run(seenAt || new Date().toISOString(), recipient).changes;
   }
   function clearNotificationsFor(recipient) {
@@ -780,6 +795,7 @@ export function makeLdb() {
     // notifications
     createNotification, addNotificationRecipient, listNotificationsFor, unreadNotificationCount,
     markNotificationSeen, markAllNotificationsSeen, clearNotificationsFor, pruneNotifications,
+    unreadNotificationCountByPriority, markFeedNotificationsSeen,
     findRecentNotification, bumpNotification, resetNotificationSeen, listNotificationRecipients,
     // treasury requests
     listTreasuryRequests, listTreasuryRequestsForItem, listTreasuryRequestsForChar,
