@@ -21,6 +21,11 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [376] — 2026-12-03 — DM notes on the map can be translated
+
+- **Table**: the pop-up for a DM note on the map gets the 🇹🇷 translate button, like
+  hidden-item descriptions already had.
+
 ## [375] — 2026-12-03 — Readable waiting-screen captions
 
 - **Table, waiting screens**: the caption under a waiting screen is now light text on

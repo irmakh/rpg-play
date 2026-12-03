@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 16:42
+// Written by Irmak Hakman — 2026-12-03 19:06
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -139,7 +139,7 @@ function cancelNoteDrag() {
 function _mctxNoteBody(n) {
   return `<div class="mctx-kind"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> DM Note</div>`
     + `<div class="mctx-name">${esc(n.title || 'Note')}</div>`
-    + (n.text ? `<div class="mctx-desc mctx-note-text">${esc(n.text)}</div>` : '')
+    + (n.text ? `<div class="mctx-desc mctx-note-text" data-xl>${esc(n.text)}</div>` : '')
     + `<div class="mctx-state" style="color:var(--ash)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Only you see this</div>`
     + `<div class="mctx-note-acts">`
     +   `<button class="btn sm mctx-go" onclick="_dismissMapCtxMenu();openMapNoteEditor('${escJs(n.id)}')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Edit</button>`
