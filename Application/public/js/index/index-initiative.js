@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 15:10
+// Written by Irmak Hakman — 2026-12-03 20:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -195,7 +195,11 @@ function _indexTurnUI() {
     btn.classList.toggle('init-end-turn', !dm);
   }
   let el = document.getElementById('turn-banner');
-  if (!mine) { if (el) el.hidden = true; return; }
+  if (!mine) {
+    if (typeof turnAlertUpdate === 'function') turnAlertUpdate(false);
+    if (el) el.hidden = true;
+    return;
+  }
   if (!el) {
     el = document.createElement('div');
     el.id = 'turn-banner';
@@ -205,8 +209,11 @@ function _indexTurnUI() {
     document.body.appendChild(el);
   }
   const name = document.getElementById('char-title')?.textContent || '';
-  el.innerHTML = `<b>Your turn${name ? ', ' + esc(name) : ''}</b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button>`;
+  const html = `<div class="tb-top"><b>Your turn${name ? ', ' + esc(name) : ''}</b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button></div>`;
+  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   el.hidden = false;
+  // v377: pulse, vibrate and flash a background tab's title when the turn arrives.
+  if (typeof turnAlertUpdate === 'function') turnAlertUpdate(true, el, name);
 }
 
 function initClear() {

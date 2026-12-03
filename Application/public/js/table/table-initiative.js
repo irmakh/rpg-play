@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 14:58
+// Written by Irmak Hakman — 2026-12-03 20:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -286,6 +286,7 @@ function renderTurnBanner() {
     deck = !!d && ((d.charId && String(d.charId) === String(sessionCharId))
       || tokens.some(t => t.initiativeId === d.id && t.type !== 'monster' && isMyToken(t)));
   }
+  if (!mine && typeof turnAlertUpdate === 'function') turnAlertUpdate(false);
   if (!mine && !deck) { if (el) el.hidden = true; return; }
   if (!el) {
     el = document.createElement('div');
@@ -297,11 +298,23 @@ function renderTurnBanner() {
   }
   const e = (initData.entries || []).find(x => x.id === initData.currentId);
   const who = sessionCharName || (e && e.name) || '';
-  el.className = mine ? 'turn-banner mine' : 'turn-banner deck';
-  el.innerHTML = mine
-    ? `<b>Your turn${who ? ', ' + esc(who) : ''}</b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button>`
+  // v377: the conditions on the token whose turn it is, each with a reminder
+  // (js/lib/turn-alert.js). Redrawn only when something changed, so a reader's
+  // opened reminder or translation survives the many token updates in a round.
+  let conds = '';
+  if (mine && typeof turnCondItems === 'function') {
+    const tok = tokens.find(t => t.initiativeId === initData.currentId && t.type !== 'monster' && isMyToken(t))
+      || tokens.find(t => t.charId && String(t.charId) === String(sessionCharId) && t.type !== 'monster');
+    if (tok) conds = turnCondHTML(turnCondItems(parseConditions(tok.conditions), tokTimers(tok)));
+  }
+  const cls = mine ? 'turn-banner mine' : 'turn-banner deck';
+  const html = mine
+    ? `<div class="tb-top"><b>Your turn${who ? ', ' + esc(who) : ''}</b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button></div>${conds}`
     : `<span>You're on deck</span>`;
+  el.className = cls + (el.classList.contains('tb-arrive') ? ' tb-arrive' : '');
+  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   el.hidden = false;
+  if (mine && typeof turnAlertUpdate === 'function') turnAlertUpdate(true, el, who);
   _placeTurnBanner();
 }
 

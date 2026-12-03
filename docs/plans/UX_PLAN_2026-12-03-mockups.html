@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<!-- Written by Irmak Hakman — 2026-12-03 20:10 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UX plan 2026-12-03 — mockups</title>
+<style>
+/* The app's own tokens (public/css/tokens.css), so these read like the real screens. */
+:root{--ink:#080C15;--slate:#101A2C;--slate-hi:#1B2740;--sunken:#05080F;--bone:#E6EDF7;--ash:#7F8FA8;--ash-dim:#637189;
+  --arc:#E0A93F;--arc-hi:#F2C468;--arc-fill:#E0A93F24;--arc-line:#E0A93F66;--blood:#E4666B;--blood-fill:#E4666B21;
+  --verdigris:#3DD68C;--verdigris-fill:#3DD68C21;--rule:#ffffff14;--rule-hi:#ffffff26}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#05070d;color:var(--bone);line-height:1.45;padding:28px 18px 60px}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin-bottom:4px}
+.lead{color:var(--ash);font-size:14px;margin-bottom:28px;max-width:760px}
+section{margin:0 0 44px;padding-top:18px;border-top:1px solid var(--rule-hi)}
+section h2{font-size:18px;margin-bottom:2px}
+section h2 .tag{font-size:11px;font-weight:600;color:var(--arc);border:1px solid var(--arc-line);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+.what{color:var(--ash);font-size:13px;margin-bottom:16px;max-width:820px}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.cap{font-size:12px;color:var(--ash);margin:8px 2px 0;max-width:360px}
+.cap b{color:var(--bone)}
+.old{opacity:.75}
+.old .label,.new .label{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.old .label{color:var(--ash)} .new .label{color:var(--arc)}
+
+/* phone frame */
+.phone{width:340px;height:640px;border:10px solid #1d2230;border-radius:34px;background:var(--ink);overflow:hidden;position:relative;box-shadow:0 18px 50px #000a;display:flex;flex-direction:column}
+.ph-top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--slate);border-bottom:1px solid var(--rule-hi);min-height:52px}
+.ph-top .camp{flex:1;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:40px;height:40px;border:1px solid var(--rule-hi);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--slate-hi);color:var(--bone);font-size:16px;position:relative}
+.icon-btn.new-hl{box-shadow:0 0 0 2px var(--arc)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--verdigris);box-shadow:0 0 0 2px #3DD68C33;flex:none}
+.badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--blood);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.badge.small{min-width:9px;width:9px;height:9px;padding:0;top:-2px;right:-2px;background:var(--ash)}
+.map{flex:1;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 34px),#1a2331;position:relative}
+.tok{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid var(--arc);background:#3a4a66;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.tabs{display:flex;background:var(--slate);border-top:1px solid var(--rule-hi);height:58px}
+.tabs div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--ash);gap:2px}
+.tabs div.on{color:var(--arc)}
+.tabs .i{font-size:17px}
+
+/* turn banner */
+.turn{position:absolute;left:10px;right:10px;bottom:10px;background:var(--slate);border:2px solid var(--arc);border-radius:12px;padding:12px 12px 10px;box-shadow:0 0 0 4px var(--arc-fill),0 10px 30px #000c}
+.turn .t1{display:flex;align-items:center;gap:10px}
+.turn .t1 b{flex:1;color:var(--arc);font-size:17px}
+.turn .end{background:var(--arc);color:var(--ink);border:0;border-radius:8px;font-weight:700;font-size:14px;padding:10px 14px}
+.cond{margin-top:9px;border-top:1px solid var(--rule-hi);padding-top:8px;display:grid;gap:6px}
+.cond div{font-size:12.5px;color:var(--ash)}
+.cond div b{color:var(--bone)}
+.cond .r{color:var(--arc);font-weight:600}
+.vib{position:absolute;right:14px;top:62px;font-size:11px;color:var(--ash);background:var(--sunken);border:1px dashed var(--rule-hi);border-radius:6px;padding:4px 7px}
+
+/* desktop-ish panel */
+.panel{width:360px;background:var(--slate);border:1px solid var(--rule-hi);border-radius:10px;box-shadow:0 14px 40px #000b;overflow:hidden}
+.p-hdr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--rule-hi);font-size:13px}
+.p-hdr b{flex:1}
+.lnk{color:var(--arc);font-size:12px}
+.ptabs{display:flex;border-bottom:1px solid var(--rule-hi)}
+.ptabs div{flex:1;text-align:center;padding:8px 0;font-size:12px;color:var(--ash)}
+.ptabs div.on{color:var(--bone);box-shadow:inset 0 -2px 0 var(--arc);font-weight:600}
+.ptabs .n{display:inline-block;background:var(--blood);color:#fff;border-radius:8px;font-size:10px;padding:0 5px;margin-left:4px}
+.nrow{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--rule);font-size:12.5px}
+.nrow.unread{background:var(--arc-fill)}
+.nrow .ic{width:20px;text-align:center}
+.nrow .tx{flex:1}
+.nrow .tx div:first-child{font-weight:600}
+.nrow .tx div+div{color:var(--ash);font-size:12px}
+.nrow .when{color:var(--ash);font-size:11px;white-space:nowrap}
+.grp{color:var(--arc);font-size:11px;margin-top:2px}
+
+/* connection bar */
+.cbar{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:12.5px;font-weight:600}
+.cbar.amber{background:#3a2f12;color:#f4d58f;border-bottom:1px solid #e8b04a}
+.cbar.red{background:#3a1714;color:#f4b2ad;border-bottom:1px solid #e5604f}
+.cbar.green{background:#123224;color:#9fe8c4;border-bottom:1px solid #3DD68C}
+.cbar span{flex:1}
+.cbar button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:4px 9px;font:inherit;font-size:12px}
+.mini{width:340px;border:1px solid var(--rule-hi);border-radius:10px;overflow:hidden;background:var(--ink)}
+.mini .ph-top{min-height:46px}
+.mini .body{height:70px;background:#1a2331}
+
+/* lookup card */
+.chatlog{width:360px;background:var(--slate);border:1px solid var(--rule-hi);border-radius:10px;padding:10px;position:relative;height:430px}
+.ce{background:var(--slate-hi);border-radius:8px;padding:9px 10px;font-size:12.5px;margin-bottom:8px}
+.ce .who{font-weight:700;font-size:12px;margin-bottom:3px}
+.spl{color:var(--arc);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;font-weight:600}
+.lcard{position:absolute;left:24px;right:24px;top:112px;background:var(--ink);border:1px solid var(--arc-line);border-radius:10px;box-shadow:0 16px 40px #000d;padding:12px 13px;font-size:12.5px}
+.lcard h4{font-size:15px;display:flex;align-items:center;gap:8px}
+.lcard h4 span{flex:1}
+.flag{font-size:12px;border:1px solid var(--rule-hi);border-radius:4px;padding:1px 4px;opacity:.7}
+.x{color:var(--ash);font-size:16px}
+.lcard .sub{color:var(--ash);font-style:italic;margin:2px 0 8px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;margin-bottom:8px}
+.facts dt{color:var(--ash)}
+.lcard p{color:#cfd7e4}
+
+/* scenes */
+.page{width:100%;max-width:1060px;background:var(--ink);border:1px solid var(--rule-hi);border-radius:10px;overflow:hidden}
+.navbar{display:flex;gap:2px;background:var(--slate);border-bottom:1px solid var(--rule-hi);padding:0 8px;font-size:13px;overflow:hidden}
+.navbar div{padding:10px 11px;color:var(--ash);white-space:nowrap}
+.navbar div.on{color:var(--arc);box-shadow:inset 0 -2px 0 var(--arc);background:var(--arc-fill)}
+.navbar .srch{margin-left:auto;color:var(--bone);border:1px solid var(--rule-hi);border-radius:6px;margin:5px 0;padding:5px 10px}
+.ptop{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule-hi);background:var(--slate)}
+.ptop h3{font-size:15px;flex:1}
+.btn{background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:6px;padding:6px 11px;font-size:12px;font-family:inherit}
+.btn.primary{background:var(--arc);border-color:var(--arc);color:var(--ink);font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;padding:16px}
+.scard{border:1px solid var(--rule-hi);border-radius:9px;background:var(--slate);overflow:hidden}
+.scard.cur{border-color:var(--arc);box-shadow:0 0 0 1px var(--arc) inset}
+.sthumb{height:110px;position:relative}
+.sthumb .num{position:absolute;left:8px;top:8px;background:#000a;border-radius:4px;font-size:11px;padding:1px 7px}
+.sthumb .now{position:absolute;right:8px;top:8px;background:var(--arc);color:var(--ink);border-radius:4px;font-size:10px;font-weight:700;padding:1px 7px}
+.sbody{padding:9px 11px;font-size:12px;display:grid;gap:4px}
+.sbody b{font-size:13px}
+.sbody div{color:var(--ash)}
+.sact{display:flex;gap:6px;padding:0 11px 11px}
+.sact .btn{flex:1}
+.drag{color:var(--ash-dim);cursor:grab;font-size:14px}
+.qs{width:280px;background:var(--slate);border:1px solid var(--rule-hi);border-radius:10px;box-shadow:0 14px 40px #000b;overflow:hidden;font-size:13px}
+.qs div{padding:9px 12px;border-bottom:1px solid var(--rule);display:flex;gap:8px;align-items:center}
+.qs div.cur{background:var(--arc-fill);color:var(--arc);font-weight:600}
+.qs .hd{color:var(--ash);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.qs .nx{color:var(--arc);justify-content:center;font-weight:600}
+
+/* waiting */
+.wimg{height:150px;background:linear-gradient(160deg,#2b1d1a,#4d2d22 40%,#1c2a3a);display:flex;align-items:flex-end;justify-content:center;color:#ffffff30;font-size:11px;padding:6px}
+.wcap{margin:12px;background:rgba(5,6,12,.82);border-radius:10px;padding:12px 14px;text-align:center;font-size:14px;color:#f4efe4}
+.timer{font-size:28px;font-weight:700;color:#f4efe4;letter-spacing:1px;margin-top:8px}
+.timer small{display:block;font-size:12px;font-weight:600;color:#c9c2b4;letter-spacing:0}
+.menu{width:220px;background:var(--slate);border:1px solid var(--rule-hi);border-radius:10px;box-shadow:0 14px 40px #000b;overflow:hidden;font-size:13px}
+.menu div{padding:9px 12px;border-bottom:1px solid var(--rule)}
+.menu div:first-child{font-weight:700}
+.menu .cust{display:flex;align-items:center;gap:6px;color:var(--ash)}
+.menu input{width:52px;background:var(--ink);border:1px solid var(--rule-hi);color:var(--bone);border-radius:5px;padding:3px 6px}
+.dmb{display:inline-flex;align-items:center;gap:10px;padding:8px 13px;border-radius:9px;font-size:12.5px;background:rgba(10,10,20,.92);border:1px solid var(--rule-hi)}
+.dmb .t{color:var(--arc);font-weight:700}
+
+/* undo toast */
+.toast{width:360px;display:flex;align-items:center;gap:10px;background:var(--slate);border:1px solid var(--rule-hi);border-left:3px solid var(--arc);border-radius:9px;padding:11px 12px;box-shadow:0 12px 34px #000b;font-size:13px}
+.toast span{flex:1}
+.toast .u{color:var(--arc);font-weight:700;border:1px solid var(--arc-line);border-radius:6px;padding:4px 10px}
+.bar{height:3px;background:var(--arc);width:62%;border-radius:2px;margin-top:6px}
+.confirm{width:360px;background:#f1f1f1;color:#222;border-radius:8px;padding:14px;font-size:13px;box-shadow:0 12px 34px #000b}
+.confirm .b{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.confirm .b span{border:1px solid #999;border-radius:4px;padding:3px 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>UX plan 2026-12-03: planned look</h1>
+<p class="lead">Mockups for <code>UX_PLAN_2026-12-03.md</code>. They use the app's real colours (the default dark template); light templates get the same layout in their own colours. Pictures and names are placeholders. Gold outlines mark what is new.</p>
+
+<!-- M1 -->
+<section>
+  <h2>M1. Your turn on a phone, with condition reminders <span class="tag">Release A · items 2, 3</span></h2>
+  <p class="what">The banner already exists; on phones it becomes a full-width card above the tab bar, pulses three times when it arrives, vibrates on Android, and lists your conditions with a short reminder each.</p>
+  <div class="row">
+    <div>
+      <div class="phone">
+        <div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot"></span><span class="icon-btn">🔔</span></div>
+        <div class="map">
+          <div class="tok" style="left:120px;top:150px">MI</div>
+          <div class="tok" style="left:190px;top:210px;border-color:var(--blood)">GO</div>
+          <div class="vib">📳 two short pulses (Android)</div>
+          <div class="turn">
+            <div class="t1"><b>Your turn, Mira</b><button class="end">End turn</button></div>
+            <div class="cond">
+              <div><b>Poisoned</b> · <span class="r">2 rounds</span><br>Disadvantage on attack rolls and ability checks.</div>
+              <div><b>Prone</b><br>Disadvantage on attacks; standing up costs half your speed.</div>
+            </div>
+          </div>
+        </div>
+        <div class="tabs"><div class="on"><span class="i">🗺</span>Map</div><div><span class="i">⚔</span>Turn</div><div><span class="i">📄</span>Details</div><div><span class="i">💬</span>Chat</div><div><span class="i">⋯</span>More</div></div>
+      </div>
+      <p class="cap"><b>Phone.</b> Tap a condition line for the fuller text (and 🇹🇷). With no conditions, the card is just the top line. In a background tab, the tab title flashes "⚔️ Your turn".</p>
+    </div>
+    <div>
+      <div class="panel" style="width:300px;padding:12px 14px;font-size:13px">
+        <div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>Vibrate on my turn</b><div style="color:var(--ash);font-size:12px">Two short pulses on phones that support it (not iPhone).</div></div><span style="width:22px;height:22px;border-radius:5px;background:var(--arc);display:inline-block"></span></div>
+      </div>
+      <p class="cap"><b>Preferences</b> gets one new switch, on by default.</p>
+    </div>
+  </div>
+</section>
+
+<!-- M8 -->
+<section>
+  <h2>M8. Search and Preferences on the phone table <span class="tag">Release A · item 10</span></h2>
+  <p class="what">Both buttons exist on bigger screens but are hidden on the phone table today.</p>
+  <div class="row">
+    <div class="old"><div class="label">Today</div>
+      <div class="mini"><div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot"></span><span class="icon-btn">🔔<span class="badge">15</span></span></div><div class="body"></div></div>
+    </div>
+    <div class="new"><div class="label">Planned</div>
+      <div class="mini"><div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot"></span><span class="icon-btn new-hl">🔍</span><span class="icon-btn new-hl">⚙</span><span class="icon-btn">🔔<span class="badge">2</span></span></div><div class="body"></div></div>
+      <p class="cap">On DM pages the <b>Search</b> button stays pinned at the right end of the DM bar on phones instead of scrolling off with the links.</p>
+    </div>
+  </div>
+</section>
+
+<!-- M2 -->
+<section>
+  <h2>M2. A tidier notification bell <span class="tag">Release B · item 5</span></h2>
+  <p class="what">The number counts only important things. Rolls and chat get their own tab, fold into one row, and are marked read when you open the bell.</p>
+  <div class="row">
+    <div class="new"><div class="label">Planned: Important tab</div>
+      <div class="panel">
+        <div class="p-hdr"><b>Notifications</b><span class="lnk">Mark all read</span><span class="lnk">Clear</span><span class="lnk">⚙</span></div>
+        <div class="ptabs"><div class="on">Important<span class="n">2</span></div><div>Rolls &amp; chat</div><div>All</div></div>
+        <div class="nrow unread"><span class="ic">⚔️</span><div class="tx"><div>Your turn</div><div>Round 3</div></div><span class="when">now</span></div>
+        <div class="nrow unread"><span class="ic">💰</span><div class="tx"><div>The DM gave you Potion of Healing</div><div>From the Golden Scale market</div></div><span class="when">4m</span></div>
+        <div class="nrow"><span class="ic">📜</span><div class="tx"><div>New handout: Torn letter</div></div><span class="when">20m</span></div>
+      </div>
+    </div>
+    <div class="new"><div class="label">Planned: Rolls &amp; chat tab</div>
+      <div class="panel">
+        <div class="p-hdr"><b>Notifications</b><span class="lnk">Mark all read</span><span class="lnk">Clear</span><span class="lnk">⚙</span></div>
+        <div class="ptabs"><div>Important<span class="n">2</span></div><div class="on">Rolls &amp; chat</div><div>All</div></div>
+        <div class="nrow"><span class="ic">🎲</span><div class="tx"><div>12 rolls</div><div>Latest: Gerion rolled 17 (Perception)</div><div class="grp">Show all 12 ›</div></div><span class="when">1m</span></div>
+        <div class="nrow"><span class="ic">💬</span><div class="tx"><div>5 chat messages</div><div>Latest: Mira: "Is the cart still there?"</div><div class="grp">Show all 5 ›</div></div><span class="when">3m</span></div>
+      </div>
+      <p class="cap">The bell shows <b>2</b> (important only). If only rolls or chat are new, it shows a small grey dot instead of a number.</p>
+    </div>
+  </div>
+</section>
+
+<!-- M3 -->
+<section>
+  <h2>M3. Connection problems you can't miss <span class="tag">Release B · item 9</span></h2>
+  <p class="what">A slim bar under the header, only after 2 seconds disconnected. The small light beside the bell stays.</p>
+  <div class="row">
+    <div><div class="mini"><div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot" style="background:#e8b04a;box-shadow:none"></span><span class="icon-btn">🔔</span></div><div class="cbar amber"><span>Connection lost. Reconnecting…</span><button>Try now</button></div><div class="body"></div></div><p class="cap"><b>Reconnecting</b> (amber).</p></div>
+    <div><div class="mini"><div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot" style="background:#e5604f;box-shadow:none"></span><span class="icon-btn">🔔</span></div><div class="cbar red"><span>Offline. What you change now may not reach the others.</span><button>Try now</button></div><div class="body"></div></div><p class="cap"><b>Offline</b> (red), after 3 failed tries or when the device reports no network.</p></div>
+    <div><div class="mini"><div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot"></span><span class="icon-btn">🔔</span></div><div class="cbar green"><span>Back online</span></div><div class="body"></div></div><p class="cap"><b>Back online</b> (green) for 3 seconds; the page fetches what it missed.</p></div>
+  </div>
+</section>
+
+<!-- M4 -->
+<section>
+  <h2>M4. Tap a spell name to read it <span class="tag">Release C · item 4</span></h2>
+  <p class="what">Spell names in chat cards and monster stat blocks are underlined with dots; tapping one opens a small card. Item names work the same way: the DM for any item, players only for items they hold (unidentified ones show only what their sheet shows).</p>
+  <div class="row">
+    <div>
+      <div class="chatlog">
+        <div class="ce"><div class="who">Ruvan Khaz</div>casts <span class="spl">Fireball</span> at level 3 · DC 15 DEX save · 8d6 fire</div>
+        <div class="ce"><div class="who">Mira</div>rolled 14 (DEX save)</div>
+        <div class="lcard">
+          <h4><span>Fireball</span><span class="flag">🇹🇷</span><span class="x">✕</span></h4>
+          <div class="sub">Level 3 evocation</div>
+          <dl class="facts"><dt>Casting time</dt><dd>1 action</dd><dt>Range</dt><dd>150 feet</dd><dt>Duration</dt><dd>Instantaneous</dd><dt>Components</dt><dd>V, S, M</dd></dl>
+          <p>The spell's description from this campaign's spell library appears here, scrolling if it is long…</p>
+        </div>
+      </div>
+      <p class="cap">Tap outside or ✕ to close. If the spell isn't in the campaign's library: "Not in this campaign's spell library".</p>
+    </div>
+  </div>
+</section>
+
+<!-- M6 -->
+<section>
+  <h2>M6. Waiting screen with a timer <span class="tag">Release D · item 7</span></h2>
+  <p class="what">The DM picks a duration when showing a screen. Players see a countdown; the DM's banner shows it with +5 min.</p>
+  <div class="row">
+    <div>
+      <div class="menu"><div>Show</div><div>Show for 5 min</div><div>Show for 10 min</div><div>Show for 15 min</div><div>Show for 30 min</div><div class="cust">Custom <input value="20"> min</div></div>
+      <p class="cap"><b>DM:</b> the Show button opens this menu (Waiting Screens page and table toolbar).</p>
+    </div>
+    <div>
+      <div class="phone" style="height:520px">
+        <div class="ph-top"><span class="camp">the Dragon and the Lich</span><span class="dot"></span><span class="icon-btn">🔔</span></div>
+        <div style="flex:1;background:#dcd6e8;display:flex;flex-direction:column;justify-content:center">
+          <div class="wimg">waiting screen image</div>
+          <div class="wcap">Lanterns swing over the caravan yards.<div class="timer"><small>Back in</small>4:32</div></div>
+        </div>
+        <div class="tabs"><div class="on"><span class="i">🗺</span>Map</div><div><span class="i">⚔</span>Turn</div><div><span class="i">📄</span>Details</div><div><span class="i">💬</span>Chat</div><div><span class="i">⋯</span>More</div></div>
+      </div>
+      <p class="cap"><b>Players.</b> At zero it reads "Back any moment". Without a caption, the card holds only the timer.</p>
+    </div>
+    <div>
+      <div class="dmb">● The table is parked on <b>Caravan yards</b> · <span class="t">4:32</span><span class="btn">+5 min</span><span class="btn">No timer</span><span class="btn">Bring players back</span></div>
+      <p class="cap"><b>DM banner</b> on the table.</p>
+    </div>
+  </div>
+</section>
+
+<!-- M7 -->
+<section>
+  <h2>M7. Undo instead of "Are you sure?" <span class="tag">Release D · item 8</span></h2>
+  <p class="what">Deletes happen at once; a notice with Undo stays for 15 seconds. Same notice style as the table's existing undo.</p>
+  <div class="row">
+    <div class="old"><div class="label">Today</div><div class="confirm">Delete this event?<div class="b"><span>OK</span><span>Cancel</span></div></div></div>
+    <div class="new"><div class="label">Planned</div><div class="toast"><span>Deleted "The Caravan Yards of Phsant"</span><span class="u">Undo</span></div><div class="bar"></div><p class="cap">The thin bar shows the time left.</p></div>
+  </div>
+</section>
+
+<!-- M5 -->
+<section>
+  <h2>M5. Scenes <span class="tag">Release E · item 6</span></h2>
+  <p class="what">A new Scenes page in the DM bar, and a quick switcher on the table. One click: waiting screen up, map loaded, music changed.</p>
+  <div class="page">
+    <div class="navbar"><div>DM</div><div>Table</div><div>Monsters</div><div>Calendar</div><div>Prepare map</div><div>Music</div><div>Waiting screens</div><div class="on">Scenes</div><div class="srch">🔍 Search</div></div>
+    <div class="ptop"><h3>🎬 Scenes</h3><span class="btn">+ New Scene</span></div>
+    <div class="sgrid">
+      <div class="scard"><div class="sthumb" style="background:linear-gradient(160deg,#3a2a1e,#6b4a2c)"><span class="num">1</span></div>
+        <div class="sbody"><b><span class="drag">⠿</span> Caravan yards</b><div>🗺 Phsant caravan yards</div><div>🎵 Market day · from track 1</div><div>⏸ Waiting screen: Lanterns, then bring players back</div></div>
+        <div class="sact"><span class="btn primary">Go</span><span class="btn">Edit</span></div></div>
+      <div class="scard cur"><div class="sthumb" style="background:linear-gradient(160deg,#1c2a3a,#3a4f6b)"><span class="num">2</span><span class="now">NOW</span></div>
+        <div class="sbody"><b><span class="drag">⠿</span> Night at the Laughing Mule</b><div>🗺 Laughing Mule, ground floor</div><div>🎵 Tavern evening</div><div>⏸ No waiting screen</div></div>
+        <div class="sact"><span class="btn primary">Go</span><span class="btn">Edit</span></div></div>
+      <div class="scard"><div class="sthumb" style="background:linear-gradient(160deg,#2a1a2e,#55304f)"><span class="num">3</span></div>
+        <div class="sbody"><b><span class="drag">⠿</span> The Thayan cart</b><div>🗺 Leave the map as it is</div><div>🎵 Stop the music</div><div>⏸ Waiting screen: Grave earth (stays up)</div></div>
+        <div class="sact"><span class="btn primary">Go</span><span class="btn">Edit</span></div></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:20px">
+    <div>
+      <div class="qs"><div class="hd">Scenes</div><div>1 · Caravan yards</div><div class="cur">2 · Night at the Laughing Mule</div><div>3 · The Thayan cart</div><div class="nx">Next scene ›</div></div>
+      <p class="cap"><b>Table (DM):</b> a Scenes button in the toolbar opens this. If combat is running or the map has tokens, the usual load warning appears first.</p>
+    </div>
+    <div>
+      <div class="panel" style="padding:14px;font-size:13px;display:grid;gap:10px">
+        <b>Edit scene</b>
+        <div>Name<br><span class="btn" style="display:block;margin-top:3px">Caravan yards</span></div>
+        <div>Map<br><span class="btn" style="display:block;margin-top:3px">Phsant caravan yards ▾ <span style="color:var(--ash)">(or: leave as it is)</span></span></div>
+        <div>Music<br><span class="btn" style="display:block;margin-top:3px">Play "Market day" from track 1 ▾ <span style="color:var(--ash)">(or: stop / leave)</span></span></div>
+        <div>Waiting screen<br><span class="btn" style="display:block;margin-top:3px">Lanterns ▾ then: bring players back ▾</span></div>
+      </div>
+      <p class="cap"><b>Editing a scene:</b> three dropdowns, each with "leave as it is".</p>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

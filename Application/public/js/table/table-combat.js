@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 20:00
+// Written by Irmak Hakman — 2026-12-03 20:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -98,7 +98,9 @@ function _placeCombatPrompts() {
   if (!host || host.hidden || !area) return;
   const r = area.getBoundingClientRect();
   const banner = document.getElementById('turn-banner');
-  const below = banner && !banner.hidden ? banner.getBoundingClientRect().bottom + 8 : r.top + 10;
+  // On a phone the banner sits at the bottom (v377); then the prompts keep the top.
+  const bb = banner && !banner.hidden ? banner.getBoundingClientRect() : null;
+  const below = bb && bb.top < r.top + r.height / 2 ? bb.bottom + 8 : r.top + 10;
   host.style.top = Math.round(below) + 'px';
   host.style.left = Math.round(r.left + r.width / 2) + 'px';
 }

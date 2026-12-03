@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-17 12:10 */
+/* Written by Irmak Hakman — 2026-12-03 20:55 */
 /* Copyright (c) 2026 Irmak Hakman
    SPDX-License-Identifier: BUSL-1.1  (see LICENSE) */
 
@@ -219,6 +219,21 @@
   body.tbl-phone #combat-prompts,
   body.tbl-phone .turn-banner{z-index:830}
   body.tbl-phone #combat-prompts{max-width:calc(100vw - 16px)}
+  /* v377: your turn is a full-width card just above the tab bar (and the peek
+     card), with a big End turn, rather than a strip at the top of the map. */
+  body.tbl-phone .turn-banner.mine{left:8px!important;right:8px;top:auto!important;transform:none;max-width:none;
+    bottom:calc(var(--ph-tabs-h) + var(--ph-lift) + 8px);border-width:2px;border-radius:12px;padding:12px}
+  body.tbl-phone .turn-banner.mine .tb-top b{font-size:17px}
+  body.tbl-phone .turn-banner.mine .turn-banner-end{min-height:44px;padding:0 16px;font-size:14px}
+  body.tbl-phone .turn-banner.mine .tb-conds{max-width:none;max-height:32vh;overflow-y:auto}
+  body.tbl-phone .turn-banner.mine .tb-cond{font-size:13px}
+  /* Search and Preferences, beside the bell (hidden with the rest before v377). */
+  body.tbl-phone #toolbar > .pal-open-btn,
+  body.tbl-phone #toolbar > .prefs-open-btn{display:inline-flex!important;min-width:40px;min-height:40px;align-items:center;justify-content:center;margin:0}
+  body.tbl-phone #toolbar > #rt-conn{order:1}
+  body.tbl-phone #toolbar > .pal-open-btn{order:2}
+  body.tbl-phone #toolbar > .prefs-open-btn{order:3}
+  body.tbl-phone #toolbar > [data-notif-bell]{order:4}
 
   /* The damage prompt after an attack sits above the tab bar. */
   body.tbl-phone #weapon-dmg-prompt{bottom:calc(var(--ph-tabs-h) + 10px)!important;max-width:calc(100vw - 16px)}

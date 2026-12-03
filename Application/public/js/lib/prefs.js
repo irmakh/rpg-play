@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-03 20:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -49,6 +49,10 @@ const PREF_ROWS = [
       if (typeof notifSetMute === 'function') notifSetMute('popup', !on);
       if (on && typeof notifRequestPermission === 'function') notifRequestPermission();
     } },
+  // v377: read by js/lib/turn-alert.js when your turn arrives.
+  { id: 'vibrate', label: 'Vibrate on my turn', hint: 'Two short pulses on phones that support it (not iPhone).',
+    get: () => { try { return localStorage.getItem('vibrateTurn') !== '0'; } catch { return true; } },
+    set: (on) => { try { localStorage.setItem('vibrateTurn', on ? '1' : '0'); } catch {} } },
   // translate.js is loaded only on pages with text worth translating; elsewhere
   // the switch is simply not offered.
   { id: 'xl', label: 'Translate to Turkish 🇹🇷',

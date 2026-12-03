@@ -21,6 +21,21 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [377] — 2026-12-03 — Your turn on phones, condition reminders, search on phones
+
+Release A of the 2026-12-03 UX plan.
+
+- **Your turn**: when your turn arrives the banner pulses, phones that support it
+  vibrate (not iPhones), and a background tab's title flashes "⚔️ Your turn" until you
+  come back. New Preferences switch: *Vibrate on my turn* (on by default).
+- **Table on phones**: the "Your turn" banner is a full-width card above the tab bar with
+  a big End turn button.
+- **Condition reminders**: on the table, the banner lists the conditions on your token
+  with rounds left and a one-line reminder of what each does; tap a line for the fuller
+  text. The 🇹🇷 button translates them.
+- **Search on phones**: the phone table header shows the search and Preferences buttons
+  beside the bell; on DM pages the Search button stays pinned at the right of the DM bar.
+
 ## [376] — 2026-12-03 — DM notes on the map can be translated
 
 - **Table**: the pop-up for a DM note on the map gets the 🇹🇷 translate button, like
