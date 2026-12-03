@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -217,5 +217,67 @@ describe('waiting screens — what a player stops being told', () => {
     expect(ws).toHaveLength(1);
     expect(ws[0].dmOnly).toBe(false);
     expect(ws[0].payload.active).toBeNull();
+  });
+});
+
+describe('waiting screens — the timer (v383)', () => {
+  const show = (app, body) => asDM(request(app).post('/api/table/waiting-screen')).send(body);
+  const minsLeft = (active) => (Date.parse(active.until) - Date.parse(active.now)) / 60000;
+
+  it('shows with a timer: until is that many minutes after the server clock', async () => {
+    const { app, broadcasts } = setup();
+    const id = await makeScreen(app);
+    const res = await show(app, { id, minutes: 10 });
+    expect(res.status).toBe(200);
+    expect(minsLeft(res.body.active)).toBeCloseTo(10, 1);
+    const sent = broadcasts.filter(b => b.channel === 'waiting-screen').at(-1);
+    expect(sent.payload.active.until).toBe(res.body.active.until);
+    // A player (or a signed-out tab) reading it gets the same time.
+    const got = await request(app).get('/api/table/waiting-screen');
+    expect(got.body.active.until).toBe(res.body.active.until);
+    expect(got.body.active.now).toBeTruthy();
+  });
+
+  it('no minutes means no timer', async () => {
+    const { app } = setup();
+    const id = await makeScreen(app);
+    expect((await show(app, { id })).body.active.until).toBe('');
+    expect((await show(app, { id, minutes: 0 })).body.active.until).toBe('');
+  });
+
+  it('+5 min extends the running timer; No timer clears it', async () => {
+    const { app } = setup();
+    const id = await makeScreen(app);
+    await show(app, { id, minutes: 10 });
+    const more = await show(app, { id, addMinutes: 5 });
+    expect(minsLeft(more.body.active)).toBeCloseTo(15, 1);
+    const none = await show(app, { id, minutes: 0 });
+    expect(none.body.active.until).toBe('');
+    // +5 with no timer starts one.
+    expect(minsLeft((await show(app, { id, addMinutes: 5 })).body.active)).toBeCloseTo(5, 1);
+  });
+
+  it('posting the same screen again keeps its timer; another screen starts without it', async () => {
+    const { app } = setup();
+    const a = await makeScreen(app, 'A');
+    const b = await makeScreen(app, 'B');
+    const first = await show(app, { id: a, minutes: 10 });
+    expect((await show(app, { id: a })).body.active.until).toBe(first.body.active.until);
+    expect((await show(app, { id: b })).body.active.until).toBe('');
+  });
+
+  it('caps a timer at 4 hours, and closing clears it', async () => {
+    const { app, ldb } = setup();
+    const id = await makeScreen(app);
+    expect(minsLeft((await show(app, { id, minutes: 9999 })).body.active)).toBeCloseTo(240, 0);
+    await show(app, { id: '' });
+    expect(ldb.getTableState().waitingUntil).toBe('');
+  });
+
+  it('only the DM sets it', async () => {
+    const { app } = setup();
+    const id = await makeScreen(app);
+    const res = await request(app).post('/api/table/waiting-screen').send({ id, minutes: 5 });
+    expect(res.status).toBe(401);
   });
 });

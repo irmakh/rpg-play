@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-03 18:34 */
+/* Written by Irmak Hakman — 2026-12-03 23:30 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -683,6 +683,10 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 /* The caption always sits on its own dark band in light lettering: the template's
    text colour is dark in light templates and would vanish on it. */
 #waiting-overlay-caption{position:absolute;left:0;right:0;bottom:0;padding:calc(14px*var(--fs, 1)) calc(18px*var(--fs, 1));text-align:center;font-size:calc(15px * var(--fs, 1));line-height:1.5;color:#f4efe4;text-shadow:0 1px 3px #000;background:rgba(5,6,12,.82);white-space:pre-wrap;pointer-events:none}
+/* The countdown in the caption card (v383); alone in the card when there is no caption. */
+#waiting-overlay-caption .wo-timer{margin-top:calc(6px*var(--fs, 1));font-size:calc(20px * var(--fs, 1));font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#waiting-overlay-caption .wo-text[style*="none"] + .wo-timer{margin-top:0}
+#waiting-overlay-caption .wo-timer.wait-done{font-size:calc(17px * var(--fs, 1));font-weight:500}
 #side-panel{position:relative;z-index:70}
 
 /* DM banner — the DM still sees the map, so this is the only thing telling them
@@ -690,6 +694,10 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 #waiting-dm-banner{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px*var(--fs, 1));z-index:65;display:flex;align-items:center;gap:calc(9px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(13px*var(--fs, 1));border-radius:calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--bone);background:rgba(10,10,20,.92);border:1px solid var(--rule-hi);box-shadow:0 6px 26px #000a;backdrop-filter:blur(6px)}
 #waiting-dm-banner .wdb-dot{width:calc(8px*var(--fs, 1));height:calc(8px*var(--fs, 1));border-radius:50%;background:var(--slate-hi);box-shadow:0 0 8px var(--rule-hi);animation:wdb-pulse 1.8s ease-in-out infinite;flex-shrink:0}
 #waiting-dm-banner b{color:var(--bone)}
+/* More buttons since v383: wrap rather than run off a narrow window. */
+#waiting-dm-banner{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);width:max-content}
+#waiting-dm-banner .wdb-timer{font-weight:600;font-variant-numeric:tabular-nums;color:var(--arc,#e0a93f)}
+#waiting-dm-banner .wdb-timer.wait-done{color:var(--ash)}
 @keyframes wdb-pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* Picker modal */

@@ -21,6 +21,20 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [383] — 2026-12-03 — A timer on waiting screens
+
+Release D (part 1) of the 2026-12-03 UX plan.
+
+- **Show** on a waiting screen (Waiting Screens page and the table's picker) opens a
+  menu: Show · Show for 5, 10, 15 or 30 min · Custom minutes.
+- Players see **"Back in 4:32"** under the image, in the caption card (alone in the card
+  when there is no caption). At zero it reads "Back any moment"; nothing happens until
+  the DM brings them back.
+- Every device counts down from the server's clock, so a phone whose clock is off still
+  agrees with the DM.
+- The DM's banner on the table shows the countdown with **+5 min** and **No timer**; the
+  Waiting Screens page shows it in its banner and on the showing screen's card.
+
 ## [380–382] — 2026-12-03 — Tap a spell or item name to read it
 
 Release C of the 2026-12-03 UX plan.

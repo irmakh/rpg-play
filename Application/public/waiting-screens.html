@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-11-17 14:20 -->
+<!-- Written by Irmak Hakman — 2026-12-03 23:30 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -34,6 +34,7 @@
 <div class="banner" id="active-banner" style="display:none">
   <span class="dot"></span>
   <span>The table is parked on <b id="active-name"></b> — players cannot see the map.</span>
+  <b class="ws-timer" data-wait-timer data-wait-prefix="Back in " data-wait-done="Time is up" hidden></b>
   <button class="btn sm" onclick="stopShowing()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg> Bring players back</button>
 </div>
 
@@ -57,6 +58,7 @@
 <script src="/js/lib/dm-nav.js" defer></script>
 <script src="/js/lib/palette.js" defer></script>
 <script src="/js/lib/prefs.js" defer></script>
+<script src="/js/lib/waiting-timer.js" defer></script>
 <script src="/js/waiting-screens.js" defer></script>
 </body>
 </html>

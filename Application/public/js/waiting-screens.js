@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 17:45
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -23,6 +23,8 @@ async function load() {
     const data = await r.json();
     screens = data.screens || [];
     activeId = data.activeId || '';
+    // The countdown of the showing screen (js/lib/waiting-timer.js).
+    if (typeof waitingTimerSet === 'function') waitingTimerSet(activeId ? data.until : '', data.now);
   } catch {
     screens = []; activeId = '';
     document.getElementById('ws-grid').innerHTML =
@@ -59,7 +61,7 @@ function render() {
           ${thumb
             ? `<img src="${esc(thumb)}" alt=""><div class="overlay">Replace image</div>`
             : '<div class="noimg">No image yet<br>Click to choose one</div>'}
-          ${on ? '<div class="badge">Showing</div>' : ''}
+          ${on ? '<div class="badge">Showing <span data-wait-timer data-wait-prefix="· " data-wait-done="· time is up" hidden></span></div>' : ''}
         </div>
         <div class="card-body">
           <div>
@@ -77,7 +79,7 @@ function render() {
         <div class="card-actions">
           ${on
             ? '<button class="btn" onclick="stopShowing()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg> Bring back</button>'
-            : `<button class="btn primary" onclick="showScreen('${id}')" ${thumb ? '' : 'disabled title="Give it an image first"'}><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> Show</button>`}
+            : `<button class="btn primary" onclick="pickShowTimer(this, '${id}')" ${thumb ? '' : 'disabled title="Give it an image first"'}><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> Show</button>`}
           <button class="btn danger" onclick="removeScreen('${id}')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg></button>
         </div>
       </div>`;
@@ -126,12 +128,23 @@ async function removeScreen(id) {
   } catch {}
 }
 
-async function showScreen(id) {
+/** Show: straight away, or for 5/10/15/30/custom minutes (js/lib/waiting-timer.js). */
+function pickShowTimer(btn, id) {
+  if (typeof waitingShowMenu !== 'function') { showScreen(id, 0); return; }
+  waitingShowMenu(btn, (minutes) => showScreen(id, minutes));
+}
+
+async function showScreen(id, minutes = 0) {
   try {
     const r = await fetch('/api/table/waiting-screen', {
-      method: 'POST', headers: H(), body: JSON.stringify({ id }),
+      method: 'POST', headers: H(), body: JSON.stringify({ id, minutes }),
     });
-    if (r.ok) { activeId = id; render(); }
+    if (r.ok) {
+      const active = (await r.json()).active;
+      activeId = id;
+      render();
+      if (typeof waitingTimerSet === 'function' && active) waitingTimerSet(active.until, active.now);
+    }
   } catch {}
 }
 
@@ -140,7 +153,7 @@ async function stopShowing() {
     const r = await fetch('/api/table/waiting-screen', {
       method: 'POST', headers: H(), body: JSON.stringify({ id: '' }),
     });
-    if (r.ok) { activeId = ''; render(); }
+    if (r.ok) { activeId = ''; render(); if (typeof waitingTimerSet === 'function') waitingTimerSet('', ''); }
   } catch {}
 }
 

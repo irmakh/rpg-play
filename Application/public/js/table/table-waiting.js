@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-21 18:25
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -49,6 +49,10 @@ function applyWaitingScreen(ws, opts = {}) {
   else _removeWaitingOverlay();
 
   _renderDmBanner();
+  // The countdown (js/lib/waiting-timer.js), from the server's clock.
+  if (typeof waitingTimerSet === 'function') {
+    waitingTimerSet(_waitingActive ? _waitingActive.until : '', _waitingActive ? _waitingActive.now : '');
+  }
   _applyPopoutLock(!!_waitingActive);
 
   // Opening and closing changes what the server will hand this client, so the
@@ -81,9 +85,12 @@ function _renderWaitingOverlay(ws) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'waiting-overlay';
+    // The caption card holds the caption and the countdown; without a caption
+    // it holds only the countdown (v383).
     el.innerHTML =
       '<img id="waiting-overlay-img" alt="">' +
-      '<div id="waiting-overlay-caption"></div>';
+      '<div id="waiting-overlay-caption"><div class="wo-text"></div>' +
+      '<div class="wo-timer" data-wait-timer data-wait-prefix="Back in " data-wait-done="Back any moment" hidden></div></div>';
     wrap.appendChild(el);
   }
 
@@ -95,8 +102,9 @@ function _renderWaitingOverlay(ws) {
   const cap = document.getElementById('waiting-overlay-caption');
   if (cap) {
     const text = ws.caption || '';
-    cap.textContent = text;
-    cap.style.display = text ? '' : 'none';
+    const t = cap.querySelector('.wo-text');
+    if (t) { t.textContent = text; t.style.display = text ? '' : 'none'; }
+    cap.style.display = text || ws.until ? '' : 'none';
   }
 
   // A DM previewing has no character of their own, and forcing the panel open
@@ -174,6 +182,7 @@ function _renderDmBanner() {
     const label = bar.querySelector('.wdb-name');
     if (label) label.textContent = _waitingActive.name || 'Waiting screen';
     _syncPreviewButton(bar);
+    _syncTimerButtons(bar);
     return;
   }
   const wrap = document.getElementById('table-wrap');
@@ -185,10 +194,34 @@ function _renderDmBanner() {
     '<span class="wdb-dot"></span>' +
     '<span>Players are on <b class="wdb-name">' + esc(_waitingActive.name || 'Waiting screen') + '</b>' +
     ' — they cannot see the map</span>' +
+    '<span class="wdb-timer" data-wait-timer data-wait-done="time is up" hidden></span>' +
+    '<button class="btn sm" onclick="waitingAddTime(5)" title="Five more minutes on the players’ countdown">+5 min</button>' +
+    '<button class="btn sm wdb-notimer" onclick="waitingNoTimer()" title="Take the countdown off the players’ screen">No timer</button>' +
     '<button class="btn sm wdb-preview" onclick="toggleWaitingPreview()"></button>' +
     '<button class="btn sm" onclick="closeWaitingScreen()">Bring them back</button>';
   wrap.appendChild(el);
   _syncPreviewButton(el);
+  _syncTimerButtons(el);
+}
+
+/** "No timer" only means something while a timer is running. */
+function _syncTimerButtons(bar) {
+  const b = bar.querySelector('.wdb-notimer');
+  if (b) b.style.display = _waitingActive && _waitingActive.until ? '' : 'none';
+}
+
+/** +5 min: more time on the running countdown, or a 5-minute one if there is none. */
+function waitingAddTime(min) { _postWaitingTimer({ addMinutes: min }); }
+function waitingNoTimer() { _postWaitingTimer({ minutes: 0 }); }
+
+async function _postWaitingTimer(body) {
+  if (!isDM() || !_waitingActive) return;
+  try {
+    const r = await fetch('/api/table/waiting-screen', {
+      method: 'POST', headers: dmHeaders(), body: JSON.stringify({ id: _waitingActive.id, ...body }),
+    });
+    if (r.ok) applyWaitingScreen((await r.json()).active);
+  } catch {}
 }
 
 /** Label the preview button for what pressing it will show. */
@@ -260,7 +293,7 @@ function _renderWaitingPicker(activeId) {
     const thumb = w.imageThumb || w.imageMedium || w.imageUrl || '';
     return (
       '<button class="wp-card' + (on ? ' active' : '') + '"' +
-      ' onclick="showWaitingScreen(\'' + escJs(w.id) + '\')">' +
+      ' onclick="pickWaitingTimer(this, \'' + escJs(w.id) + '\')">' +
         (thumb ? '<img src="' + esc(thumb) + '" alt="">' : '<div class="wp-noimg">no image</div>') +
         '<div class="wp-name">' + esc(w.name || 'Untitled') + '</div>' +
         (on ? '<div class="wp-badge">Showing</div>' : '') +
@@ -269,11 +302,17 @@ function _renderWaitingPicker(activeId) {
   }).join('');
 }
 
-async function showWaitingScreen(id) {
+/** A screen in the picker: Show, or Show for N minutes (js/lib/waiting-timer.js). */
+function pickWaitingTimer(btn, id) {
+  if (typeof waitingShowMenu !== 'function') { showWaitingScreen(id); return; }
+  waitingShowMenu(btn, (minutes) => showWaitingScreen(id, minutes));
+}
+
+async function showWaitingScreen(id, minutes = 0) {
   if (!isDM()) return;
   try {
     const r = await fetch('/api/table/waiting-screen', {
-      method: 'POST', headers: dmHeaders(), body: JSON.stringify({ id }),
+      method: 'POST', headers: dmHeaders(), body: JSON.stringify({ id, minutes }),
     });
     if (r.ok) {
       // The DM's own client is not driven by the broadcast it just caused.

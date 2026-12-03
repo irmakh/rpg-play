@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 21:10
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -47,7 +47,7 @@ export function makeLdb() {
       id TEXT PRIMARY KEY, cellSize INTEGER DEFAULT 50, offsetX INTEGER DEFAULT 0,
       offsetY INTEGER DEFAULT 0, mapWidth INTEGER DEFAULT 0, mapHeight INTEGER DEFAULT 0,
       hasMap INTEGER DEFAULT 0, fogRegions TEXT DEFAULT '[]', hiddenItems TEXT DEFAULT '[]',
-      waitingScreenId TEXT DEFAULT '', mapNotes TEXT DEFAULT '[]'
+      waitingScreenId TEXT DEFAULT '', mapNotes TEXT DEFAULT '[]', waitingUntil TEXT DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS waiting_screens (
       id TEXT PRIMARY KEY, name TEXT DEFAULT '', caption TEXT DEFAULT '',
@@ -235,7 +235,7 @@ export function makeLdb() {
   // ── table state ────────────────────────────────────────────────────────────
   function getTableState() {
     return db.prepare('SELECT * FROM table_state WHERE id = ?').get(TABLE_STATE_ID)
-      || { id: TABLE_STATE_ID, cellSize: 50, offsetX: 0, offsetY: 0, mapWidth: 0, mapHeight: 0, hasMap: 0, waitingScreenId: '' };
+      || { id: TABLE_STATE_ID, cellSize: 50, offsetX: 0, offsetY: 0, mapWidth: 0, mapHeight: 0, hasMap: 0, waitingScreenId: '', waitingUntil: '' };
   }
   function updateTableState(fields) {
     const mapped = { ...fields };

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 15:58
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -182,6 +182,43 @@ export default function register(app, ctx) {
     };
   }
 
+  /**
+   * The screen the table is parked on, as players get it: with `until`, when
+   * the DM said they would be back ('' for no timer), and `now`, the server's
+   * clock, so each device counts down from the same moment whatever its own
+   * clock says.
+   */
+  function activeWaitingObj(r) {
+    if (!r) return null;
+    let until = '';
+    try { until = ldb.getTableState().waitingUntil || ''; } catch {}
+    return { ...waitingObj(r), until, now: new Date().toISOString() };
+  }
+
+  /** The longest timer a DM can set, in minutes (a long break, not a day). */
+  const WAITING_MAX_MIN = 240;
+
+  /**
+   * The new `until` for a POST body: { minutes } counts from now (0 or none = no
+   * timer); { addMinutes } extends the running timer, or starts one if there is
+   * none or it has run out. Returns undefined to leave the timer as it is.
+   */
+  function waitingUntilFrom(body, current) {
+    const now = Date.now();
+    const clamp = m => Math.min(WAITING_MAX_MIN, Math.max(0, m));
+    if (body && body.addMinutes !== undefined) {
+      const add = clamp(Number(body.addMinutes) || 0);
+      const cur = Date.parse(current || '');
+      const from = Number.isFinite(cur) && cur > now ? cur : now;
+      return new Date(Math.min(from + add * 60000, now + WAITING_MAX_MIN * 60000)).toISOString();
+    }
+    if (body && body.minutes !== undefined) {
+      const m = clamp(Number(body.minutes) || 0);
+      return m > 0 ? new Date(now + m * 60000).toISOString() : '';
+    }
+    return undefined;
+  }
+
   /** Tell every DM page the list of screens changed (another window, another device). */
   const waitingListChanged = () => broadcast('waiting-screens', { changed: true }, undefined, { dmOnly: true });
 
@@ -195,7 +232,9 @@ export default function register(app, ctx) {
   app.get('/api/waiting-screens', (req, res) => {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
-      res.json({ screens: ldb.listWaitingScreens().map(waitingObj), activeId: activeWaitingId() });
+      const st = ldb.getTableState();
+      res.json({ screens: ldb.listWaitingScreens().map(waitingObj), activeId: activeWaitingId(),
+        until: st.waitingScreenId ? (st.waitingUntil || '') : '', now: new Date().toISOString() });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -207,7 +246,7 @@ export default function register(app, ctx) {
       if (!id) return res.json({ active: null });
       const rec = ldb.getWaitingScreen(id);
       if (!rec) return res.json({ active: null });
-      res.json({ active: waitingObj(rec) });
+      res.json({ active: activeWaitingObj(rec) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -235,7 +274,7 @@ export default function register(app, ctx) {
       ldb.updateWaitingScreen(req.params.id, fields);
       // A rename or a new caption is visible to whoever is being held on it.
       if (activeWaitingId() === req.params.id) {
-        broadcast('waiting-screen', { active: waitingObj(ldb.getWaitingScreen(req.params.id)) });
+        broadcast('waiting-screen', { active: activeWaitingObj(ldb.getWaitingScreen(req.params.id)) });
       }
       waitingListChanged();
       res.json({ ok: true });
@@ -261,7 +300,7 @@ export default function register(app, ctx) {
       const fields = { imageUrl: urls.original, imageThumb: urls.thumb, imageMedium: urls.medium };
       ldb.updateWaitingScreen(req.params.id, fields);
       if (activeWaitingId() === req.params.id) {
-        broadcast('waiting-screen', { active: waitingObj({ ...rec, ...fields }) });
+        broadcast('waiting-screen', { active: activeWaitingObj({ ...rec, ...fields }) });
       }
       waitingListChanged();
       res.json({ ok: true, ...fields });
@@ -279,7 +318,7 @@ export default function register(app, ctx) {
       dropWaitingImages(rec);
       ldb.deleteWaitingScreen(req.params.id);
       if (wasActive) {
-        ldb.updateTableState({ waitingScreenId: '' });
+        ldb.updateTableState({ waitingScreenId: '', waitingUntil: '' });
         syncParked(false);
         broadcast('waiting-screen', { active: null });
       }
@@ -289,6 +328,8 @@ export default function register(app, ctx) {
   });
 
   // Open ({id}) or close ({id:''}) — the only route that parks the table.
+  // { id, minutes } shows it with a timer; posting the showing screen's id
+  // again with { minutes } or { addMinutes } changes only the timer (v383).
   app.post('/api/table/waiting-screen', (req, res) => {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
@@ -296,12 +337,18 @@ export default function register(app, ctx) {
       if (id) {
         const rec = ldb.getWaitingScreen(id);
         if (!rec) return res.status(404).json({ error: 'Not found' });
-        ldb.updateTableState({ waitingScreenId: id });
+        const state = ldb.getTableState();
+        const same = state.waitingScreenId === id;
+        let until = waitingUntilFrom(req.body, same ? state.waitingUntil : '');
+        // A different screen starts without the old one's timer.
+        if (until === undefined) until = same ? (state.waitingUntil || '') : '';
+        ldb.updateTableState({ waitingScreenId: id, waitingUntil: until });
         syncParked(true);
-        broadcast('waiting-screen', { active: waitingObj(rec) });
-        return res.json({ ok: true, active: waitingObj(rec) });
+        const active = activeWaitingObj(rec);
+        broadcast('waiting-screen', { active });
+        return res.json({ ok: true, active });
       }
-      ldb.updateTableState({ waitingScreenId: '' });
+      ldb.updateTableState({ waitingScreenId: '', waitingUntil: '' });
       syncParked(false);
       broadcast('waiting-screen', { active: null });
       res.json({ ok: true, active: null });

@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-03 17:54 */
+/* Written by Irmak Hakman — 2026-12-03 23:30 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Waiting screen manager — same palette and proportions as handouts.css. */
@@ -55,3 +55,6 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
   .grid{grid-template-columns:1fr;padding:calc(12px*var(--fs, 1))}
   .hint{padding:calc(10px*var(--fs, 1)) calc(12px*var(--fs, 1)) calc(2px*var(--fs, 1))}
 }
+
+/* The showing screen's countdown (v383). */
+.banner .ws-timer{font-variant-numeric:tabular-nums;color:var(--arc,#e0a93f);white-space:nowrap}

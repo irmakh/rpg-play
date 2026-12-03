@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 21:10
+// Written by Irmak Hakman — 2026-12-03 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -397,6 +397,9 @@ try { db.exec(`ALTER TABLE notifications ADD COLUMN count INTEGER DEFAULT 1`); }
 // table_state rather than in memory so a player who reloads during a break is
 // still held on the screen, and a restart cannot silently expose the map.
 try { db.exec(`ALTER TABLE table_state ADD COLUMN waitingScreenId TEXT DEFAULT ''`); } catch {}
+// When the DM said the players would be back (v383): an ISO time, '' for no
+// timer. Only shown as a countdown; nothing happens when it runs out.
+try { db.exec(`ALTER TABLE table_state ADD COLUMN waitingUntil TEXT DEFAULT ''`); } catch {}
 // Treasury (v263): the name players see while an item is unidentified, and
 // how many charges it holds (0 = none) and whether a long rest refills them.
 try { db.exec(`ALTER TABLE treasury_items ADD COLUMN unidName TEXT DEFAULT ''`); } catch {}
@@ -1099,7 +1102,7 @@ function clearDrawings() {
 // ── Table State ───────────────────────────────────────────────────────────────
 function getTableState() {
   return db.prepare('SELECT * FROM table_state WHERE id = ?').get(TABLE_STATE_ID)
-    || { id: TABLE_STATE_ID, cellSize: 50, offsetX: 0, offsetY: 0, mapWidth: 0, mapHeight: 0, hasMap: 0, waitingScreenId: '' };
+    || { id: TABLE_STATE_ID, cellSize: 50, offsetX: 0, offsetY: 0, mapWidth: 0, mapHeight: 0, hasMap: 0, waitingScreenId: '', waitingUntil: '' };
 }
 function updateTableState(fields) {
   if (!fields || Object.keys(fields).length === 0) return;
