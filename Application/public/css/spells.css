@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-11 19:50 */
+/* Written by Irmak Hakman — 2026-12-06 17:38 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* spells.html — the DM's spell library. Loaded after monsters.css, which gives
@@ -41,4 +41,8 @@
 .sl-book-name{flex:1;min-width:0}
 .sl-book-code{color:var(--ash);font-size:var(--t-xs);font-family:ui-monospace,Consolas,monospace}
 .sl-book-have{color:var(--verdigris);font-size:var(--t-xs)}
+/* Unearthed Arcana playtest documents, after the books */
+.sl-books-head{padding:var(--s2) var(--s3) 0;font-weight:600;border-top:1px solid var(--rule)}
+.sl-books-head:first-child{border-top:none}
+.sl-books-note{padding:0 var(--s3) var(--s2);color:var(--ash);font-size:var(--t-xs);border-bottom:1px solid var(--rule)}
 .sl-card code,.modal-body code{font-family:ui-monospace,Consolas,monospace}

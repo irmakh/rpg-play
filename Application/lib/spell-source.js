@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-06 17:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -6,7 +6,8 @@
  * The 5etools spell books, fetched for an import and then thrown away.
  *
  * Source: the data folder in BOOK_DATA_URL (lib/book-data.js), in the
- * 5etools layout; the repository names none. Used by the DM's "Import from books" button
+ * 5etools layout; the repository names none. Unearthed Arcana playtest
+ * documents (lib/ua-source.js, BOOK_UA_URL) are offered after the books. Used by the DM's "Import from books" button
  * (server/routes/spells.js) and by scripts/import_spells.mjs.
  *
  * Everything is held in memory for the length of one import. Nothing is
@@ -15,6 +16,7 @@
  */
 
 import { bookDataBase, sourceBookNames } from './book-data.js';
+import { listUaDocs, fetchUaDoc } from './ua-source.js';
 
 // Spells sit in the data folder's spells/ (lib/book-data.js names the folder).
 const spellsBase = () => `${bookDataBase()}/spells`;
@@ -47,28 +49,55 @@ export async function listBooks(fetchImpl = fetch) {
 }
 
 /**
+ * The Unearthed Arcana playtest documents that hold spells:
+ * [{ code, name, file, kind: 'ua', published }]. [] when BOOK_UA_URL is unset;
+ * throws when its indexes cannot be read (the route then still lists the books).
+ */
+export async function listUa(fetchImpl = fetch) {
+  return listUaDocs('spell', getJson, fetchImpl);
+}
+
+/**
  * Every spell in the chosen books (all of them when `codes` is empty), with
  * the class lists attached. Returns { spells, books: [{ code, name, count }] }.
+ * A code may also name an Unearthed Arcana document (listUa); its spells name
+ * their classes themselves, and its entry in `books` has kind: 'ua'. An empty
+ * `codes` means every book, never the playtest documents.
  * Unknown codes are refused rather than guessed at.
  */
 export async function fetchBooks(codes, fetchImpl = fetch) {
   const all = await listBooks(fetchImpl);
   const want = Array.isArray(codes) && codes.length ? codes.map(String) : all.map(b => b.code);
+  let ua = null;          // read only when a code is not a book
   const chosen = [];
   for (const code of want) {
-    const b = all.find(x => x.code === code);
+    let b = all.find(x => x.code === code);
+    if (!b) {
+      if (!ua) {
+        try { ua = await listUa(fetchImpl); }
+        catch (err) { throw new Error(`Could not read Unearthed Arcana: ${err.message}`); }
+      }
+      b = ua.find(x => x.code === code);
+    }
     if (!b) throw new Error(`Unknown book: ${code}`);
     if (!chosen.includes(b)) chosen.push(b);
   }
-  const sources = await getJson(`${spellsBase()}/sources.json`, fetchImpl);
+  const sources = chosen.some(b => b.kind !== 'ua') ? await getJson(`${spellsBase()}/sources.json`, fetchImpl) : null;
   const files = [];
-  for (const b of chosen) files.push({ book: b, data: await getJson(`${spellsBase()}/${b.file}`, fetchImpl) });
+  for (const b of chosen) {
+    const data = b.kind === 'ua' ? await fetchUaDoc(b, getJson, fetchImpl) : await getJson(`${spellsBase()}/${b.file}`, fetchImpl);
+    files.push({ book: b, data });
+  }
   const spells = [];
   const books = [];
   for (const f of files) {
-    const list = collectSpells([{ name: f.book.file, data: f.data }], sources);
+    // A playtest document is a homebrew file: its spells are under "spell", beside
+    // subclasses, feats and the rest, and carry their own class lists.
+    const list = f.book.kind === 'ua'
+      ? collectSpells([{ name: f.book.file, data: Array.isArray(f.data && f.data.spell) ? f.data.spell : [] }], null)
+      : collectSpells([{ name: f.book.file, data: f.data }], sources);
     spells.push(...list);
-    books.push({ code: f.book.code, name: f.book.name, count: list.length });
+    books.push({ code: f.book.code, name: f.book.name, count: list.length, ...(f.book.kind === 'ua' ? { kind: 'ua' } : {}) });
   }
   return { spells, books };
 }

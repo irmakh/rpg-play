@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-06 17:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -293,6 +293,7 @@ async function runImport() {
 // spell of the ticked books into THIS campaign's library. The server fetches
 // the files into memory, imports and discards them.
 let books = null;
+let uaUnavailable = false;   // the server could not read the playtest documents
 
 async function openBooksModal() {
   $('books-modal').style.display = 'flex';
@@ -308,7 +309,8 @@ async function openBooksModal() {
     if (res.status === 401) { handleUnauth(); return; }
     const r = await res.json().catch(() => ({}));
     if (!res.ok) { $('books-list').innerHTML = `<div class="sl-hint">${esc(r.error || 'Could not load the list of books.')}</div>`; return; }
-    books = r;
+    books = Array.isArray(r) ? r : [];
+    uaUnavailable = res.headers.get('X-UA-Unavailable') === '1';
     renderBooks();
   } catch {
     $('books-list').innerHTML = '<div class="sl-hint">Network error.</div>';
@@ -321,13 +323,22 @@ function renderBooks() {
   // How many of each book's spells the library already holds, by book code.
   const have = {};
   for (const r of library) have[r.source] = (have[r.source] || 0) + 1;
-  $('books-list').innerHTML = books.map(b => `<label class="sl-book">
-      <input type="checkbox" value="${esc(b.code)}" onchange="booksChanged()">
+  const row = b => `<label class="sl-book">
+      <input type="checkbox" value="${esc(b.code)}"${b.kind === 'ua' ? ' data-ua="1"' : ''} onchange="booksChanged()">
       <span class="sl-book-name">${esc(b.name)}</span>
       <span class="sl-book-code">${esc(b.code)}</span>
       ${have[b.code] ? `<span class="sl-book-have">${have[b.code]} in library</span>
         <button type="button" class="btn sm danger" onclick="event.preventDefault();removeSpellBook('${escJs(b.code)}')" title="Remove this book's spells from the library">Remove</button>` : ''}
-    </label>`).join('');
+    </label>`;
+  const ua = books.filter(b => b.kind === 'ua');
+  // Playtest documents come after the books, under their own heading.
+  const uaPart = ua.length
+    ? `<div class="sl-books-head">Unearthed Arcana (playtest)</div>
+       <div class="sl-books-note">Playtest material: it may still change, and may never be printed.</div>` + ua.map(row).join('')
+    : uaUnavailable
+      ? '<div class="sl-books-head">Unearthed Arcana (playtest)</div><div class="sl-books-note">Unearthed Arcana could not be read. The books above can still be imported.</div>'
+      : '';
+  $('books-list').innerHTML = books.filter(b => b.kind !== 'ua').map(row).join('') + uaPart;
   booksChanged();
 }
 
@@ -358,8 +369,9 @@ function chosenBooks() {
   return [...document.querySelectorAll('#books-list input[type=checkbox]:checked')].map(i => i.value);
 }
 
+// "All" ticks the books only: a playtest document is always ticked on purpose.
 function setAllBooks(on) {
-  document.querySelectorAll('#books-list input[type=checkbox]').forEach(i => { i.checked = on; });
+  document.querySelectorAll('#books-list input[type=checkbox]').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
   booksChanged();
 }
 

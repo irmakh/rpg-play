@@ -21,6 +21,18 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [392] — 2026-12-06 — Unearthed Arcana in the spell library
+
+- The Spells page's **From books…** window also lists **Unearthed Arcana (playtest)**
+  documents after the books, with a note that playtest material may change or never be
+  printed. Only 2024-rules playtests that came out after the 2024 Player's Handbook and
+  contain spells are offered.
+- A playtest document imports, re-imports and is removed exactly like a book; its spells
+  keep the class lists they name themselves.
+- **All** ticks only the books: a playtest document is always ticked on purpose.
+- If the playtest documents cannot be read, the books still list and the window says so.
+- *(no frontend bump)* New optional `.env` setting `BOOK_UA_URL`: where the playtest
+  documents are read from. Without it nothing changes.
 ## [390–391] — 2026-12-04 — Scenes on phones
 
 - On a phone the table's **More** menu has **Scenes** in its DM section; the list opens

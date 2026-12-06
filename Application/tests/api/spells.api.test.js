@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-06 17:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -255,6 +255,65 @@ describe('whole books from 5etools (DM)', () => {
     expect((await request(down).post('/api/spells/import-books').set('X-Test-Role', 'dm').send({ books: ['XPHB'] })).status).toBe(502);
     expect(ldb.listSpells()).toEqual([]);
   });
+
+  // ── Unearthed Arcana playtest documents (BOOK_UA_URL) ──────────────────────
+  // Made-up documents; no real playtest data in the tests.
+  const UA = [{ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: 'collection/Playtest 2025 - Moon Magic.json', kind: 'ua', published: 1750000000 }];
+  const LANCE = { name: 'Moonbeam Lance', source: 'XUA2025MoonMagic', level: 2, school: 'V', entries: ['Made up.'],
+                  classes: { fromClassList: [{ name: 'Druid', source: 'XPHB' }] } };
+  const uaFake = {
+    ...fake,
+    listUa: async () => UA,
+    fetchBooks: async (codes) => {
+      const spells = [], books = [];
+      for (const c of codes) {
+        if (c === 'XUA2025MoonMagic') { spells.push(LANCE); books.push({ code: c, name: UA[0].name, count: 1, kind: 'ua' }); }
+        else if (c === 'XPHB') { spells.push(MM); books.push({ code: c, name: c, count: 1 }); }
+        else throw new Error(`Unknown book: ${c}`);
+      }
+      return { spells, books };
+    },
+  };
+
+  it('lists the playtest documents after the books, marked kind: ua', async () => {
+    const r = await request(bookApp(uaFake)).get('/api/spells/books').set('X-Test-Role', 'dm');
+    expect(r.status).toBe(200);
+    expect(r.body.map(b => b.code)).toEqual(['XPHB', 'HBK', 'XUA2025MoonMagic']);
+    expect(r.body[2]).toEqual({ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: 'collection/Playtest 2025 - Moon Magic.json', kind: 'ua' });
+    expect(r.headers['x-ua-unavailable']).toBeUndefined();
+  });
+
+  it('still lists the books when the playtest documents cannot be read, and says so', async () => {
+    const r = await request(bookApp({ ...fake, listUa: async () => { throw new Error('HTTP 404'); } })).get('/api/spells/books').set('X-Test-Role', 'dm');
+    expect(r.status).toBe(200);
+    expect(r.body.map(b => b.code)).toEqual(['XPHB', 'HBK']);
+    expect(r.headers['x-ua-unavailable']).toBe('1');
+  });
+
+  it('imports a playtest document like a book (the DM replaces a spell already there) and removes it again', async () => {
+    const a = bookApp(uaFake);
+    const r = await request(a).post('/api/spells/import-books').set('X-Test-Role', 'dm').send({ books: ['XPHB', 'XUA2025MoonMagic'] });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ imported: 2, updated: 0 });
+    expect(r.body.books[1]).toEqual({ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', count: 1, kind: 'ua' });
+    const lance = ldb.listSpells().find(s => s.name === 'Moonbeam Lance');
+    expect(lance.source).toBe('XUA2025MoonMagic');
+    expect(ldb.getSpell(lance.id).data.classes.fromClassList[0].name).toBe('Druid');
+
+    const again = await request(a).post('/api/spells/import-books').set('X-Test-Role', 'dm').send({ books: ['XUA2025MoonMagic'] });
+    expect(again.body).toMatchObject({ imported: 0, updated: 1 });
+
+    const del = await request(a).delete('/api/spells/books/XUA2025MoonMagic').set('X-Test-Role', 'dm');
+    expect(del.body).toEqual({ ok: true, removed: 1, kept: 0 });
+    expect(ldb.listSpells().map(s => s.name)).toEqual(['Magic Missile']);
+  });
+
+  it('keeps the longest playtest code whole in the source column (24 characters)', async () => {
+    const code = 'XUA2026UnderdarkOptions';   // 23 characters, the longest today
+    const r = await imp({ name: 'Deep Glow', source: code, level: 0, entries: ['Made up.'] });
+    expect(r.status).toBe(200);
+    expect(ldb.listSpells()[0].source).toBe(code);
+  });
 });
 
 describe('lib/spell-source.js (no network)', () => {
@@ -287,6 +346,110 @@ describe('lib/spell-source.js (no network)', () => {
     expect(got.spells[0].classes.fromClassList[0].name).toBe('Wizard');
     expect(got.books).toEqual([{ code: 'XPHB', name: "Core Rules (2024)", count: 1 }]);
     await expect(fetchBooks(['ZZZ'], fakeFetch)).rejects.toThrow(/Unknown book/);
+  });
+
+  // A made-up playtest repository in the 5etools homebrew layout. Only the first
+  // document qualifies: 2024 rules, published after the 2024 PHB, holds spells.
+  const BOOKS_URL = 'https://books.test/data';
+  const UA_URL = 'https://ua.test/repo';
+  const MOON = 'collection/Playtest 2025 - Moon Magic.json';
+  const LANCE = { name: 'Moonbeam Lance', source: 'XUA2025MoonMagic', level: 2, school: 'V', entries: ['Made up.'],
+                  classes: { fromClassList: [{ name: 'Druid', source: 'XPHB' }] } };
+  const uaRepo = {
+    [`${BOOKS_URL}/spells/index.json`]: { XPHB: 'spells-xphb.json' },
+    [`${BOOKS_URL}/books.json`]: { book: [{ id: 'XPHB', name: 'Core Rules (2024)', published: '2024-09-17' }] },
+    [`${BOOKS_URL}/spells/sources.json`]: { XPHB: { 'Magic Missile': { class: [{ name: 'Wizard' }] } } },
+    [`${BOOKS_URL}/spells/spells-xphb.json`]: { spell: [MM] },
+    [`${UA_URL}/_generated/index-sources.json`]: {
+      XUA2025MoonMagic: MOON,
+      XUA2023Old: 'class/Playtest 2023 - Old Things.json',            // before the 2024 PHB
+      UALegacy: 'collection/Playtest - Legacy.json',                  // 2014 rules
+      XUA2026NoSpells: 'subclass/Playtest 2026 - No Spells.json',     // no spells in it
+      XUAEvil: '../../etc/passwd.json',                               // not a plain path
+    },
+    [`${UA_URL}/_generated/index-meta.json`]: {
+      'Playtest 2025 - Moon Magic.json': { n: ['Playtest 2025: Moon Magic'], a: ['PMM'], e: 1 },
+      'Playtest 2023 - Old Things.json': { n: ['Playtest 2023: Old Things'], a: ['POT'], e: 1 },
+      'Playtest - Legacy.json': { n: ['Playtest: Legacy'], a: ['PL'], e: 0 },
+      'Playtest 2026 - No Spells.json': { n: ['Playtest 2026: No Spells'], a: ['PNS'], e: 1 },
+      'passwd.json': { n: ['Evil'], a: ['E'], e: 1 },
+    },
+    [`${UA_URL}/_generated/index-timestamps.json`]: {
+      [MOON]: { p: 1750000000 },
+      'class/Playtest 2023 - Old Things.json': { p: 1690000000 },
+      'collection/Playtest - Legacy.json': { p: 1750000000 },
+      'subclass/Playtest 2026 - No Spells.json': { p: 1770000000 },
+      '../../etc/passwd.json': { p: 1770000000 },
+    },
+    [`${UA_URL}/_generated/index-props.json`]: {
+      spell: { [MOON]: 'collection', 'class/Playtest 2023 - Old Things.json': 'class', 'collection/Playtest - Legacy.json': 'collection', '../../etc/passwd.json': 'x' },
+      subclass: { 'subclass/Playtest 2026 - No Spells.json': 'subclass' },
+    },
+    [`${UA_URL}/collection/Playtest%202025%20-%20Moon%20Magic.json`]: {
+      _meta: { sources: [{ json: 'XUA2025MoonMagic', full: 'Playtest 2025: Moon Magic' }] },
+      spell: [LANCE], subclass: [{ name: 'Circle of Made Up' }],
+    },
+  };
+  function repoFetch(asked, broken) {
+    return async url => {
+      asked.push(url);
+      if (broken && url.startsWith(UA_URL)) return { ok: false, status: 404, text: async () => '' };
+      return uaRepo[url] ? { ok: true, text: async () => JSON.stringify(uaRepo[url]) } : { ok: false, status: 404, text: async () => '' };
+    };
+  }
+  async function withUa(fn) {
+    const saved = process.env.BOOK_UA_URL;
+    process.env.BOOK_DATA_URL = BOOKS_URL;
+    process.env.BOOK_UA_URL = UA_URL;
+    try { await fn(); } finally { if (saved === undefined) delete process.env.BOOK_UA_URL; else process.env.BOOK_UA_URL = saved; }
+  }
+
+  it('offers only 2024-rules playtest documents with spells, published after the 2024 PHB', () => withUa(async () => {
+    const { listUa } = await import('../../lib/spell-source.js');
+    const docs = await listUa(repoFetch([]));
+    expect(docs).toEqual([{ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: MOON, kind: 'ua', published: 1750000000 }]);
+  }));
+
+  it('imports a playtest document by its code: its spells keep their own classes, the books are untouched', () => withUa(async () => {
+    const { fetchBooks } = await import('../../lib/spell-source.js');
+    const asked = [];
+    const got = await fetchBooks(['XUA2025MoonMagic'], repoFetch(asked));
+    expect(got.spells.map(s => s.name)).toEqual(['Moonbeam Lance']);
+    expect(got.spells[0].classes.fromClassList).toEqual([{ name: 'Druid', source: 'XPHB' }]);
+    expect(got.books).toEqual([{ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', count: 1, kind: 'ua' }]);
+    expect(asked).toContain(`${UA_URL}/collection/Playtest%202025%20-%20Moon%20Magic.json`);   // spaces encoded
+    expect(asked.some(u => u.endsWith('/spells-xphb.json') || u.endsWith('/sources.json'))).toBe(false);
+
+    const both = await fetchBooks(['XPHB', 'XUA2025MoonMagic'], repoFetch([]));
+    expect(both.spells.map(s => s.name)).toEqual(['Magic Missile', 'Moonbeam Lance']);
+    expect(both.spells[0].classes.fromClassList[0].name).toBe('Wizard');
+
+    // "every book" never means the playtest documents
+    const all = await fetchBooks([], repoFetch([]));
+    expect(all.books.map(b => b.code)).toEqual(['XPHB']);
+
+    await expect(fetchBooks(['XUA2023Old'], repoFetch([]))).rejects.toThrow(/Unknown book: XUA2023Old/);
+    await expect(fetchBooks(['XUAEvil'], repoFetch([]))).rejects.toThrow(/Unknown book/);
+  }));
+
+  it('a playtest code fails clearly when the playtest indexes cannot be read; books still import', () => withUa(async () => {
+    const { listUa, fetchBooks } = await import('../../lib/spell-source.js');
+    await expect(listUa(repoFetch([], true))).rejects.toThrow(/HTTP 404/);
+    await expect(fetchBooks(['XUA2025MoonMagic'], repoFetch([], true))).rejects.toThrow(/Could not read Unearthed Arcana/);
+    expect((await fetchBooks(['XPHB'], repoFetch([], true))).spells.map(s => s.name)).toEqual(['Magic Missile']);
+  }));
+
+  it('without BOOK_UA_URL there are no playtest documents and nothing is fetched for them', async () => {
+    const saved = process.env.BOOK_UA_URL;
+    delete process.env.BOOK_UA_URL;
+    process.env.BOOK_DATA_URL = BOOKS_URL;
+    try {
+      const { listUa, fetchBooks } = await import('../../lib/spell-source.js');
+      const asked = [];
+      expect(await listUa(repoFetch(asked))).toEqual([]);
+      expect(asked).toEqual([]);
+      await expect(fetchBooks(['XUA2025MoonMagic'], repoFetch([]))).rejects.toThrow(/Unknown book: XUA2025MoonMagic/);
+    } finally { if (saved !== undefined) process.env.BOOK_UA_URL = saved; }
   });
 });
 

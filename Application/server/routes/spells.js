@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-06 17:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -18,7 +18,8 @@ import { registerDeleteUndo } from '../../lib/undo.js';
  *   delete   the DM
  *   books    the DM: list the 5etools books and import whole books into this
  *            campaign (lib/spell-source.js — fetched into memory, imported,
- *            discarded; nothing is written to disk)
+ *            discarded; nothing is written to disk). Unearthed Arcana playtest
+ *            documents (BOOK_UA_URL) are listed, imported and removed the same way.
  */
 
 import * as defaultSource from '../../lib/spell-source.js';
@@ -112,12 +113,24 @@ export default function register(app, ctx) {
 
   // Registered before /api/spells/:id, which would otherwise take 'books' for an id.
   // ── Whole books from 5etools (DM) ───────────────────────────────────────────
-  // GET /api/spells/books -> [{ code, name, file }]
+  // GET /api/spells/books -> [{ code, name, file }, ..., { code, name, file, kind: 'ua' }]
+  // The books, then the Unearthed Arcana playtest documents (BOOK_UA_URL). When
+  // the playtest indexes cannot be read the books still list, and the reply
+  // carries the header X-UA-Unavailable so the page can say so.
   app.get('/api/spells/books', async (req, res) => {
     if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
       res.set('Cache-Control', 'no-store');
-      res.json(await source.listBooks());
+      const books = await source.listBooks();
+      let ua = [];
+      if (typeof source.listUa === 'function') {
+        try { ua = await source.listUa(); }
+        catch (err) {
+          console.error('GET /api/spells/books (Unearthed Arcana):', err.message);
+          res.set('X-UA-Unavailable', '1');
+        }
+      }
+      res.json([...books, ...ua.map(d => ({ code: d.code, name: d.name, file: d.file, kind: 'ua' }))]);
     } catch (err) {
       console.error('GET /api/spells/books:', err.message);
       // No BOOK_DATA_URL on this server: say so (lib/book-data.js), rather than "try again".

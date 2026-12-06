@@ -691,6 +691,7 @@ installed app. Copy `Android/keystore/`, `Android/keystore.properties` and
 | `TELEMETRY` | No | on | `off` stops the daily install report — see [Install reporting](#install-reporting) |
 | `TELEMETRY_URL` | No | `https://dnd.kimse.me` | Where install reports go |
 | `BOOK_DATA_URL` | No | — | Where **Import from books** (spells, monsters, items) reads its data: a folder in the 5etools layout (`spells/`, `bestiary/`, `items.json`, `books.json`). Unset, the import screens say book import is not set up. Use only data you have the right to use |
+| `BOOK_UA_URL` | No | — | Where the spell library's **Import from books** also reads Unearthed Arcana playtest documents: a folder in the 5etools homebrew layout (`_generated/index-*.json` plus one JSON file per document). Unset, no playtest documents are offered. Use only data you have the right to use |
 | `LOCAL_CONTENT_DIR` | No | — | A folder with this server's own setting content, kept out of the repository — see [Local content](#local-content) |
 
 ### Local content

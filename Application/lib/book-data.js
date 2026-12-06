@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-06 17:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -31,6 +31,19 @@ export function bookDataBase() {
 /** True when a book import can run at all. */
 export function bookSourceSet() {
   return !!String(process.env.BOOK_DATA_URL || '').trim();
+}
+
+/**
+ * Where Unearthed Arcana playtest documents are read from: BOOK_UA_URL, a
+ * folder in the 5etools homebrew layout (_generated/index-*.json plus one JSON
+ * file per document). Optional: '' when unset, and then no playtest documents
+ * are offered and the books work exactly as without it.
+ */
+export function uaDataBase() {
+  const u = String(process.env.BOOK_UA_URL || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) throw new Error('BOOK_UA_URL must start with http:// or https://');
+  return u;
 }
 
 /**
