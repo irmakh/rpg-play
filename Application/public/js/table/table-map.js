@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 21:05
+// Written by Irmak Hakman — 2026-12-06 21:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -509,7 +509,12 @@ function renderTokens() {
     }
     // Pointing at a token shows its name in full, over its neighbours.
     div.addEventListener('mouseenter', () => { _tkHoverId = tok.id; _tkLabelHover(label, holder, true); });
-    div.addEventListener('mouseleave', () => { if (_tkHoverId === tok.id) _tkHoverId = null; _tkLabelHover(label, holder, false); });
+    div.addEventListener('mouseleave', () => {
+      if (_tkHoverId === tok.id) _tkHoverId = null;
+      _tkLabelHover(label, holder, false);
+      // Fades again once nobody points at it, unless selected or its turn.
+      if (tok.id !== selectedTokenId && tok.id !== getActiveTurnTokenId()) label.classList.add('tk-dim');
+    });
     labelled.push({
       id: tok.id, label, holder,
       box: { x: tokLeft, y: tokTop, w: size, h: size },
@@ -568,7 +573,7 @@ function _tkUnderFog(tok, sizeMult) {
   return fogRegions.some(r => !r.visible && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
 }
 
-const _TK_PLACE_CLASSES = ['tk-compact', 'tk-none', 'tk-above', 'tk-right', 'tk-left'];
+const _TK_PLACE_CLASSES = ['tk-compact', 'tk-none', 'tk-above', 'tk-right', 'tk-left', 'tk-dim'];
 
 // While pointed at, a label drops its placement (full, below, on top of the
 // rest); it gets the placement back when the pointer leaves.
@@ -586,6 +591,9 @@ function _tkLabelHover(label, holder, on) {
 
 function _layoutTokenLabels(list) {
   const mode = tokenNamesMode();
+  // v394: every name but the selected one, whose turn it is and the one pointed
+  // at is faded, so the map reads first and the names second - in every mode.
+  list.forEach(e => { if (!e.pinned) e.label.classList.add('tk-dim'); });
   if (mode === 'always' || !list.length || typeof layoutTokenLabels !== 'function') return;
   // Two measuring passes, every read after every write: in full, then on one line.
   const full = list.map(e => ({ w: e.label.offsetWidth, h: e.label.offsetHeight, gap: e.label.offsetTop - e.box.h }));
@@ -606,6 +614,7 @@ function _layoutTokenLabels(list) {
     if (!p) continue;
     const cls = p.show === 'none' ? ['tk-none']
       : [p.show === 'compact' ? 'tk-compact' : '', p.side !== 'below' ? 'tk-' + p.side : ''].filter(Boolean);
+    if (!e.pinned) cls.push('tk-dim');
     if (e.id === _tkHoverId) {
       // Redrawn while pointed at: stays in full until the pointer leaves.
       e.label.dataset.tkPlace = cls.join(' ');

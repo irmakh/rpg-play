@@ -21,6 +21,12 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [394] — 2026-12-06 — Quieter token names
+
+- Token names on the table are faded, so the map reads first. The selected token, the
+  token whose turn it is and the token you point at show their name at full strength.
+  Applies in every Names mode.
+
 ## [393] — 2026-12-06 — Token names make room on a crowded map
 
 - On the table, a token's name no longer covers the token in the square below it. When
