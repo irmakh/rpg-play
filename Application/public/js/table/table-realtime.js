@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 14:12
+// Written by Irmak Hakman — 2026-12-07 01:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -92,6 +92,10 @@ function startSSE() {
       }
       // Only invalidate the side panel cache if the active turn actually changed
       if (initData.currentId !== prevCurrentId) _sideQrollTokenId = null;
+      // v396: the turn moved on - open its token as a click would, if this
+      // device asked for that (Preferences). Before the redraws below, which
+      // then find the panel already showing it.
+      if (initData.currentId && initData.currentId !== prevCurrentId && typeof turnAutoSelect === 'function') turnAutoSelect();
       renderInitiativeTracker();
       updateInitiativeButton();
       renderTokens();

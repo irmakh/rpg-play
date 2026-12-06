@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-21 09:50 */
+/* Written by Irmak Hakman — 2026-12-07 00:50 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -906,7 +906,8 @@ html.lamplit input.big[readonly]{color:var(--arc)}
 .init-deck-tag{display:inline-block;margin-left:calc(5px*var(--fs, 1));padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));
   font-size:calc(9px * var(--fs, 1));font-weight:bold;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;
   color:var(--arc);border:1px solid var(--arc)}
-.turn-banner{position:fixed;top:calc(10px + env(safe-area-inset-top, 0px));left:50%;transform:translateX(-50%);z-index:1200;
+/* v396: under the sheet's dialogs (1000) and the phone bars (520+), not over them. */
+.turn-banner{position:fixed;top:calc(10px + env(safe-area-inset-top, 0px));left:50%;transform:translateX(-50%);z-index:490;
   display:flex;align-items:center;gap:calc(12px*var(--fs, 1));padding:calc(8px*var(--fs, 1)) calc(14px*var(--fs, 1));
   border-radius:calc(8px*var(--fs, 1));max-width:calc(100vw - 24px);background:var(--slate);color:var(--bone);
   border:1px solid var(--arc);box-shadow:0 6px 20px #0008;font-size:calc(13px * var(--fs, 1))}

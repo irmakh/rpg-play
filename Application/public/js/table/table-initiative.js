@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:05
+// Written by Irmak Hakman — 2026-12-07 01:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -288,6 +288,13 @@ function renderTurnBanner() {
     deck = !!d && ((d.charId && String(d.charId) === String(sessionCharId))
       || tokens.some(t => t.initiativeId === d.id && t.type !== 'monster' && isMyToken(t)));
   }
+  // v396: "You're on deck" shows for a few seconds per turn, then gets out of the way.
+  if (deck && _tbDeckDone === initData.currentId) deck = false;
+  if (deck && _tbDeckFor !== initData.currentId) {
+    _tbDeckFor = initData.currentId;
+    const forId = _tbDeckFor;
+    setTimeout(() => { if (_tbDeckFor === forId) { _tbDeckDone = forId; renderTurnBanner(); } }, 5000);
+  }
   if (!mine && typeof turnAlertUpdate === 'function') turnAlertUpdate(false);
   if (!mine && !deck) { if (el) el.hidden = true; return; }
   if (!el) {
@@ -297,6 +304,11 @@ function renderTurnBanner() {
     el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
     window.addEventListener('resize', _placeTurnBanner);
+    // Clicking the map folds the banner: you are playing, not reading it.
+    document.getElementById('canvas-area')?.addEventListener('pointerdown', () => {
+      const b = document.getElementById('turn-banner');
+      if (b && !b.hidden && b.classList.contains('mine') && !b.classList.contains('folded') && typeof turnBannerFold === 'function') turnBannerFold(b, true);
+    });
   }
   const e = (initData.entries || []).find(x => x.id === initData.currentId);
   const who = sessionCharName || (e && e.name) || '';
@@ -307,29 +319,39 @@ function renderTurnBanner() {
   if (mine) {
     const tok = tokens.find(t => t.initiativeId === initData.currentId && t.type !== 'monster' && isMyToken(t))
       || tokens.find(t => t.charId && String(t.charId) === String(sessionCharId) && t.type !== 'monster');
-    if (tok && typeof turnCondItems === 'function') conds = turnCondHTML(turnCondItems(parseConditions(tok.conditions), tokTimers(tok)));
+    // v396: conditions as one line of chips, each opening its reminder.
+    if (tok && typeof turnCondItems === 'function') {
+      conds = turnCondChipsHTML(turnCondItems(parseConditions(tok.conditions), tokTimers(tok)),
+        typeof COND_ABBREV !== 'undefined' ? COND_ABBREV : null);
+    }
     // v395: action, bonus action, reaction - tick them as you go.
     if (tok && typeof turnUsePipsHTML === 'function') pips = turnUsePipsHTML(tok, { edit: true });
   }
   const cls = mine ? 'turn-banner mine' : 'turn-banner deck';
   const html = mine
-    ? `<div class="tb-top"><b>Your turn${who ? ', ' + esc(who) : ''}</b>${pips}<button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button></div>${conds}`
+    ? `<div class="tb-top"><span class="tb-dot" aria-hidden="true"></span><b>Your turn<span class="tb-who">${who ? ', ' + esc(who) : ''}</span></b>${conds}${pips}`
+      + `<button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button>`
+      + `<button type="button" class="tb-fold" title="Fold away (click it to open again)" aria-label="Fold the turn banner" onclick="event.stopPropagation();turnBannerFold(null,true)">&minus;</button></div>`
     : `<span>You're on deck</span>`;
-  el.className = cls + (el.classList.contains('tb-arrive') ? ' tb-arrive' : '');
+  // Keep the states the banner manages itself (arrival pulse, folded).
+  el.className = cls + ['tb-arrive', 'folded'].filter(c => el.classList.contains(c)).map(c => ' ' + c).join('');
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   el.hidden = false;
   if (mine && typeof turnAlertUpdate === 'function') turnAlertUpdate(true, el, who);
   _placeTurnBanner();
 }
 
-// Centred over the map, just below its top edge, whatever the side panels do.
+var _tbDeckFor = null, _tbDeckDone = null;   // "on deck" shown once, for a few seconds, per turn
+
+// The map's top-left corner (v396; it used to sit centred over the map, on
+// whatever stood there), whatever the side panels do. Phones place it in CSS.
 function _placeTurnBanner() {
   const el = document.getElementById('turn-banner');
   const area = document.getElementById('canvas-area');
   if (!el || el.hidden || !area) return;
   const r = area.getBoundingClientRect();
   el.style.top = Math.round(r.top + 10) + 'px';
-  el.style.left = Math.round(r.left + r.width / 2) + 'px';
+  el.style.left = Math.round(r.left + 10) + 'px';
 }
 
 // ── Entry management ──────────────────────────────────────────────────────────
@@ -389,4 +411,32 @@ function viewInitEntry(id) {
   selectToken(tok.id);
   openHpPanel(tok);
   panToToken(tok.id);
+}
+
+// ── Select whoever's turn it is (v396) ───────────────────────────────────────
+// A Preferences switch, off by default and kept per device: when the turn
+// moves on, the token whose turn it is becomes the selected token, so the
+// right panel shows it. Clicking another token changes the selection as usual
+// until the next turn. The DM follows every token; a player only the tokens
+// they control (their character, a companion, a monster handed to them).
+function prefTurnAutoSelect() {
+  try { return localStorage.getItem('turnAutoSelect') === '1'; } catch { return false; }
+}
+
+function turnAutoSelect() {
+  if (!prefTurnAutoSelect() || !initData.currentId) return;
+  const e = (initData.entries || []).find(x => x.id === initData.currentId);
+  const tok = e ? _findInitToken(e) : null;
+  if (!tok) return;
+  if (!isDM() && !isMyToken(tok)) return;
+  // Several tokens picked (the DM mid bulk change): leave that alone.
+  if (typeof bulkTokenIds !== 'undefined' && bulkTokenIds.size) return;
+  // Exactly what clicking the token does (_selectTokenClick in table-map.js):
+  // select it and open its details - token panel, right panel unfolded, its
+  // sheet or stat block loaded. selectToken() alone only moved the highlight.
+  _sideViewInitId = null;
+  _sideQrollTokenId = null;
+  selectedTokenId = tok.id;
+  openHpPanel(tok);
+  renderTokens();
 }

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 20:55
+// Written by Irmak Hakman — 2026-12-07 00:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -209,7 +209,9 @@ function _indexTurnUI() {
     document.body.appendChild(el);
   }
   const name = document.getElementById('char-title')?.textContent || '';
-  const html = `<div class="tb-top"><b>Your turn${name ? ', ' + esc(name) : ''}</b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button></div>`;
+  // v396: folds to a pill a few seconds after the turn arrives (js/lib/turn-alert.js).
+  const html = `<div class="tb-top"><b>Your turn<span class="tb-who">${name ? ', ' + esc(name) : ''}</span></b><button type="button" class="turn-banner-end" onclick="initSkipTurn()">End turn</button>`
+    + `<button type="button" class="tb-fold" title="Fold away (click it to open again)" aria-label="Fold the turn banner" onclick="event.stopPropagation();turnBannerFold(null,true)">&minus;</button></div>`;
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   el.hidden = false;
   // v377: pulse, vibrate and flash a background tab's title when the turn arrives.

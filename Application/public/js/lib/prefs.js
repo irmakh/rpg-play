@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 20:55
+// Written by Irmak Hakman — 2026-12-07 01:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -53,6 +53,12 @@ const PREF_ROWS = [
   { id: 'vibrate', label: 'Vibrate on my turn', hint: 'Two short pulses on phones that support it (not iPhone).',
     get: () => { try { return localStorage.getItem('vibrateTurn') !== '0'; } catch { return true; } },
     set: (on) => { try { localStorage.setItem('vibrateTurn', on ? '1' : '0'); } catch {} } },
+  // v396, the table only (js/table/table-initiative.js): off unless switched on.
+  { id: 'turnselect', label: 'Select the token whose turn it is',
+    hint: 'When the turn moves on, its token is selected and shown in the right panel. Click another token to look at it instead. Players: only your own tokens.',
+    show: () => typeof turnAutoSelect === 'function',
+    get: () => { try { return localStorage.getItem('turnAutoSelect') === '1'; } catch { return false; } },
+    set: (on) => { try { localStorage.setItem('turnAutoSelect', on ? '1' : '0'); } catch {} if (on && typeof turnAutoSelect === 'function') turnAutoSelect(); } },
   // translate.js is loaded only on pages with text worth translating; elsewhere
   // the switch is simply not offered.
   { id: 'xl', label: 'Translate to Turkish 🇹🇷',

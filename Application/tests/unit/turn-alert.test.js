@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 21:00
+// Written by Irmak Hakman — 2026-12-07 00:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -24,7 +24,7 @@ if (!SRC.includes(MARK)) throw new Error('turn-alert.js: "On the page" marker no
 const ctx = createContext({ console });
 runInContext(read('js/lib/dnd-data.js') + '\n;globalThis.__conds = CONDITIONS;', ctx);
 runInContext(SRC.slice(0, SRC.indexOf(MARK))
-  + '\n;globalThis.__t = { COND_REMINDERS, turnCondItems, turnRoundsLabel, turnFlashTitle };', ctx);
+  + '\n;globalThis.__t = { COND_REMINDERS, turnCondItems, turnRoundsLabel, turnFlashTitle, turnCondChipsHTML };', ctx);
 const T = ctx.__t;
 
 describe('COND_REMINDERS', () => {
@@ -69,5 +69,32 @@ describe('labels', () => {
   it('builds the background-tab title', () => {
     expect(T.turnFlashTitle('Mira')).toBe('⚔️ Your turn, Mira');
     expect(T.turnFlashTitle('')).toBe('⚔️ Your turn');
+  });
+});
+
+describe('turnCondChipsHTML (v396)', () => {
+  const items = () => T.turnCondItems(['Poisoned', 'Prone'], { Poisoned: { rounds: 2 } });
+
+  it('is empty without conditions', () => {
+    expect(T.turnCondChipsHTML([])).toBe('');
+    expect(T.turnCondChipsHTML(null)).toBe('');
+  });
+
+  it('makes one chip per condition, with the short name and the rounds left', () => {
+    const html = T.turnCondChipsHTML(items(), { Poisoned: 'PSN', Prone: 'PRN' });
+    expect((html.match(/class="tb-chip"/g) || []).length).toBe(2);
+    expect(html).toContain('>PSN 2</button>');
+    expect(html).toContain('>PRN</button>');
+    expect(html).toContain('2 rounds');
+  });
+
+  it('falls back to the first three letters', () => {
+    expect(T.turnCondChipsHTML(items())).toContain('>POI 2</button>');
+  });
+
+  it('puts the reminder in the pop-up', () => {
+    const html = T.turnCondChipsHTML(items());
+    expect(html).toContain('class="tb-pop"');
+    expect(html).toContain(T.COND_REMINDERS.Prone[1].slice(0, 20).replace(/'/g, '&#39;').slice(0, 10));
   });
 });

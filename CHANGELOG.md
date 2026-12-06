@@ -21,6 +21,25 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [396–397] — 2026-12-07 — A "Your turn" banner that stays out of the way
+
+- The banner no longer sits on top of everything. Dialogs, menus, side panels and (on
+  phones) every sheet now open over it, not under it. The same goes for the condition
+  and concentration prompts.
+- On the table it moves from the middle of the map to the map's **top-left corner**.
+- It arrives open and **folds to a small "Your turn · End turn" pill** a few seconds
+  later, as soon as you click the map, or with its **−** button. Click the pill to open
+  it again. End turn works either way.
+- Conditions are now one line of chips (**PSN 2**, **PRN**). Tap one to see its
+  reminder in a small pop-up, instead of a list that made the banner tall.
+- On phones the bar is slimmer and folds to a pill on the left above the tab bar.
+- "You're on deck" shows for five seconds, then goes away.
+- The character sheet's banner folds the same way and no longer covers its dialogs.
+- New in **Preferences**: **Select the token whose turn it is** (off by default, per
+  device). When the turn moves on, its token is selected and shown in the right panel;
+  click any other token to look at it instead. The DM follows every token, a player only
+  their own. Skipped while the DM has several tokens selected.
+
 ## [395] — 2026-12-06 — Action, bonus action and reaction each turn
 
 - In combat every token keeps track of its **action**, **bonus action** and **reaction**

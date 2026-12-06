@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-06 23:10 */
+/* Written by Irmak Hakman — 2026-12-07 00:45 */
 /* Copyright (c) 2026 Irmak Hakman
    SPDX-License-Identifier: BUSL-1.1  (see LICENSE) */
 
@@ -216,15 +216,21 @@
   body.tbl-phone .ph-tool-chip[hidden]{display:none}
   body.tbl-phone .ph-tool-chip span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--slate-hi);color:var(--bone)}
 
-  /* ── Above every sheet: the turn banner and combat prompts ───────────── */
+  /* ── The turn banner and combat prompts: over the map, UNDER every sheet ──
+     v396: they used to sit above the sheets (830) and covered whatever the
+     player opened; the sheets are 800, the peek card 790. */
   body.tbl-phone #combat-prompts,
-  body.tbl-phone .turn-banner{z-index:830}
+  body.tbl-phone .turn-banner{z-index:785}
   body.tbl-phone #combat-prompts{max-width:calc(100vw - 16px)}
-  /* v377: your turn is a full-width card just above the tab bar (and the peek
-     card), with a big End turn, rather than a strip at the top of the map. */
+  /* Your turn: a slim bar just above the tab bar (and the peek card) with a big
+     End turn; folded (v396), a small pill on the left with End turn. */
   body.tbl-phone .turn-banner.mine{left:8px!important;right:8px;top:auto!important;transform:none;max-width:none;
-    bottom:calc(var(--ph-tabs-h) + var(--ph-lift) + 8px);border-width:2px;border-radius:12px;padding:12px}
-  body.tbl-phone .turn-banner.mine .tb-top b{font-size:17px}
+    bottom:calc(var(--ph-tabs-h) + var(--ph-lift) + 8px);border-width:2px;border-radius:12px;padding:8px 10px}
+  body.tbl-phone .turn-banner.mine.folded{right:auto;padding:4px 6px 4px 12px;border-radius:999px}
+  body.tbl-phone .turn-banner.mine .tb-chip{font-size:13px;padding:6px 9px}
+  body.tbl-phone .turn-banner.mine .tb-fold{width:40px;height:40px;font-size:18px}
+  body.tbl-phone .turn-banner.mine .tb-pop{top:auto;bottom:calc(100% + 8px);max-width:calc(100vw - 32px)}
+  body.tbl-phone .turn-banner.mine .tb-top b{font-size:16px}
   body.tbl-phone .turn-banner.mine .turn-banner-end{min-height:44px;padding:0 16px;font-size:14px}
   body.tbl-phone .turn-banner.mine .tb-conds{max-width:none;max-height:32vh;overflow-y:auto}
   body.tbl-phone .turn-banner.mine .tb-cond{font-size:13px}
