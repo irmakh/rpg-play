@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-17 10:30 */
+/* Written by Irmak Hakman — 2026-12-06 23:05 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ── Table screen: ease of use ──────────────────────────────────────────────
@@ -248,3 +248,23 @@ input[type=number].cbt-rounds{width:calc(52px*var(--fs, 1));flex:0 0 calc(52px*v
 /* A [hidden] box must stay hidden whatever display its own rule sets. */
 #combat-prompts[hidden],.turn-banner[hidden],.cbt-panel[hidden]{display:none!important}
 .cond-btn.cond-conc.active{background:#2c4e6e;border-color:#6fa8f0;color:#d5e8fa}
+
+/* v395: action, bonus action, reaction used this turn (js/table/table-combat.js).
+   Bright = still available, dimmed and struck = used. */
+.tu-pips{display:inline-flex;align-items:center;gap:calc(3px*var(--fs, 1));vertical-align:middle}
+.tu-pip{display:inline-grid;place-items:center;min-width:calc(26px*var(--fs, 1));height:calc(22px*var(--fs, 1));padding:0 calc(4px*var(--fs, 1));
+  border-radius:calc(4px*var(--fs, 1));border:1px solid var(--arc);background:var(--arc-fill,rgba(120,160,255,.15));color:var(--arc);
+  font:inherit;font-size:calc(11px * var(--fs, 1));font-weight:bold;line-height:1}
+button.tu-pip{cursor:pointer}
+button.tu-pip:hover{background:var(--slate-hi)}
+button.tu-pip:focus-visible{outline:2px solid var(--bone);outline-offset:1px}
+.tu-pip.used{border-color:var(--rule-hi);background:transparent;color:var(--ash);text-decoration:line-through;opacity:.7}
+.tu-slot{font-size:calc(10px * var(--fs, 1));color:var(--ash);border:1px dashed var(--rule-hi);border-radius:calc(4px*var(--fs, 1));padding:1px calc(4px*var(--fs, 1))}
+.tu-pips.small{gap:2px;margin-left:calc(5px*var(--fs, 1))}
+.tu-pips.small .tu-pip{min-width:0;height:auto;padding:0 calc(3px*var(--fs, 1));font-size:calc(9px * var(--fs, 1));border-radius:calc(3px*var(--fs, 1))}
+.tu-pips.small .tu-slot{display:none}
+.turn-banner .tb-top .tu-pips{flex:none}
+.cbt-turn{display:flex;align-items:center;gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)}
+.cbt-turn .tu-pip{min-width:calc(32px*var(--fs, 1));height:calc(28px*var(--fs, 1))}
+.tu-pip.tu-add{min-width:calc(20px*var(--fs, 1));border-style:dashed;background:transparent;color:var(--ash)}
+.tu-pip.tu-add:hover{color:var(--bone);border-color:var(--arc)}

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 16:05
+// Written by Irmak Hakman — 2026-12-07 00:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -6,6 +6,7 @@ import {
   parseTimers, setTimer, pruneTimers, markTurnStart, resolveAsk, turnEnd, parseConditions,
 } from '../../lib/cond-timers.js';
 import { provenCharId } from '../../lib/caller.js';
+import { TurnUse } from '../../lib/turn-use-node.js';
 
 /**
  * Combat bookkeeping on table tokens (v360): condition durations and
@@ -22,6 +23,12 @@ import { provenCharId } from '../../lib/caller.js';
  * routes call ctx.combatFieldsFor() before saving an HP change, which queues
  * the save on the token; its controller rolls it and reports the result here.
  * Dropping to 0 HP ends concentration outright.
+ *
+ * Action economy (v395, public/js/lib/turn-use.js): what each token has used
+ * this turn - action, bonus action, reaction, a spell slot. Cleared when its
+ * turn starts and for every token when combat starts or ends; the cast routes
+ * spend it, the table spends it for attacks and actions, and the token's
+ * controller can tick it by hand. Never enforced: the table only asks first.
  *
  * Registered after server/routes/table.js, which provides ctx.broadcastToken.
  */
@@ -121,15 +128,75 @@ export default function register(app, ctx) {
       }
       if (nextId) {
         for (const t of ldb.getTableTokensByInitId(nextId)) {
+          const fields = {};
           const live = pruneTimers(t.condTimers, t.conditions);
-          if (!Object.keys(live).length) continue;
-          const fields = { condTimers: JSON.stringify(markTurnStart(live)) };
+          if (Object.keys(live).length) fields.condTimers = JSON.stringify(markTurnStart(live));
+          // A new turn: action, bonus action and reaction back (v395).
+          if (turnUseSpent(t)) fields.turnUse = '{}';
+          if (!Object.keys(fields).length) continue;
           ldb.updateTableToken(t.id, fields);
           announce({ ...t, ...fields });
         }
       }
     } catch (err) { console.error('onTurnChange:', err); }
   };
+
+  // ── Action economy (v395) ──────────────────────────────────────────────────
+  const turnUseSpent = (t) => Object.values(TurnUse.parseTurnUse(t && t.turnUse)).some(Boolean);
+
+  /** Is it this token's turn right now? False outside combat. */
+  ctx.isTokensTurn = (tok) => {
+    const cur = (ldb.getInitState() || {}).currentId || '';
+    return !!cur && !!tok && tok.initiativeId === cur;
+  };
+  ctx.inCombat = () => !!((ldb.getInitState() || {}).currentId);
+
+  /** Mark `keys` used on a token (combat only). Returns the new value, or null. */
+  ctx.spendTurnUse = (tok, keys) => {
+    if (!tok || !keys || !keys.length || !ctx.inCombat()) return null;
+    const use = TurnUse.spendTurnUse(tok.turnUse, keys, true);
+    const fields = { turnUse: JSON.stringify(use) };
+    ldb.updateTableToken(tok.id, fields);
+    announce({ ...tok, ...fields });
+    return use;
+  };
+
+  /** Spend what casting a spell uses, on each of the caster's tokens. */
+  ctx.spendCastTurnUse = (toks, cast, mode) => {
+    for (const t of toks || []) {
+      if (!t) continue;
+      ctx.spendTurnUse(t, TurnUse.spellTurnCost(cast, mode, ctx.isTokensTurn(t)));
+    }
+  };
+
+  /** Every token's turn use cleared: combat started, ended or was cleared. */
+  ctx.clearTurnUse = () => {
+    for (const t of ldb.listTableTokens()) {
+      if (!turnUseSpent(t)) continue;
+      ldb.updateTableToken(t.id, { turnUse: '{}' });
+      announce({ ...t, turnUse: '{}' });
+    }
+  };
+
+  // POST /api/table/tokens/:id/turn-use { key: action|bonus|reaction|slot|extra, used }
+  // extra: an extra action this turn (Action Surge, Haste), given or taken back.
+  // Ticked by hand, or spent by the table for an attack or a custom action.
+  app.post('/api/table/tokens/:id/turn-use', async (req, res) => {
+    try {
+      const tok = ldb.getTableToken(req.params.id);
+      if (!tok) return res.status(404).json({ error: 'Not found' });
+      if (!(await controls(tok, req))) return res.status(401).json({ error: 'Unauthorized' });
+      const b = req.body || {};
+      const keys = [].concat(b.keys || b.key || []).map(String).filter(k => ['action', 'bonus', 'reaction', 'slot', 'extra'].includes(k));
+      if (!keys.length) return res.status(400).json({ error: 'key must be action, bonus, reaction, slot or extra' });
+      if (!ctx.inCombat()) return res.json({ ok: true, outside: true, turnUse: TurnUse.parseTurnUse(tok.turnUse) });
+      const use = TurnUse.spendTurnUse(tok.turnUse, keys, b.used !== false);
+      const fields = { turnUse: JSON.stringify(use) };
+      ldb.updateTableToken(tok.id, fields);
+      announce({ ...tok, ...fields });
+      res.json({ ok: true, turnUse: use });
+    } catch (err) { console.error('POST turn-use:', err); res.status(500).json({ error: 'Server error' }); }
+  });
 
   // POST /api/table/tokens/:id/condition-timer { condition, rounds }
   // Give a condition the token has a duration in rounds; 0 clears it.

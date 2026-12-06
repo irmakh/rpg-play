@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-06 22:25
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -171,6 +171,7 @@ export default function register(app, ctx) {
       if (entries.length === 0) return res.status(400).json({ error: 'No initiative entries' });
       const firstId = entries[0].id;
       ldb.setInitState(firstId);
+      ctx.clearTurnUse?.();   // a fresh fight: nobody has used anything yet (v395)
       ctx.onTurnChange?.('', firstId);
       broadcast('initiative', { action: 'start' });
       ctx.notify?.({
@@ -244,6 +245,7 @@ export default function register(app, ctx) {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       ldb.setInitState('');
+      ctx.clearTurnUse?.();
       broadcast('initiative', { action: 'end' });
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
@@ -255,6 +257,7 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       ldb.clearInitEntries();
       ldb.setInitState('');
+      ctx.clearTurnUse?.();
       broadcast('initiative', { action: 'clear' });
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-06 22:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -17,6 +17,9 @@
 //     headers  () => fetch headers carrying the session
 //     onDone   (result) => void — result.data holds the keys the server changed
 //     spellId  optional: open with this spell chosen
+//     turn     optional, the table in combat (v395): { use: () => turn use, onTurn: () => bool }.
+//              The pick shows what the cast uses (js/lib/turn-use.js) and Cast
+//              asks first when that is already spent. Never blocks.
 //
 // Needs js/lib/spell-data.js. Styles: css/spell-cast.css.
 
@@ -249,8 +252,25 @@ function _spcRenderPick() {
     <div class="spc-opts" role="radiogroup" aria-label="How to cast it">${options}</div>
     ${fx ? `<div class="spc-fx">${fx}</div>` : ''}
     ${opt && opt.mode !== 'ritual' ? _spcMetaHTML() : ''}
+    ${_spcTurnHTML(s, opt)}
     <div class="spc-err" id="spc-err" role="alert"></div>
     <button type="button" class="spc-go" id="spc-go" onclick="_spcCast()" ${opt ? '' : 'disabled'}>Cast ${_spEsc(s.name)}${opt && (opt.mode === 'slot' || opt.mode === 'pact') && opt.level > s.level ? ' at level ' + opt.level : ''}${opt && opt.mode === 'ritual' ? ' as a ritual' : ''}</button>`;
+}
+
+/** What this cast uses of the turn, in combat on the table (v395); '' otherwise. */
+function _spcTurnCost(s, opt) {
+  const t = _spc && _spc.opts.turn;
+  if (!t || !opt || typeof spellTurnCost !== 'function') return null;
+  const keys = spellTurnCost(s.cast, opt.mode, !!t.onTurn());
+  return { keys, problems: turnUseProblems(t.use(), keys) };
+}
+function _spcTurnHTML(s, opt) {
+  const c = _spcTurnCost(s, opt);
+  if (!c || !c.keys.length) return '';
+  const names = c.keys.map(k => k === 'slot' ? "this turn's spell slot" : 'your ' + TURN_USE_NAME[k].toLowerCase());
+  const uses = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+  return `<div class="spc-turn${c.problems.length ? ' warn' : ''}">Uses ${_spEsc(uses)}.`
+    + c.problems.map(p => `<span>${_spEsc(p)}</span>`).join('') + `</div>`;
 }
 
 /** The spell's text under its casting time and range: components, description, notes. */
@@ -270,6 +290,9 @@ async function _spcCast() {
   const r = _spc.rows[_spc.sel];
   const o = _spc.option;
   if (!r || !o) return;
+  // Already used this turn: ask, never refuse (v395).
+  const tc = _spcTurnCost(r.s, o);
+  if (tc && tc.problems.length && !confirm(tc.problems.join('\n') + `\n\nCast ${r.s.name} anyway?`)) return;
   _spc.busy = true;
   const btn = document.getElementById('spc-go');
   const err = document.getElementById('spc-err');

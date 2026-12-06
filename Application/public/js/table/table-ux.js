@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 16:29
+// Written by Irmak Hakman — 2026-12-06 23:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -146,6 +146,9 @@ function uxHoverHTML(tok, o) {
     h += o.inCombat
       ? `<div class="ux-hv-row"><span>Moved</span><b>${tok.movedFt || 0} of ${speed} ft</b></div>`
       : `<div class="ux-hv-row"><span>Speed</span><b>${speed} ft</b></div>`;
+    // v395: action, bonus action, reaction used this turn.
+    const pips = o.inCombat && typeof turnUsePipsHTML === 'function' ? turnUsePipsHTML(tok) : '';
+    if (pips) h += `<div class="ux-hv-row"><span>This turn</span><b>${pips}</b></div>`;
   }
   const conds = parseConditions(tok.conditions);
   if (conds.length) h += `<div class="ux-hv-conds">${conds.map(c => `<span>${esc(c)}</span>`).join('')}</div>`;

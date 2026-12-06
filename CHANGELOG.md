@@ -21,6 +21,33 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [395] — 2026-12-06 — Action, bonus action and reaction each turn
+
+- In combat every token keeps track of its **action**, **bonus action** and **reaction**
+  for the turn, shown as **A · BA · R** on the "Your turn" banner, in the token panel
+  (under the HP), on the token's hover card and next to each name in the initiative
+  list. They come back when that token's turn starts, and are cleared for everyone
+  when combat starts or ends.
+- They are spent as you play: **casting a spell** uses its casting time (action, bonus
+  action or reaction), **attacking** uses the action, a **custom action** or a monster's
+  **Use** button uses what it is filed under. Off your turn, a spell or an attack uses
+  the reaction (an opportunity attack, a readied spell).
+- **One spell slot per turn** (2024 rules): after a slot spell, the turn shows "slot",
+  and the Cast a Spell window warns before a second one. Cantrips and a spell's own
+  free uses are never limited. Rituals use nothing.
+- Nothing is ever blocked: an action already used makes the table ask "…anyway?"
+  first. Attacks never ask, since Extra Attack and Multiattack make several in one
+  action.
+- **Extra actions:** the **+** beside the pips gives the token another action for this
+  turn (Action Surge, Haste…), shown as a second **A**; **−** takes it back. It goes
+  when the token's next turn starts. Extra Attack needs nothing: it is still one action.
+- The token's player, or the DM for any token, can tick the pips by hand for
+  everything else (Dash, Help, Shove…). Players see the pips of every token whose HP
+  they can see.
+- Fixed: with the dice set to **Ask**, the DM's **Roll initiative** in the token panel
+  rolled two dice as if with advantage (and kept the first). It now asks Normal,
+  Advantage or Disadvantage like every other roll.
+
 ## [394] — 2026-12-06 — Quieter token names
 
 - Token names on the table are faded, so the map reads first. The selected token, the

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 16:30
+// Written by Irmak Hakman — 2026-12-06 22:25
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -258,11 +258,15 @@ export default function register(app, ctx) {
       broadcast('chat', entry);
       // A concentration spell: the caster's tokens on the map concentrate on it
       // (server/routes/combat.js), so damage asks for a Constitution save.
+      const casterToks = () => ldb.listTableTokens().filter(t =>
+        (t.type === 'character' || t.type === 'npc') && String(t.linkedId || '') === String(charId));
       if (sp.conc && typeof ctx.startConcentration === 'function') {
-        try {
-          ctx.startConcentration(ldb.listTableTokens().filter(t =>
-            (t.type === 'character' || t.type === 'npc') && String(t.linkedId || '') === String(charId)), sp.name);
-        } catch (e) { console.error('startConcentration:', e); }
+        try { ctx.startConcentration(casterToks(), sp.name); } catch (e) { console.error('startConcentration:', e); }
+      }
+      // In combat the cast uses the caster's action, bonus action or reaction,
+      // and a slot spell counts against their turn (combat.js, v395).
+      if (typeof ctx.spendCastTurnUse === 'function') {
+        try { ctx.spendCastTurnUse(casterToks(), sp.cast, mode); } catch (e) { console.error('spendCastTurnUse:', e); }
       }
 
       ctx.notify?.({

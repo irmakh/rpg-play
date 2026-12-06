@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-06 23:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -22,7 +22,7 @@ import { applyLocalSummons, resetSummonRules } from '../../lib/summon.js';
 beforeAll(() => { applyLocalSummons({ spells: { 'summon critter': { names: ['Critter Spirit'] } } }); });
 afterAll(() => { resetSummonRules(); });
 
-let ldb, app, broadcasts, notes;
+let ldb, app, broadcasts, notes, spent;
 
 const FIREBALL = { id: 'sp-fb', name: 'Fireball', level: 3, prepared: true, cast: 'action', school: 'Evoc',
   range: '150 feet', duration: 'Instantaneous', v: true, s: true, m: true, material: 'bat guano',
@@ -50,7 +50,7 @@ const storedSpell = id => JSON.parse(stored()._spells).find(s => s.id === id);
 
 beforeEach(() => {
   ldb = openCampaignDb(':memory:');
-  broadcasts = []; notes = [];
+  broadcasts = []; notes = []; spent = [];
   ldb.createSpell('lib-bolt', { name: 'Fire Bolt', source: 'XPHB', level: 0, school: 'V',
     data: { name: 'Fire Bolt', spellAttack: ['R'], damageInflict: ['fire'],
             scalingLevelDice: { label: 'fire damage', scaling: { 1: '1d10', 5: '2d10', 11: '3d10', 17: '4d10' } } } });
@@ -69,6 +69,23 @@ beforeEach(() => {
       if (!ldb.getCharacter(charId)) return 404;
       return req.headers['x-test-char'] === charId ? 200 : 401;
     },
+    // v395: what the cast uses of the turn (server/routes/combat.js decides the rest).
+    spendCastTurnUse: (toks, castTime, mode) => spent.push({ ids: toks.map(t => t.id), cast: castTime, mode }),
+  });
+});
+
+describe('action economy (v395)', () => {
+  beforeEach(() => seed());
+  it('hands the caster\'s tokens, the casting time and the mode to combat', async () => {
+    ldb.createTableToken('t-wiz', { name: 'Aliyr', type: 'character', linkedId: 'wiz' });
+    ldb.createTableToken('t-other', { name: 'Gaston', type: 'character', linkedId: 'other' });
+    const res = await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 3 });
+    expect(res.status).toBe(200);
+    expect(spent).toEqual([{ ids: ['t-wiz'], cast: 'action', mode: 'slot' }]);
+  });
+  it('a refused cast spends nothing', async () => {
+    await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 1 });
+    expect(spent).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 20:55
+// Written by Irmak Hakman — 2026-12-06 22:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -213,8 +213,11 @@ function renderCombatPanel(tok) {
     ? `<div class="cbt-conc"><span>Concentrating: <b>${esc(tok.concentration)}</b></span>
         <button type="button" class="btn sm" onclick="combatDropConc('${escJs(tok.id)}')">Drop</button></div>`
     : '';
-  box.innerHTML = (rows ? `<div class="cbt-rows-hint">Rounds left (empty: until removed)</div>${rows}` : '') + conc;
-  box.hidden = !rows && !conc;
+  // v395: used this turn, editable by whoever controls the token.
+  const pips = typeof turnUsePipsHTML === 'function' ? turnUsePipsHTML(tok, { edit: _combatCanAnswer(tok) }) : '';
+  const turn = pips ? `<div class="cbt-turn"><span>This turn</span>${pips}</div>` : '';
+  box.innerHTML = turn + (rows ? `<div class="cbt-rows-hint">Rounds left (empty: until removed)</div>${rows}` : '') + conc;
+  box.hidden = !rows && !conc && !turn;
 }
 
 async function combatSetRounds(tokId, cond, value) {
@@ -234,4 +237,103 @@ function combatNewsFromUpdate(d) {
   if (d.concEnded && !tok.concentration) {
     if (typeof notifToast === 'function') notifToast({ kind: 'condition', title: `${name} is no longer concentrating on ${d.concEnded}`, ms: 6000 });
   }
+}
+
+// ── Action, bonus action, reaction (v395) ────────────────────────────────────
+// What each token has used this turn (js/lib/turn-use.js; the server clears it
+// when the token's turn starts). Shown as A · BA · R pips on the turn banner,
+// the token panel, the hover card and the initiative list. Casting a spell,
+// attacking and using a custom action spend them; the controller can tick them
+// by hand for everything else (Dash, Help, Shove...). A spent one only makes
+// the table ask first - never refuses.
+
+function inCombatNow() { return !!(initData && initData.currentId); }
+function tokTurnUse(tok) { return parseTurnUse(tok && tok.turnUse); }
+function isTokensTurn(tok) { return inCombatNow() && !!tok && tok.initiativeId === initData.currentId; }
+/** Who sees a token's pips: the same people who see its HP. */
+function turnUseVisible(tok) {
+  return inCombatNow() && !!tok && (isDM() || tok.type !== 'monster' || !!tok.assignedCharId);
+}
+
+/**
+ * The pips. o.edit: buttons that toggle (the DM, or the token's controller);
+ * o.small: the compact form for lists. The slot marker shows only once a slot
+ * spell was cast this turn.
+ */
+function turnUsePipsHTML(tok, o = {}) {
+  if (!turnUseVisible(tok)) return '';
+  const u = tokTurnUse(tok);
+  const id = escJs(tok.id);
+  const pip = (key, label, name, used, act) => {
+    const tip = `${name}: ${used ? 'used' : 'available'}${o.edit ? ' (click to change)' : ''}`;
+    return o.edit
+      ? `<button type="button" class="tu-pip${used ? ' used' : ''}" aria-pressed="${used}" title="${tip}" aria-label="${tip}" onclick="event.stopPropagation();turnUseToggle('${id}','${key}',${!used})">${label}</button>`
+      : `<span class="tu-pip${used ? ' used' : ''}" title="${tip}">${label}</span>`;
+  };
+  // One A per action: the usual one plus any extra granted this turn (v395:
+  // Action Surge, Haste). Clicking a used one gives the last used action back.
+  let acts = '';
+  for (let i = 0; i < 1 + u.extra; i++) {
+    acts += pip('action', 'A', i ? `Extra action ${i}` : 'Action', i < u.actions);
+  }
+  let more = '';
+  if (o.edit) {
+    if (u.extra < TURN_USE_MAX_EXTRA) more += `<button type="button" class="tu-pip tu-add" title="Extra action this turn (Action Surge, Haste...)" aria-label="Add an extra action this turn" onclick="event.stopPropagation();turnUseToggle('${id}','extra',true)">+</button>`;
+    if (u.extra > 0) more += `<button type="button" class="tu-pip tu-add" title="Take the extra action away" aria-label="Remove an extra action" onclick="event.stopPropagation();turnUseToggle('${id}','extra',false)">&minus;</button>`;
+  }
+  const pips = acts + more
+    + pip('bonus', TURN_USE_SHORT.bonus, TURN_USE_NAME.bonus, u.bonus)
+    + pip('reaction', TURN_USE_SHORT.reaction, TURN_USE_NAME.reaction, u.reaction);
+  const slot = u.slot ? `<span class="tu-slot" title="A spell slot was used this turn (only one per turn)">slot</span>` : '';
+  return `<span class="tu-pips${o.small ? ' small' : ''}" role="group" aria-label="Used this turn">${pips}${slot}</span>`;
+}
+
+function _turnUseLocal(tok, use) {
+  tok.turnUse = JSON.stringify(use);
+  renderTokens();
+  if (typeof renderInitiativeTracker === 'function') renderInitiativeTracker();
+  if (tok.id === selectedTokenId && typeof renderCombatPanel === 'function') renderCombatPanel(tok);
+}
+
+/** Tick one pip by hand (used = true spends it, false gives it back; 'extra' adds or removes an action). */
+async function turnUseToggle(tokId, key, used) {
+  const tok = tokens.find(t => t.id === tokId);
+  if (!tok || !_combatCanAnswer(tok) || !inCombatNow()) return;
+  if (typeof used !== 'boolean') used = !tokTurnUse(tok)[key];
+  _turnUseLocal(tok, spendTurnUse(tok.turnUse, [key], used));
+  await _combatPost(tokId, 'turn-use', { key, used });
+}
+
+/**
+ * Before doing something that uses `keys`: true to go ahead. When something is
+ * already spent, asks "...anyway?" first. Outside combat always true.
+ */
+function turnUseAsk(tok, keys, what) {
+  if (!tok || !inCombatNow() || !keys || !keys.length) return true;
+  const problems = turnUseProblems(tok.turnUse, keys);
+  return !problems.length || confirm(problems.join('\n') + `\n\n${what} anyway?`);
+}
+
+/** Mark `keys` used (combat only, the token's controller or the DM). */
+function turnUseSpend(tok, keys) {
+  if (!tok || !inCombatNow() || !keys || !keys.length || !_combatCanAnswer(tok)) return;
+  _turnUseLocal(tok, spendTurnUse(tok.turnUse, keys, true));
+  _combatPost(tok.id, 'turn-use', { keys, used: true });
+}
+
+/** The token the right panel rolls for: the one it shows, or the player's own. */
+function turnRollerToken() {
+  if (typeof _sideQrollTokenId !== 'undefined' && _sideQrollTokenId && _sideQrollTokenId !== SIDE_SELF) {
+    return tokens.find(t => t.id === _sideQrollTokenId) || null;
+  }
+  if (isCharSession() && sessionCharId) {
+    return tokens.find(t => (t.type === 'character' || t.type === 'npc') && String(t.linkedId || '') === String(sessionCharId)) || null;
+  }
+  return null;
+}
+
+/** The `turn` option for the Cast a Spell pop-up (js/lib/spell-cast.js). */
+function turnUseCastOpt(tok) {
+  if (!tok || !inCombatNow()) return undefined;
+  return { use: () => tokTurnUse(tokens.find(t => t.id === tok.id) || tok), onTurn: () => isTokensTurn(tokens.find(t => t.id === tok.id) || tok) };
 }

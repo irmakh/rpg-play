@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:20
+// Written by Irmak Hakman — 2026-12-06 23:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -310,6 +310,6 @@ export function makeApp({ maxStoryVideoBytes, maxSoundBytes, now } = {}) {
 
   return {
     app, ldb, ldbFor, masterPw: TEST_MASTER_PW, hashPassword, broadcasts, deletedFiles, parkedCampaigns, undo: ctx.undo,
-    sessions, setupTickets, captcha, loginGuard, auditEvents, sharedMedia, storyImagesDir, uploadsDir,
+    sessions, setupTickets, captcha, loginGuard, auditEvents, sharedMedia, storyImagesDir, uploadsDir, ctx,
   };
 }

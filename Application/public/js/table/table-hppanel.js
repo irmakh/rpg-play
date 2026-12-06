@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-21 18:23
+// Written by Irmak Hakman — 2026-12-06 23:45
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -425,7 +425,9 @@ function _startMonsterInitRoll(tok) {
       } catch { showToast('Connection error.', true); }
     }
   };
-  confirmRoll(diceMode); // item 2: persistent dice mode, no modal
+  // Ask mode asks here too: passing 'ask' straight on rolled two dice (v395 fix).
+  if (diceMode === 'ask') { _showAdvModal('Initiative'); return; }
+  confirmRoll(diceMode); // item 2: persistent dice mode
 }
 
 // Roll initiative for a player/NPC character token (not a monster).
@@ -453,7 +455,9 @@ function _startCharInitRoll(tok) {
       } catch { showToast('Connection error.', true); }
     }
   };
-  confirmRoll(diceMode); // item 2: persistent dice mode, no modal
+  // Ask mode asks here too: passing 'ask' straight on rolled two dice (v395 fix).
+  if (diceMode === 'ask') { _showAdvModal('Initiative'); return; }
+  confirmRoll(diceMode); // item 2: persistent dice mode
 }
 
 let _groupInitTok = null;

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 02:20
+// Written by Irmak Hakman — 2026-12-06 22:25
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -390,6 +390,9 @@ try { db.exec(`ALTER TABLE table_tokens ADD COLUMN spellUses TEXT DEFAULT ''`); 
 try { db.exec(`ALTER TABLE table_tokens ADD COLUMN condTimers TEXT DEFAULT '{}'`); } catch {}
 try { db.exec(`ALTER TABLE table_tokens ADD COLUMN concentration TEXT DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE table_tokens ADD COLUMN concChecks TEXT DEFAULT '[]'`); } catch {}
+// v395: action, bonus action, reaction and spell slot used this turn, JSON
+// { action, bonus, reaction, slot } (public/js/lib/turn-use.js).
+try { db.exec(`ALTER TABLE table_tokens ADD COLUMN turnUse TEXT DEFAULT '{}'`); } catch {}
 try { db.exec(`ALTER TABLE calendar_events ADD COLUMN author_char_id TEXT DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE calendar_events ADD COLUMN author_name    TEXT DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE calendar_events ADD COLUMN media_json     TEXT DEFAULT '[]'`); } catch {}

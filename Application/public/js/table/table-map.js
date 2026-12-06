@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 21:50
+// Written by Irmak Hakman — 2026-12-06 23:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -526,6 +526,8 @@ function renderTokens() {
   _layoutTokenLabels(labelled);
   // Duration questions and concentration saves follow the token data (table-combat.js).
   if (typeof renderCombatPrompts === 'function') renderCombatPrompts();
+  // The banner's action pips follow the token too (v395); it redraws only on change.
+  if (typeof renderTurnBanner === 'function') renderTurnBanner();
 }
 
 // ── Token names on a crowded map (v393) ───────────────────────────────────────

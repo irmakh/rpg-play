@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-06 21:10 */
+/* Written by Irmak Hakman — 2026-12-06 23:10 */
 /* Copyright (c) 2026 Irmak Hakman
    SPDX-License-Identifier: BUSL-1.1  (see LICENSE) */
 
@@ -228,6 +228,10 @@
   body.tbl-phone .turn-banner.mine .turn-banner-end{min-height:44px;padding:0 16px;font-size:14px}
   body.tbl-phone .turn-banner.mine .tb-conds{max-width:none;max-height:32vh;overflow-y:auto}
   body.tbl-phone .turn-banner.mine .tb-cond{font-size:13px}
+  /* v395: the action pips, big enough to tap; they wrap under the name if need be. */
+  body.tbl-phone .turn-banner.mine .tb-top{flex-wrap:wrap}
+  body.tbl-phone .turn-banner.mine .tu-pip{min-width:44px;height:40px;font-size:14px}
+  body.tbl-phone .cbt-turn .tu-pip{min-width:44px;height:40px}
   /* Search and Preferences, beside the bell (hidden with the rest before v377). */
   body.tbl-phone #toolbar > .pal-open-btn,
   body.tbl-phone #toolbar > .prefs-open-btn{display:inline-flex!important;min-width:40px;min-height:40px;align-items:center;justify-content:center;margin:0}

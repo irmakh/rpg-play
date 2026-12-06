@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-11 18:08
+// Written by Irmak Hakman — 2026-12-06 23:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -70,6 +70,11 @@ async function useMonsterAction(section, idx) {
   const items = _currentMonsterData[section] || [];
   const item = items[idx];
   if (!item) return;
+  // In combat a stat block's action, bonus action or reaction uses it (v395).
+  const tok = typeof turnRollerToken === 'function' ? turnRollerToken() : null;
+  const keys = tok ? actionTurnCost(section, isTokensTurn(tok)) : [];
+  if (!turnUseAsk(tok, keys, `Use ${item.name || 'it'}`)) return;
+  turnUseSpend(tok, keys);
   const sender = (_currentMonsterData.label || _currentMonsterData.name || 'Monster').slice(0, 40);
   const rawText = [].concat(item.entries || []).map(e => {
     if (typeof e === 'string') return _plainEntry(e);
@@ -169,6 +174,7 @@ function openTableMonsterCast() {
   openMonsterSpellCast({
     tokenId: tok.id, data: m.data, spellUses: tok.spellUses,
     headers: () => authHeaders(),
+    turn: typeof turnUseCastOpt === 'function' ? turnUseCastOpt(tok) : undefined,
     onDone: (out) => _monsterUsesChanged(tok.id, out && out.spellUses),
   });
 }

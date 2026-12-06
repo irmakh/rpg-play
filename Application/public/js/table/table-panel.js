@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 13:25
+// Written by Irmak Hakman — 2026-12-06 23:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -620,6 +620,11 @@ function useCharacterAction(id) {
   try { acts = JSON.parse(d._actions || '[]'); } catch {}
   const a = acts.find(x => x && String(x.id) === String(id));
   if (!a) return;
+  // In combat it uses the action, bonus action or reaction it is filed under (v395).
+  const tok = turnRollerToken();
+  const keys = tok ? actionTurnCost(a.category, isTokensTurn(tok)) : [];
+  if (!turnUseAsk(tok, keys, `Use ${a.name || 'it'}`)) return;
+  turnUseSpend(tok, keys);
   postChatInfoCard(actionChatCard(a));   // js/lib/chat-cards.js, as the sheet posts it
 }
 
@@ -736,6 +741,7 @@ function openTableSpellCast(spellId) {
   openSpellCast({
     charId, data: qrollData, spellId,
     headers: () => authHeaders(),
+    turn: turnUseCastOpt(turnRollerToken()),
     onDone: (out) => {
       if (_sideCharId !== charId || !qrollData) return;
       Object.assign(qrollData, (out && out.data) || {});
@@ -1215,9 +1221,18 @@ function rollInitiativeFromPanel() {
 // ── Advantage modal (advClose in js/lib/dice-engine.js) ──────────────────────
 async function confirmRoll(type) {
   if (!rollPending) return;
+  // Only adv and dis roll two dice; anything else ('ask' passed on by mistake)
+  // is a normal roll, never two dice with the second ignored.
+  if (type !== 'adv' && type !== 'dis') type = 'norm';
   document.getElementById('adv-modal').style.display = 'none';
   const { label, modifier, afterRoll, dmOnlyChat, skipDiceBroadcast, weaponDmg, weaponNote, sender } = rollPending;
   rollPending = null;
+  // An attack uses the action on your turn, the reaction off it (v395). Never
+  // asked: Extra Attack and Multiattack make several attacks in one action.
+  if (isAttackLabel(label)) {
+    const tok = turnRollerToken();
+    if (tok) turnUseSpend(tok, attackTurnCost(isTokensTurn(tok)));
+  }
   const charId = getActiveCharLinkedId();
   const r1 = Math.ceil(Math.random() * 20);
   const r2 = Math.ceil(Math.random() * 20);

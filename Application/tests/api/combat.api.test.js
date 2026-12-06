@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 16:15
+// Written by Irmak Hakman — 2026-12-07 00:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -171,5 +171,91 @@ describe('concentration', () => {
     const { app, ldb } = setup();
     await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpCurrent: 6 });
     expect(JSON.parse(ldb.getTableToken('t-mira').concChecks || '[]')).toEqual([]);
+  });
+});
+
+// ── v395: action, bonus action, reaction per turn ────────────────────────────
+const use = (ldb, id) => JSON.parse(ldb.getTableToken(id).turnUse || '{}');
+
+describe('turn use (action economy)', () => {
+  it('lets the player tick their own token in combat, and keeps others out', async () => {
+    const { app, ldb } = setup();
+    await asDM(request(app).post('/api/initiative/start'));
+    const res = await asMira(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'bonus', used: true });
+    expect(res.status).toBe(200);
+    expect(use(ldb, 't-mira')).toEqual({ action: false, actions: 0, extra: 0, bonus: true, reaction: false, slot: false });
+    const bob = await asBob(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'action' });
+    expect(bob.status).toBe(401);
+    const off = await asMira(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'bonus', used: false });
+    expect(off.body.turnUse.bonus).toBe(false);
+  });
+
+  it('an extra action this turn (Action Surge) is given by hand and gone next turn', async () => {
+    const { app, ldb } = setup();
+    await asDM(request(app).post('/api/initiative/start'));
+    await asDM(request(app).post('/api/initiative/next'));                      // Mira's turn
+    await asMira(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'action' });
+    const res = await asMira(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'extra', used: true });
+    expect(res.body.turnUse).toMatchObject({ action: false, actions: 1, extra: 1 });
+    await asDM(request(app).post('/api/initiative/next'));
+    await asDM(request(app).post('/api/initiative/next'));                      // Mira again
+    expect(use(ldb, 't-mira')).toEqual({});
+  });
+
+  it('refuses an unknown key', async () => {
+    const { app } = setup();
+    await asDM(request(app).post('/api/initiative/start'));
+    const res = await asDM(request(app).post('/api/table/tokens/t-gob/turn-use')).send({ key: 'lair' });
+    expect(res.status).toBe(400);
+  });
+
+  it('records nothing outside combat', async () => {
+    const { app, ldb } = setup();
+    const res = await asDM(request(app).post('/api/table/tokens/t-gob/turn-use')).send({ key: 'action' });
+    expect(res.body.outside).toBe(true);
+    expect(use(ldb, 't-gob').action).toBeFalsy();
+  });
+
+  it('gives everything back when the token\'s turn starts', async () => {
+    const { app, ldb } = setup();
+    await asDM(request(app).post('/api/initiative/start'));                     // Goblin's turn
+    await asMira(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ keys: ['reaction'] });
+    await asDM(request(app).post('/api/table/tokens/t-gob/turn-use')).send({ keys: ['action', 'bonus'] });
+    expect(use(ldb, 't-mira').reaction).toBe(true);
+    await asDM(request(app).post('/api/initiative/next'));                      // Mira's turn
+    expect(use(ldb, 't-mira')).toEqual({});
+    expect(use(ldb, 't-gob').action).toBe(true);                                // not the Goblin's turn yet
+    await asDM(request(app).post('/api/initiative/next'));                      // Goblin again
+    expect(use(ldb, 't-gob')).toEqual({});
+  });
+
+  it('clears every token when combat starts and ends', async () => {
+    const { app, ldb } = setup();
+    ldb.updateTableToken('t-mira', { turnUse: JSON.stringify({ reaction: true }) });
+    await asDM(request(app).post('/api/initiative/start'));
+    expect(use(ldb, 't-mira')).toEqual({});
+    await asDM(request(app).post('/api/table/tokens/t-mira/turn-use')).send({ key: 'reaction' });
+    await asDM(request(app).post('/api/initiative/end'));
+    expect(use(ldb, 't-mira')).toEqual({});
+  });
+
+  // The cast routes call ctx.spendCastTurnUse (tests/api/cast.api.test.js checks
+  // that they do); here, what it spends.
+  it('a cast spends the action and the turn\'s slot; off the caster\'s turn, the reaction', async () => {
+    const { app, ldb, ctx } = setup();
+    await asDM(request(app).post('/api/initiative/start'));                     // Goblin's turn
+    ctx.spendCastTurnUse([ldb.getTableToken('t-mira')], 'action', 'slot');
+    expect(use(ldb, 't-mira')).toEqual({ action: false, actions: 0, extra: 0, bonus: false, reaction: true, slot: false });
+    await asDM(request(app).post('/api/initiative/next'));                      // Mira's turn
+    ctx.spendCastTurnUse([ldb.getTableToken('t-mira')], 'bonus', 'slot');
+    expect(use(ldb, 't-mira')).toEqual({ action: false, actions: 0, extra: 0, bonus: true, reaction: false, slot: true });
+    ctx.spendCastTurnUse([ldb.getTableToken('t-mira')], 'action', 'ritual');
+    expect(use(ldb, 't-mira').action).toBe(false);
+  });
+
+  it('casting outside combat spends nothing', async () => {
+    const { ldb, ctx } = setup();
+    ctx.spendCastTurnUse([ldb.getTableToken('t-mira')], 'action', 'slot');
+    expect(use(ldb, 't-mira').action).toBeFalsy();
   });
 });

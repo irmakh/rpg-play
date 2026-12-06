@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-12 18:50 */
+/* Written by Irmak Hakman — 2026-12-06 22:45 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* The Cast a Spell pop-up (js/lib/spell-cast.js) on the sheet and the table,
@@ -48,6 +48,9 @@
 .spc-opt.off{opacity:.42;cursor:not-allowed}
 .spc-opt input{accent-color:var(--arc)}
 .spc-fx{font-size:var(--t-sm);color:var(--bone);background:var(--sunken);border-radius:var(--r-sm);padding:var(--s2)}
+.spc-turn{font-size:var(--t-sm);color:var(--ash);margin-top:var(--s2)}
+.spc-turn span{display:block;color:var(--loot,#e0a040);margin-top:2px}
+.spc-turn.warn{color:var(--bone)}
 .spc-err{color:var(--blood);font-size:var(--t-sm);min-height:1em}
 .spc-go{margin-top:auto;background:var(--arc);color:var(--ink);border:none;border-radius:var(--r-sm);padding:var(--s2) var(--s3);font-weight:700;font-size:var(--t-base);cursor:pointer;min-height:calc(42px*var(--fs, 1))}
 .spc-go:hover{background:var(--arc-hi)}
