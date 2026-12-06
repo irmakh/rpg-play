@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 00:05
+// Written by Irmak Hakman — 2026-12-07 02:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -25,6 +25,11 @@ const TURN_USE_MAX_EXTRA = 3;
 
 const _tuInt = (n, max) => Math.max(0, Math.min(max, parseInt(n, 10) || 0));
 
+// Legendary actions (v399): how many a monster has spent since its own turn
+// started - which is exactly when the rules give them back, so the turn reset
+// that clears everything else clears these too. Never more than this.
+const TURN_USE_MAX_LEGENDARY = 9;
+
 /**
  * The stored value (JSON text or object) as
  *   { action, actions, extra, bonus, reaction, slot }
@@ -38,7 +43,8 @@ function parseTurnUse(v) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
   const extra = _tuInt(o.extra, TURN_USE_MAX_EXTRA);
   const actions = o.actions !== undefined ? _tuInt(o.actions, 1 + extra) : (o.action ? 1 : 0);
-  return { action: actions >= 1 + extra, actions, extra, bonus: !!o.bonus, reaction: !!o.reaction, slot: !!o.slot };
+  return { action: actions >= 1 + extra, actions, extra, bonus: !!o.bonus, reaction: !!o.reaction, slot: !!o.slot,
+    legendary: _tuInt(o.legendary, TURN_USE_MAX_LEGENDARY) };
 }
 
 /**
@@ -52,6 +58,7 @@ function spendTurnUse(use, keys, on) {
   for (const k of [].concat(keys || [])) {
     if (k === 'extra') out.extra = _tuInt(out.extra + (up ? 1 : -1), TURN_USE_MAX_EXTRA);
     else if (k === 'action') out.actions = out.actions + (up ? 1 : -1);
+    else if (k === 'legendary') out.legendary = _tuInt(out.legendary + (up ? 1 : -1), TURN_USE_MAX_LEGENDARY);
     else if (TURN_USE_KEYS.includes(k)) out[k] = up;
   }
   out.actions = _tuInt(out.actions, 1 + out.extra);
@@ -97,4 +104,32 @@ function turnUseProblems(use, keys) {
     else out.push(`The ${TURN_USE_NAME[k].toLowerCase()} is already used this turn.`);
   }
   return out;
+}
+
+/**
+ * How many legendary actions a stat block gives, 0 for none (v399): its
+ * legendaryActions number, else the "can take N legendary actions" in its
+ * header text, else the usual 3 - as long as it has any legendary actions.
+ */
+function legendaryMax(data) {
+  if (!data || !Array.isArray(data.legendary) || !data.legendary.length) return 0;
+  const n = parseInt(data.legendaryActions, 10);
+  if (n > 0) return Math.min(n, TURN_USE_MAX_LEGENDARY);
+  const head = [].concat(data.legendaryHeader || []).map(h => typeof h === 'string' ? h : '').join(' ');
+  const m = head.match(/take (\d+) legendary actions?/i);
+  return m ? Math.min(parseInt(m[1], 10), TURN_USE_MAX_LEGENDARY) : 3;
+}
+
+/** What one legendary action costs: "Wing Attack (Costs 2 Actions)" is 2, anything else 1. */
+function legendaryCost(name) {
+  const m = String(name || '').match(/costs?\s+(\d+)\s+actions?/i);
+  return m ? Math.max(1, parseInt(m[1], 10)) : 1;
+}
+
+/** Why spending `cost` would go over `max`, or '' when there is enough left. */
+function legendaryProblem(use, cost, max) {
+  const left = Math.max(0, max - parseTurnUse(use).legendary);
+  if (!max || cost <= left) return '';
+  return left ? `Only ${left} legendary action${left === 1 ? '' : 's'} left this round (this one costs ${cost}).`
+              : 'No legendary actions left until its next turn.';
 }

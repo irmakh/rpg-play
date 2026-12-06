@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:05
+// Written by Irmak Hakman — 2026-12-07 02:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -72,9 +72,21 @@ async function useMonsterAction(section, idx) {
   if (!item) return;
   // In combat a stat block's action, bonus action or reaction uses it (v395).
   const tok = typeof turnRollerToken === 'function' ? turnRollerToken() : null;
-  const keys = tok ? actionTurnCost(section, isTokensTurn(tok)) : [];
-  if (!turnUseAsk(tok, keys, `Use ${item.name || 'it'}`)) return;
-  turnUseSpend(tok, keys);
+  if (section === 'legendary') {
+    // v399: a legendary action spends what it costs ("Costs 2 Actions") from
+    // the monster's legendary actions; asks first when not enough are left.
+    const max = tokLegendaryMax(tok);
+    const cost = legendaryCost(item.name);
+    if (tok && max && inCombatNow()) {
+      const why = legendaryProblem(tok.turnUse, cost, max);
+      if (why && !confirm(why + '\n\nUse ' + (item.name || 'it') + ' anyway?')) return;
+      turnUseSpend(tok, Array(cost).fill('legendary'));
+    }
+  } else {
+    const keys = tok ? actionTurnCost(section, isTokensTurn(tok)) : [];
+    if (!turnUseAsk(tok, keys, `Use ${item.name || 'it'}`)) return;
+    turnUseSpend(tok, keys);
+  }
   const sender = (_currentMonsterData.label || _currentMonsterData.name || 'Monster').slice(0, 40);
   const rawText = [].concat(item.entries || []).map(e => {
     if (typeof e === 'string') return _plainEntry(e);

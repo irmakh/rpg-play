@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:50
+// Written by Irmak Hakman — 2026-12-07 02:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -248,6 +248,28 @@ function combatNewsFromUpdate(d) {
 // the table ask first - never refuses.
 
 function inCombatNow() { return !!(initData && initData.currentId); }
+
+/** How many legendary actions a monster token's stat block gives (v399); 0 for none or unknown. */
+function tokLegendaryMax(tok) {
+  if (!tok || tok.type !== 'monster' || !tok.linkedId || typeof _monsterList === 'undefined') return 0;
+  const mon = _monsterList.find(m => m.id === tok.linkedId);
+  if (!mon) {
+    // The DM's monster list loads on demand: fetch this one once, then redraw.
+    if (isDM() && typeof ensureTableMonster === 'function' && !_tuMonsterAsked.has(tok.linkedId)) {
+      _tuMonsterAsked.add(tok.linkedId);
+      ensureTableMonster(tok.linkedId).then(m => {
+        if (!m || !legendaryMax(m.data || {})) return;
+        renderTokens();
+        if (typeof renderInitiativeTracker === 'function') renderInitiativeTracker();
+        const sel = tokens.find(t => t.id === selectedTokenId);
+        if (sel && typeof renderCombatPanel === 'function') renderCombatPanel(sel);
+      });
+    }
+    return 0;
+  }
+  return typeof legendaryMax === 'function' ? legendaryMax(mon.data || {}) : 0;
+}
+const _tuMonsterAsked = new Set();   // monster ids already fetched for their legendary actions
 function tokTurnUse(tok) { return parseTurnUse(tok && tok.turnUse); }
 function isTokensTurn(tok) { return inCombatNow() && !!tok && tok.initiativeId === initData.currentId; }
 /** Who sees a token's pips: the same people who see its HP. */
@@ -281,9 +303,30 @@ function turnUsePipsHTML(tok, o = {}) {
     if (u.extra < TURN_USE_MAX_EXTRA) more += `<button type="button" class="tu-pip tu-add" title="Extra action this turn (Action Surge, Haste...)" aria-label="Add an extra action this turn" onclick="event.stopPropagation();turnUseToggle('${id}','extra',true)">+</button>`;
     if (u.extra > 0) more += `<button type="button" class="tu-pip tu-add" title="Take the extra action away" aria-label="Remove an extra action" onclick="event.stopPropagation();turnUseToggle('${id}','extra',false)">&minus;</button>`;
   }
+  // v399: a monster with legendary actions gets one dot per action, filled as
+  // they are spent; they come back when its own turn starts.
+  const lMax = tokLegendaryMax(tok);
+  let legend = '';
+  if (lMax) {
+    const left = lMax - Math.min(u.legendary, lMax);
+    if (o.small) {
+      legend = `<span class="tu-pip tu-la${left ? '' : ' used'}" title="Legendary actions: ${left} of ${lMax} left">LA ${left}/${lMax}</span>`;
+    } else {
+      let dots = '';
+      for (let i = 0; i < lMax; i++) {
+        const used = i < u.legendary;
+        const tip = `Legendary action ${i + 1}: ${used ? 'used' : 'available'}${o.edit ? ' (click to change)' : ''}`;
+        dots += o.edit
+          ? `<button type="button" class="tu-dot${used ? ' used' : ''}" aria-pressed="${used}" title="${tip}" aria-label="${tip}" onclick="event.stopPropagation();turnUseToggle('${id}','legendary',${!used})"></button>`
+          : `<span class="tu-dot${used ? ' used' : ''}" title="${tip}"></span>`;
+      }
+      legend = `<span class="tu-la-group" title="Legendary actions: ${left} of ${lMax} left this round"><span class="tu-la-lbl">LA</span>${dots}</span>`;
+    }
+  }
   const pips = acts + more
     + pip('bonus', TURN_USE_SHORT.bonus, TURN_USE_NAME.bonus, u.bonus)
-    + pip('reaction', TURN_USE_SHORT.reaction, TURN_USE_NAME.reaction, u.reaction);
+    + pip('reaction', TURN_USE_SHORT.reaction, TURN_USE_NAME.reaction, u.reaction)
+    + legend;
   const slot = u.slot ? `<span class="tu-slot" title="A spell slot was used this turn (only one per turn)">slot</span>` : '';
   return `<span class="tu-pips${o.small ? ' small' : ''}" role="group" aria-label="Used this turn">${pips}${slot}</span>`;
 }

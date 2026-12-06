@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 00:10
+// Written by Irmak Hakman — 2026-12-07 02:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -15,18 +15,18 @@ import { TurnUse as Node } from '../../lib/turn-use-node.js';
 const src = fs.readFileSync(path.resolve(__dirname, '../../public/js/lib/turn-use.js'), 'utf8');
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(src + '\n;globalThis.__t = { parseTurnUse, spendTurnUse, spellTurnCost, attackTurnCost, actionTurnCost, turnUseProblems };', ctx);
+vm.runInContext(src + '\n;globalThis.__t = { parseTurnUse, spendTurnUse, spellTurnCost, attackTurnCost, actionTurnCost, turnUseProblems, legendaryMax, legendaryCost, legendaryProblem };', ctx);
 const T = ctx.__t;
 const plain = v => JSON.parse(JSON.stringify(v));
 
 describe('parseTurnUse', () => {
   it('reads JSON text or an object, and fills in every key', () => {
-    expect(plain(T.parseTurnUse('{"action":true}'))).toEqual({ action: true, actions: 1, extra: 0, bonus: false, reaction: false, slot: false });
-    expect(plain(T.parseTurnUse({ bonus: 1 }))).toEqual({ action: false, actions: 0, extra: 0, bonus: true, reaction: false, slot: false });
+    expect(plain(T.parseTurnUse('{"action":true}'))).toEqual({ action: true, actions: 1, extra: 0, bonus: false, reaction: false, slot: false, legendary: 0 });
+    expect(plain(T.parseTurnUse({ bonus: 1 }))).toEqual({ action: false, actions: 0, extra: 0, bonus: true, reaction: false, slot: false, legendary: 0 });
   });
   it('treats rubbish as nothing used', () => {
     for (const v of ['', 'nope', null, undefined, '[1]', 5]) {
-      expect(plain(T.parseTurnUse(v))).toEqual({ action: false, actions: 0, extra: 0, bonus: false, reaction: false, slot: false });
+      expect(plain(T.parseTurnUse(v))).toEqual({ action: false, actions: 0, extra: 0, bonus: false, reaction: false, slot: false, legendary: 0 });
     }
   });
 });
@@ -34,7 +34,7 @@ describe('parseTurnUse', () => {
 describe('spendTurnUse', () => {
   it('marks keys used, or unused, and ignores unknown ones', () => {
     const a = T.spendTurnUse('{}', ['action', 'slot', 'lair']);
-    expect(plain(a)).toEqual({ action: true, actions: 1, extra: 0, bonus: false, reaction: false, slot: true });
+    expect(plain(a)).toEqual({ action: true, actions: 1, extra: 0, bonus: false, reaction: false, slot: true, legendary: 0 });
     expect(plain(T.spendTurnUse(a, 'action', false)).action).toBe(false);
   });
 
@@ -111,5 +111,38 @@ describe('the server copy', () => {
   it('gives the same answers as the browser', () => {
     expect(Node.spellTurnCost('bonus', 'slot', true)).toEqual(['bonus', 'slot']);
     expect(Node.parseTurnUse('{"reaction":1}').reaction).toBe(true);
+  });
+});
+
+describe('legendary actions (v399)', () => {
+  it('reads how many a stat block gives', () => {
+    expect(T.legendaryMax({ legendary: [{}], legendaryActions: 5 })).toBe(5);
+    expect(T.legendaryMax({ legendary: [{}], legendaryHeader: ['The dragon can take 4 legendary actions, choosing from the options below.'] })).toBe(4);
+    expect(T.legendaryMax({ legendary: [{}] })).toBe(3);
+    expect(T.legendaryMax({ legendary: [] })).toBe(0);
+    expect(T.legendaryMax({})).toBe(0);
+    expect(T.legendaryMax(null)).toBe(0);
+  });
+
+  it('knows what one costs', () => {
+    expect(T.legendaryCost('Wing Attack (Costs 2 Actions)')).toBe(2);
+    expect(T.legendaryCost('Detect')).toBe(1);
+    expect(T.legendaryCost('')).toBe(1);
+  });
+
+  it('counts them up and down, never below 0', () => {
+    let u = T.spendTurnUse('{}', ['legendary', 'legendary']);
+    expect(u.legendary).toBe(2);
+    u = T.spendTurnUse(u, ['legendary'], false);
+    expect(u.legendary).toBe(1);
+    u = T.spendTurnUse(u, ['legendary', 'legendary'], false);
+    expect(u.legendary).toBe(0);
+  });
+
+  it('says when there are not enough left', () => {
+    expect(T.legendaryProblem({ legendary: 1 }, 2, 3)).toBe('');
+    expect(T.legendaryProblem({ legendary: 2 }, 2, 3)).toMatch(/Only 1 legendary action left/);
+    expect(T.legendaryProblem({ legendary: 3 }, 1, 3)).toMatch(/No legendary actions left/);
+    expect(T.legendaryProblem({}, 1, 0)).toBe('');
   });
 });

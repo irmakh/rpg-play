@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 00:05
+// Written by Irmak Hakman — 2026-12-07 02:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -180,6 +180,7 @@ export default function register(app, ctx) {
 
   // POST /api/table/tokens/:id/turn-use { key: action|bonus|reaction|slot|extra, used }
   // extra: an extra action this turn (Action Surge, Haste), given or taken back.
+  // legendary: one legendary action spent (or given back), v399.
   // Ticked by hand, or spent by the table for an attack or a custom action.
   app.post('/api/table/tokens/:id/turn-use', async (req, res) => {
     try {
@@ -187,8 +188,8 @@ export default function register(app, ctx) {
       if (!tok) return res.status(404).json({ error: 'Not found' });
       if (!(await controls(tok, req))) return res.status(401).json({ error: 'Unauthorized' });
       const b = req.body || {};
-      const keys = [].concat(b.keys || b.key || []).map(String).filter(k => ['action', 'bonus', 'reaction', 'slot', 'extra'].includes(k));
-      if (!keys.length) return res.status(400).json({ error: 'key must be action, bonus, reaction, slot or extra' });
+      const keys = [].concat(b.keys || b.key || []).map(String).filter(k => ['action', 'bonus', 'reaction', 'slot', 'extra', 'legendary'].includes(k));
+      if (!keys.length) return res.status(400).json({ error: 'key must be action, bonus, reaction, slot, extra or legendary' });
       if (!ctx.inCombat()) return res.json({ ok: true, outside: true, turnUse: TurnUse.parseTurnUse(tok.turnUse) });
       const use = TurnUse.spendTurnUse(tok.turnUse, keys, b.used !== false);
       const fields = { turnUse: JSON.stringify(use) };

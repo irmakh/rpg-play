@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-07 00:45 */
+/* Written by Irmak Hakman — 2026-12-07 02:40 */
 /* Copyright (c) 2026 Irmak Hakman
    SPDX-License-Identifier: BUSL-1.1  (see LICENSE) */
 
@@ -238,6 +238,7 @@
   body.tbl-phone .turn-banner.mine .tb-top{flex-wrap:wrap}
   body.tbl-phone .turn-banner.mine .tu-pip{min-width:44px;height:40px;font-size:14px}
   body.tbl-phone .cbt-turn .tu-pip{min-width:44px;height:40px}
+  body.tbl-phone .cbt-turn .tu-dot{width:22px;height:22px}
   /* Search and Preferences, beside the bell (hidden with the rest before v377). */
   body.tbl-phone #toolbar > .pal-open-btn,
   body.tbl-phone #toolbar > .prefs-open-btn{display:inline-flex!important;min-width:40px;min-height:40px;align-items:center;justify-content:center;margin:0}

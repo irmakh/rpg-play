@@ -21,6 +21,16 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [399] — 2026-12-07 — Legendary actions
+
+- In combat a monster with legendary actions shows them as **LA ●●●** next to its
+  action pips, in the token panel and on its hover card, and as **LA 2/3** in the
+  initiative list. How many it has comes from its stat block (3 when it does not say).
+- The **Use** button on a legendary action spends what it costs ("Wing Attack (Costs
+  2 Actions)" takes two). When not enough are left the table asks "…anyway?" first.
+- They come back when the monster's own turn starts, as the rules say. The DM can also
+  click a dot to spend or give one back by hand.
+
 ## [398] — 2026-12-07 — Notifications close sooner
 
 - Pop-up notifications (rolls, chat, your turn, conditions ending…) now close after
