@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:50
+// Written by Irmak Hakman — 2026-12-06 21:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -394,6 +394,7 @@ function renderTokens() {
   tokenLabelLayer.innerHTML = '';
 
   const activeTokId = getActiveTurnTokenId();
+  const labelled = [];   // for _layoutTokenLabels, after every token is drawn
   const cs = tableState.cellSize || 50;
   const ox = tableState.offsetX || 0, oy = tableState.offsetY || 0;
 
@@ -441,7 +442,13 @@ function renderTokens() {
 
     const label = document.createElement('div');
     label.className = 'token-name';
-    label.textContent = dn;
+    // The name in its own span, so a squeezed label can cut it short with "…"
+    // and still show the "+N" marker beside it.
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'tk-nm';
+    nameSpan.textContent = dn;
+    label.appendChild(nameSpan);
+    let extras = 0;   // lines a one-line label leaves out: controller, conditions
     // Controller badge (shown for all player-assigned tokens)
     const ownerId = tok.assignedCharId || (tok.type !== 'monster' ? tok.linkedId : '');
     const ownerChar = ownerId ? _charList.find(c => c.id === ownerId) : null;
@@ -450,6 +457,7 @@ function renderTokens() {
       ctrlLabel.className = 'token-controller';
       ctrlLabel.textContent = ownerChar.name;
       label.appendChild(ctrlLabel);
+      extras++;
     }
 
     const conds = parseConditions(tok.conditions);
@@ -467,6 +475,13 @@ function renderTokens() {
       // Under the name (and the controller's), not above the token where it
       // covered whatever stood in the square above.
       label.appendChild(condDiv);
+      extras += conds.length + (tok.concentration ? 1 : 0);
+    }
+    if (extras) {
+      const more = document.createElement('span');
+      more.className = 'tk-more';
+      more.textContent = '+' + extras;
+      label.appendChild(more);
     }
 
     attachTokenEvents(div, tok);
@@ -478,19 +493,125 @@ function renderTokens() {
     // Labels for fog-managed monster tokens stay inside the token div so fog
     // covers them correctly. All other tokens get labels in a dedicated label
     // layer (z-index 11) so they're never obscured when tokens overlap.
+    let holder = div;
+    const cw = Math.max(size, cs);   // widest a one-line label may be
     if (behindFog) {
       div.appendChild(bar);
       div.appendChild(label);
+      div.style.setProperty('--tk-cw', cw + 'px');
     } else {
       const labelWrap = document.createElement('div');
-      labelWrap.style.cssText = `position:absolute;left:${tokLeft}px;top:${tokTop}px;width:${size}px;height:${size}px;pointer-events:none;${labelVars}`;
+      labelWrap.style.cssText = `position:absolute;left:${tokLeft}px;top:${tokTop}px;width:${size}px;height:${size}px;pointer-events:none;${labelVars};--tk-cw:${cw}px`;
       labelWrap.appendChild(bar);
       labelWrap.appendChild(label);
       tokenLabelLayer.appendChild(labelWrap);
+      holder = labelWrap;
     }
+    // Pointing at a token shows its name in full, over its neighbours.
+    div.addEventListener('mouseenter', () => { _tkHoverId = tok.id; _tkLabelHover(label, holder, true); });
+    div.addEventListener('mouseleave', () => { if (_tkHoverId === tok.id) _tkHoverId = null; _tkLabelHover(label, holder, false); });
+    labelled.push({
+      id: tok.id, label, holder,
+      box: { x: tokLeft, y: tokTop, w: size, h: size },
+      bar: lm.bar,
+      pinned: tok.id === selectedTokenId || tok.id === activeTokId || tok.id === _tkHoverId,
+      fogged: behindFog && _tkUnderFog(tok, sizeMult),
+    });
   }
+  _layoutTokenLabels(labelled);
   // Duration questions and concentration saves follow the token data (table-combat.js).
   if (typeof renderCombatPrompts === 'function') renderCombatPrompts();
+}
+
+// ── Token names on a crowded map (v393) ───────────────────────────────────────
+// Each label shows in full, on one line, beside its token or not at all, so it
+// never covers another token (js/lib/token-labels.js). The Names button in the
+// zoom widget switches between Auto, All (every name in full, as before v393)
+// and Hover; the choice is kept on this device.
+let _tkHoverId = null;
+const TK_NAMES_KEY = 'tableTokenNames';
+const TK_NAMES_LABEL = { auto: 'Names: Auto', always: 'Names: All', hover: 'Names: Hover' };
+const TK_NAMES_TIP = {
+  auto: 'Names make room on a crowded map: shortened, moved beside the token, or hidden. Click to show every name in full.',
+  always: 'Every name in full. Click to show names only when you point at a token.',
+  hover: 'Names only for the token you point at, the selected one and whose turn it is. Click for Auto.',
+};
+
+function tokenNamesMode() {
+  let v = null;
+  try { v = localStorage.getItem(TK_NAMES_KEY); } catch {}
+  return TOKEN_LABEL_MODES.includes(v) ? v : 'auto';
+}
+
+function cycleTokenNamesMode() {
+  const order = TOKEN_LABEL_MODES;
+  const next = order[(order.indexOf(tokenNamesMode()) + 1) % order.length];
+  try { localStorage.setItem(TK_NAMES_KEY, next); } catch {}
+  _syncTokenNamesBtn();
+  renderTokens();
+}
+
+function _syncTokenNamesBtn() {
+  const b = document.getElementById('btn-token-names');
+  if (!b) return;
+  const m = tokenNamesMode();
+  b.textContent = TK_NAMES_LABEL[m];
+  b.title = TK_NAMES_TIP[m];
+  b.setAttribute('aria-label', TK_NAMES_LABEL[m] + '. ' + TK_NAMES_TIP[m]);
+}
+document.getElementById('btn-token-names')?.addEventListener('click', cycleTokenNamesMode);
+_syncTokenNamesBtn();
+
+/** Is a monster token under fog the players cannot see through? */
+function _tkUnderFog(tok, sizeMult) {
+  const cx = (tok.x || 0) + (sizeMult || 1) / 2, cy = (tok.y || 0) + (sizeMult || 1) / 2;
+  return fogRegions.some(r => !r.visible && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
+}
+
+const _TK_PLACE_CLASSES = ['tk-compact', 'tk-none', 'tk-above', 'tk-right', 'tk-left'];
+
+// While pointed at, a label drops its placement (full, below, on top of the
+// rest); it gets the placement back when the pointer leaves.
+function _tkLabelHover(label, holder, on) {
+  if (on) {
+    label.dataset.tkPlace = _TK_PLACE_CLASSES.filter(c => label.classList.contains(c)).join(' ');
+    label.classList.remove(..._TK_PLACE_CLASSES);
+    holder.classList.add('tk-hover');
+  } else {
+    const keep = (label.dataset.tkPlace || '').split(' ').filter(Boolean);
+    if (keep.length) label.classList.add(...keep);
+    holder.classList.remove('tk-hover');
+  }
+}
+
+function _layoutTokenLabels(list) {
+  const mode = tokenNamesMode();
+  if (mode === 'always' || !list.length || typeof layoutTokenLabels !== 'function') return;
+  // Two measuring passes, every read after every write: in full, then on one line.
+  const full = list.map(e => ({ w: e.label.offsetWidth, h: e.label.offsetHeight, gap: e.label.offsetTop - e.box.h }));
+  list.forEach(e => e.label.classList.add('tk-compact'));
+  const compact = list.map(e => ({ w: e.label.offsetWidth, h: e.label.offsetHeight }));
+  list.forEach(e => e.label.classList.remove('tk-compact'));
+  // A player's labels do not make room for monsters hidden under fog - that
+  // would give away where they stand.
+  const dm = isDM();
+  const obstacles = list.filter(e => dm || !e.fogged)
+    .map(e => ({ id: e.id, x: e.box.x, y: e.box.y, w: e.box.w, h: e.box.h + e.bar + 2 }));
+  const items = list.map((e, i) => ({
+    id: e.id, box: e.box, full: full[i], compact: compact[i], gap: full[i].gap, pinned: e.pinned,
+  }));
+  const placed = layoutTokenLabels(items, obstacles, mode);
+  for (const e of list) {
+    const p = placed[e.id];
+    if (!p) continue;
+    const cls = p.show === 'none' ? ['tk-none']
+      : [p.show === 'compact' ? 'tk-compact' : '', p.side !== 'below' ? 'tk-' + p.side : ''].filter(Boolean);
+    if (e.id === _tkHoverId) {
+      // Redrawn while pointed at: stays in full until the pointer leaves.
+      e.label.dataset.tkPlace = cls.join(' ');
+      e.holder.classList.add('tk-hover');
+    } else if (cls.length) e.label.classList.add(...cls);
+  }
 }
 
 // ── Token selection ───────────────────────────────────────────────────────────

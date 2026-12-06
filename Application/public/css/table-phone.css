@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-03 20:55 */
+/* Written by Irmak Hakman — 2026-12-06 21:10 */
 /* Copyright (c) 2026 Irmak Hakman
    SPDX-License-Identifier: BUSL-1.1  (see LICENSE) */
 
@@ -76,7 +76,8 @@
   /* Zoom: a + and − pair, above the peek card when one shows. */
   body.tbl-phone #map-zoom{flex-direction:column;padding:0;gap:0;bottom:calc(12px + var(--ph-lift))!important;right:10px!important}
   body.tbl-phone #map-zoom #slider-zoom,
-  body.tbl-phone #map-zoom #zoom-val{display:none!important}
+  body.tbl-phone #map-zoom #zoom-val,
+  body.tbl-phone #map-zoom #btn-token-names{display:none!important}
   body.tbl-phone #map-zoom button{width:44px;height:42px;min-height:42px;font-size:20px}
 
   /* ── Bottom tab bar ───────────────────────────────────────────────────── */

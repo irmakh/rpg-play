@@ -21,6 +21,20 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [393] — 2026-12-06 — Token names make room on a crowded map
+
+- On the table, a token's name no longer covers the token in the square below it. When
+  there is no room, the name shrinks to one line no wider than its token (with **+N**
+  for the player and conditions it leaves out), moves above or beside the token, or
+  hides and leaves only the HP bar.
+- The selected token, the token whose turn it is and the token you point at always
+  show their name in full, on top.
+- A short name gets a short label instead of a fixed wide box.
+- New **Names** button in the map's zoom box: **Auto** (the above), **All** (every
+  name in full, as before) or **Hover** (names only for the token you point at, the
+  selected one and whose turn it is). Remembered on each device; phones always use Auto.
+- Players' names never make room for monsters hidden under fog, so they give nothing away.
+
 ## [392] — 2026-12-06 — Unearthed Arcana in the spell library
 
 - The Spells page's **From books…** window also lists **Unearthed Arcana (playtest)**

@@ -1,8 +1,8 @@
-// Written by Irmak Hakman — 2026-12-06 17:38
+// Written by Irmak Hakman — 2026-12-06 21:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
-const CACHE = 'rpg-v392';
+const CACHE = 'rpg-v393';
 
 const STATIC = [
   // Core pages
@@ -99,6 +99,7 @@ const STATIC = [
   '/js/table/table-utils.js',
   '/js/table/table-auth.js',
   '/js/lib/map-item-text.js',
+  '/js/lib/token-labels.js',
   '/js/table/table-map.js',
   '/js/table/table-areas.js',
   '/js/table/table-notes.js',
