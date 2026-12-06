@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:50
+// Written by Irmak Hakman — 2026-12-07 02:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,7 +16,7 @@
 
 const NOTIF_MUTE_KEY = 'notifMutes';
 const NOTIF_POLL_MS  = 120000;   // safety net; realtime does the real work
-const NOTIF_TOAST_MS = 30000;    // a pop-up stays this long unless closed
+const NOTIF_TOAST_MS = 10000;    // a pop-up stays this long unless closed (v398: was 30 s and crowded the screen)
 const NOTIF_TOAST_MAX = 8;       // more than this on screen and the oldest goes
 // Kinds that pop up on screen as well as landing in the bell, even though they
 // are 'feed' (silent): every roll, and table chat — which carries group rolls.
@@ -243,8 +243,14 @@ function notifToast(n) {
   // Too many at once (a round of a dozen rolls): the oldest make room.
   const live = [...host.querySelectorAll('.notif-toast:not(.out)')];
   live.slice(NOTIF_TOAST_MAX).forEach(old => { old.classList.add('out'); setTimeout(() => old.remove(), 400); });
-  // An Undo notice (sticky) stays until it is closed or used (v384).
-  if (!n.sticky) setTimeout(dismiss, n.ms || NOTIF_TOAST_MS);
+  // An Undo notice (sticky) stays until it is closed or used (v384). Every
+  // other pop-up closes within NOTIF_TOAST_MS (v398), but not while the pointer
+  // is on it: someone reading it gets to finish, and it goes soon after.
+  if (!n.sticky) {
+    let timer = setTimeout(dismiss, Math.min(n.ms || NOTIF_TOAST_MS, NOTIF_TOAST_MS));
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', () => { clearTimeout(timer); timer = setTimeout(dismiss, 2500); });
+  }
   return { dismiss };
 }
 

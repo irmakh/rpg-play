@@ -21,6 +21,13 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [398] — 2026-12-07 — Notifications close sooner
+
+- Pop-up notifications (rolls, chat, your turn, conditions ending…) now close after
+  **10 seconds** instead of 30, so they no longer pile up on screen.
+- One you are pointing at stays until you move away, then closes a moment later.
+- **Undo** notices are unchanged: they stay until you use or close them.
+
 ## [396–397] — 2026-12-07 — A "Your turn" banner that stays out of the way
 
 - The banner no longer sits on top of everything. Dialogs, menus, side panels and (on
