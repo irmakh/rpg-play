@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:05
+// Written by Irmak Hakman — 2026-12-08 17:15
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -10,6 +10,8 @@
 // Pages opt names in by attribute:
 //   data-lk="spell"  (or "item"), with the name as the element's text, or in
 //   data-lk-name when the text is something else.
+//   data-lk="feature" with data-lk-id: a class feature, feat or species trait
+//   imported from the books (feature-info.js makes these chips, v400).
 //
 // Where the text comes from:
 //   spells   GET /api/spells, the campaign's library; every signed-in user may
@@ -18,6 +20,8 @@
 //            a player: only items in their own inventory, which the server has
 //            already redacted when unidentified, so a card can never show more
 //            than their sheet does. Names they do not hold stay plain text.
+//   features GET /api/class-features/:id, one entry; every signed-in user may
+//            read them. Kept in memory once fetched.
 //
 // The helpers down to the "On the page" marker are pure, and
 // tests/unit/lookup-card.test.js runs that slice on its own.
@@ -59,7 +63,9 @@ function lkEntriesText(entries) {
 
 // ── On the page ──────────────────────────────────────────────────────────────
 
-const _lk = { spells: null, items: null, book: new Map(), card: null };
+// cards: one card per document — the table's character panel can be popped out
+// into its own window (table-popout.js), and a card opens beside its name there.
+const _lk = { spells: null, items: null, book: new Map(), features: new Map(), cards: new Map() };
 
 function _lkSession() {
   try { return JSON.parse(sessionStorage.getItem('rpgSession') || 'null') || {}; } catch { return {}; }
@@ -140,24 +146,28 @@ async function lkScan() {
       if (!held) held = await lkItems();
       if (!held.has(lkNormName(el.dataset.lkName || el.textContent))) continue;
     }
-    if (kind !== 'spell' && kind !== 'item' && kind !== 'card') continue;
+    if (kind !== 'spell' && kind !== 'item' && kind !== 'card' && kind !== 'feature') continue;
     el.classList.add('lk-link');
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
+    if (kind === 'feature') continue;      // a chip: it has its own look and title
     el.title = kind === 'spell' ? 'Read this spell' : kind === 'item' ? 'Read this item'
       : el.classList.contains('lk-card-companion') ? 'Read this companion' : 'Read this';
   }
 }
 
 function _lkTarget(e) {
-  const t = e.target && e.target.closest ? e.target.closest('.lk-link') : null;
+  const t = e.target && e.target.closest ? e.target.closest('.lk-link, .ft-chip[data-lk]') : null;
   return t && t.dataset.lk ? t : null;
 }
 
 async function lkOpen(el) {
   const kind = el.dataset.lk;
   const name = (el.dataset.lkName || el.textContent || '').trim();
-  const card = _lkCard();
+  const doc = el.ownerDocument || document;
+  lkClose();
+  _lkStyle(doc);
+  const card = _lkCard(doc);
   card.innerHTML = `<div class="lk-head"><b>${_lkEsc(name)}</b><button type="button" class="lk-x" aria-label="Close">✕</button></div><div class="lk-body lk-wait">Loading…</div>`;
   card.hidden = false;
   _lkPlace(card, el);
@@ -165,17 +175,18 @@ async function lkOpen(el) {
   let html = '';
   try {
     html = kind === 'card' ? _lkSharedHTML(el, name)
+      : kind === 'feature' ? await _lkFeatureHTML(el.dataset.lkId, name)
       : kind === 'spell' ? await _lkSpellHTML(name) : await _lkItemHTML(name);
   } catch { html = ''; }
   if (card.hidden) return;
   card.innerHTML = html || `<div class="lk-head"><b>${_lkEsc(name)}</b><button type="button" class="lk-x" aria-label="Close">✕</button></div>`
-    + `<div class="lk-body lk-none">${kind === 'spell' ? 'Not in this campaign’s spell library.' : kind === 'card' ? 'No details were shared.' : 'No description found for this item.'}</div>`;
+    + `<div class="lk-body lk-none">${kind === 'spell' ? 'Not in this campaign’s spell library.' : kind === 'feature' ? 'This is no longer in the campaign’s imported books.' : kind === 'card' ? 'No details were shared.' : 'No description found for this item.'}</div>`;
   card.querySelector('.lk-x').onclick = lkClose;
   _lkPlace(card, el);
 }
 
 function lkClose() {
-  if (_lk.card) _lk.card.hidden = true;
+  for (const c of _lk.cards.values()) c.hidden = true;
 }
 
 async function _lkSpellHTML(name) {
@@ -220,6 +231,37 @@ async function _lkItemHTML(name) {
     + (text ? `<div class="lk-body lk-pre" data-xl>${_lkEsc(text)}</div>` : '');
 }
 
+const LK_FEAT_CATS = { O: 'Origin feat', G: 'General feat', FS: 'Fighting Style feat', 'FS:P': 'Fighting Style feat', 'FS:R': 'Fighting Style feat',
+  EB: 'Epic Boon feat', D: 'Dragonmark feat', DG: 'Dark Gift' };
+
+/** The line under a feature's name: what it is, from which class or species, at what level. */
+function lkFeatureSub(f) {
+  const x = f || {};
+  const d = x.data || {};
+  const lvl = x.level ? ` · Level ${x.level}` : '';
+  let what = '';
+  if (x.kind === 'class') what = `${x.className || 'Class'} feature${lvl}`;
+  else if (x.kind === 'subclass') what = `${x.subclassName || x.subclass || 'Subclass'} (${x.className || ''}) feature${lvl}`;
+  else if (x.kind === 'feat') what = LK_FEAT_CATS[d.category] || 'Feat';
+  else if (x.kind === 'optional') what = x.parent || 'Option';
+  else if (x.kind === 'species') what = `${x.parent || 'Species'} trait`;
+  return [what, d.prerequisite ? `Prerequisite: ${d.prerequisite}` : '', x.source || ''].filter(Boolean).join(' · ');
+}
+
+async function _lkFeatureHTML(id, name) {
+  if (!id) return '';
+  if (!_lk.features.has(id)) {
+    _lk.features.set(id, _lkJson('/api/class-features/' + encodeURIComponent(id)).catch(() => { _lk.features.delete(id); return null; }));
+  }
+  const f = await _lk.features.get(id);
+  if (!f) return '';
+  const entries = (f.data && f.data.entries) || [];
+  const body = typeof spellTextHTML === 'function'
+    ? `<div class="lk-body" data-xl>${spellTextHTML(entries)}</div>`
+    : `<div class="lk-body lk-pre" data-xl>${_lkEsc(lkEntriesText(entries))}</div>`;
+  return _lkHead(f.name || name) + `<div class="lk-sub">${_lkEsc(lkFeatureSub(f))}</div>` + body;
+}
+
 /** A card shared to chat: the details it carries (already sanitised by the chat). */
 function _lkSharedHTML(el, name) {
   const d = el.nextElementSibling;
@@ -239,20 +281,22 @@ function _lkEsc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function _lkCard() {
-  if (_lk.card) return _lk.card;
-  const c = document.createElement('div');
+function _lkCard(doc = document) {
+  const had = _lk.cards.get(doc);
+  if (had && had.isConnected) return had;
+  const c = doc.createElement('div');
   c.id = 'lk-card';
   c.setAttribute('role', 'dialog');
   c.setAttribute('aria-label', 'Description');
   c.hidden = true;
-  document.body.appendChild(c);
-  _lk.card = c;
+  doc.body.appendChild(c);
+  _lk.cards.set(doc, c);
   return c;
 }
 
 /** Beside the name on a computer; across the bottom on a phone. */
 function _lkPlace(card, el) {
+  const window = (el.ownerDocument && el.ownerDocument.defaultView) || globalThis;
   if (window.innerWidth <= 760) { card.classList.add('lk-sheet'); card.style.left = card.style.top = ''; return; }
   card.classList.remove('lk-sheet');
   const r = el.getBoundingClientRect();
@@ -264,9 +308,9 @@ function _lkPlace(card, el) {
   card.style.top = Math.round(top) + 'px';
 }
 
-function _lkStyle() {
-  if (document.getElementById('lk-style')) return;
-  const st = document.createElement('style');
+function _lkStyle(doc = document) {
+  if (doc.getElementById('lk-style')) return;
+  const st = doc.createElement('style');
   st.id = 'lk-style';
   st.textContent = [
     '.lk-link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--arc,#e0a93f)}',
@@ -284,11 +328,37 @@ function _lkStyle() {
     '.lk-facts dt{color:var(--ash,#8c9ab3)}',
     '.lk-facts dd{margin:0}',
     '.lk-body p{margin:0 0 6px}',
+    '.lk-body ul{margin:0 0 6px;padding-left:18px}',
+    '.lk-body table{border-collapse:collapse;margin:0 0 8px;font-size:calc(11.5px*var(--fs,1))}',
+    '.lk-body th,.lk-body td{border:1px solid var(--rule-hi,#ffffff22);padding:2px 6px;text-align:left}',
     '.lk-pre{white-space:pre-wrap}',
     '.lk-wait,.lk-none{color:var(--ash,#8c9ab3)}',
     '@media (max-width:760px){.lk-x{min-width:44px;min-height:44px}}',
   ].join('\n');
-  document.head.appendChild(st);
+  doc.head.appendChild(st);
+}
+
+/**
+ * Listens for taps on names in this document: the page's own, and a pop-out
+ * window's (table-popout.js calls this for the window it opens). One listener
+ * for every name, in the capture phase so a click on a name inside a clickable
+ * row (a chat card, a stat block) opens the card only.
+ */
+function lkAttach(doc) {
+  if (!doc || doc._lkAttached) return;
+  doc._lkAttached = true;
+  doc.addEventListener('click', (e) => {
+    const t = _lkTarget(e);
+    if (t) { e.preventDefault(); e.stopPropagation(); lkOpen(t); return; }
+    const card = _lk.cards.get(doc);
+    if (!card || card.hidden) return;
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+    if (!path.includes(card) && e.target.isConnected) lkClose();
+  }, true);
+  doc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') lkClose();
+    else if ((e.key === 'Enter' || e.key === ' ') && _lkTarget(e)) { e.preventDefault(); lkOpen(_lkTarget(e)); }
+  });
 }
 
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
@@ -302,18 +372,5 @@ if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') 
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
     later();
   });
-  // One listener for every name, in the capture phase so a click on a name
-  // inside a clickable row (a chat card, a stat block) opens the card only.
-  document.addEventListener('click', (e) => {
-    const t = _lkTarget(e);
-    if (t) { e.preventDefault(); e.stopPropagation(); lkOpen(t); return; }
-    const card = _lk.card;
-    if (!card || card.hidden) return;
-    const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
-    if (!path.includes(card) && e.target.isConnected) lkClose();
-  }, true);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') lkClose();
-    else if ((e.key === 'Enter' || e.key === ' ') && _lkTarget(e)) { e.preventDefault(); lkOpen(_lkTarget(e)); }
-  });
+  lkAttach(document);
 }

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 14:15
+// Written by Irmak Hakman — 2026-12-08 17:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -74,6 +74,10 @@ window.addEventListener('load', function startRealtime() {
     // character may read — refetch rather than trusting what is on screen.
     handouts: () => {
       if (typeof loadHandouts === 'function') loadHandouts();
+    },
+    // The DM imported or removed books of class features: match the names again.
+    classFeatures: () => {
+      if (typeof ftForget === 'function') { ftForget(); ftRefreshAll(); }
     },
   };
   // What changed while the connection was down never arrived: fetch it now.

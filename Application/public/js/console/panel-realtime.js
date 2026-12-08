@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-11 00:25
+// Written by Irmak Hakman — 2026-12-08 18:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -36,6 +36,8 @@ async function sReloadTable() {
 
 function sStartSSE() {
   connectRealtime({
+    // The DM imported or removed books of class features: match the names again.
+    classFeatures: () => { if (typeof ftForget === 'function') { ftForget(); ftRefreshAll(); } },
     table: d => {
       if (d.action === 'token-added') {
         if (!sTokens.find(t => t.id === d.token.id)) sTokens.push(d.token);

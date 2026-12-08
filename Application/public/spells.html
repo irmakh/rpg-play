@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-06 17:38 -->
+<!-- Written by Irmak Hakman — 2026-12-08 18:55 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -52,6 +52,7 @@
       <button class="btn" data-notif-bell="connect" title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
       <button class="btn" onclick="loadSpells()" title="Refresh"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> </button>
       <button class="btn" onclick="openImportModal()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg> Import JSON</button>
+      <button class="btn" onclick="openFeatureBooksModal()" title="Import class features, feats and species traits from chosen books, so character sheets can open them"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg> Class features &amp; feats</button>
       <button class="btn primary" onclick="openBooksModal()" title="Import every spell from chosen books"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg> Import from books</button>
     </div>
   </div>
@@ -125,6 +126,26 @@
   </div>
 </div>
 
+<!-- Import class features, feats and species traits from the books (spells-features.js) -->
+<div class="modal-overlay" id="cf-modal" style="display:none">
+  <div class="modal-box" style="max-width:calc(560px*var(--fs, 1));width:96%">
+    <div class="ct">Class features &amp; feats from books</div>
+    <div class="modal-body">
+      <p class="sl-hint" style="margin-top:0">Class features, subclass features, feats, optional features (fighting styles, invocations…) and species traits from the books you tick go into <strong id="cf-camp">this campaign</strong>. Character sheets then show those names as chips that open their text, on the sheet page, the table and the console. The files are downloaded, imported and discarded &mdash; nothing else is kept on the server. A homemade feat written on a sheet as <code>Name*homemade</code> with its description between dashed lines opens that description without any import.</p>
+      <div class="sl-books-tools">
+        <button type="button" class="btn sm" onclick="cfSetAll(true)">All</button>
+        <button type="button" class="btn sm" onclick="cfSetAll(false)">None</button>
+      </div>
+      <div id="cf-list" class="sl-books"></div>
+      <div id="cf-status" class="sl-import-status" role="status"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeFeatureBooksModal()">Close</button>
+      <button class="btn primary" id="cf-go" onclick="cfRunImport()" disabled>Import</button>
+    </div>
+  </div>
+</div>
+
 <script src="/js/lib/esc.js" defer></script>
 <script src="/js/lib/confirm-dialog.js" defer></script>
 <script src="/js/lib/spell-data.js" defer></script>
@@ -138,5 +159,6 @@
 <script src="/js/lib/translate.js" defer></script>
 <script src="/js/lib/modal-guard.js" defer></script>
 <script src="/js/spells.js" defer></script>
+<script src="/js/spells-features.js" defer></script>
 </body>
 </html>

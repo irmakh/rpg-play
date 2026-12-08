@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 01:10
+// Written by Irmak Hakman — 2026-12-08 18:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -10,6 +10,8 @@
 //   Combat   attacks, then the character's actions by kind, with limited uses
 //   Spells   spell slots and ready spells; choosing one opens its cast view
 //            (Cast a Spell, v324: the console's form of js/lib/spell-cast.js)
+//   Features class features, feats and species traits; tap one to read it
+//            (js/lib/feature-info.js, v400)
 //   Items    what is carried; tap to wear or take off
 //
 // It mirrors the table screen's right panel (js/table/table-panel.js) and uses
@@ -38,10 +40,18 @@ function sRenderSheetPane(name) {
   pane.innerHTML = name === 'skills' ? sSheetSkillsHTML()
                  : name === 'combat' ? sSheetCombatHTML()
                  : name === 'spells' ? sSheetSpellsHTML()
+                 : name === 'features' ? sSheetFeaturesHTML()
                  : sSheetItemsHTML();
+  if (name === 'features' && typeof ftFill === 'function') ftFill(pane.querySelector('[data-ft-root]'), sQrollData);
+}
+
+// ── Features ─────────────────────────────────────────────────────────────────
+function sSheetFeaturesHTML() {
+  if (typeof ftPaneHTML !== 'function') return '<p class="p-empty">Not available.</p>';
+  return ftPaneHTML(sQrollData, 'No class features, feats or traits on this character sheet.');
 }
 function sSheetRepaint() {
-  if (sCurrentTab === 'token' && ['skills', 'combat', 'spells', 'items'].includes(sTokenPane)) sRenderSheetPane(sTokenPane);
+  if (sCurrentTab === 'token' && S_SHEET_PANES.includes(sTokenPane)) sRenderSheetPane(sTokenPane);
 }
 
 // ── Skills ───────────────────────────────────────────────────────────────────

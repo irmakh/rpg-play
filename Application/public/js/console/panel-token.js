@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-01 18:40
+// Written by Irmak Hakman — 2026-12-08 18:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -15,8 +15,8 @@
 //   Manage      DM-only: initiative, hide, assign to a player, delete
 // A part that does not apply to the selected token is not offered.
 
-const S_TOKEN_PANES = ['health', 'skills', 'combat', 'spells', 'items', 'rolls', 'block', 'manage'];
-const S_SHEET_PANES = ['skills', 'combat', 'spells', 'items'];
+const S_TOKEN_PANES = ['health', 'skills', 'combat', 'spells', 'features', 'items', 'rolls', 'block', 'manage'];
+const S_SHEET_PANES = ['skills', 'combat', 'spells', 'features', 'items'];
 
 // ── Selecting ────────────────────────────────────────────────────────────────
 // Called by a tap (or the pad) on this screen. The map screen is told too, so

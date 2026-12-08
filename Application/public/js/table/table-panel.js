@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:05
+// Written by Irmak Hakman — 2026-12-08 17:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -6,12 +6,12 @@
 let _sideCharId = null; // character ID currently displayed in the side panel
 let _sideAllSpells = []; // the displayed char's spells, as spell objects (js/lib/spell-data.js)
 let _sidePrepares = true; // whether that character prepares spells (sheet's "no preparing" box off)
-let _sideActiveTab = 'skills'; // active right-panel sheet tab (skills|combat|spells|items|handouts)
+let _sideActiveTab = 'skills'; // active right-panel sheet tab (skills|combat|features|items|handouts)
 let _sideCombatTab = 'attacks'; // active Combat sub-tab (attacks|action|bonus|reaction|other)
 
 // No Spells tab since v323: casting is the Cast a Spell pop-up, and the slot
 // markers sit on the Combat tab.
-const _SIDE_TABS = ['skills', 'combat', 'items', 'handouts', 'companions'];
+const _SIDE_TABS = ['skills', 'combat', 'features', 'items', 'handouts', 'companions'];
 
 // Switch the active right-panel tab without a full re-render (re-renders read
 // _sideActiveTab to restore the same tab on the next paint).
@@ -227,7 +227,10 @@ function renderSideCharacter() {
   // DM it is the same character's plus the controls to hand out and resolve.
   const handoutBadge = (typeof sideHandoutBadge === 'function' && _sideCharId)
     ? sideHandoutBadge(_sideCharId) : 0;
-  const TABS = [['skills', 'Skills'], ['combat', 'Combat'], ['items', 'Items'],
+  // Features (v400): class features, feats and species traits as chips that
+  // open their text (js/lib/feature-info.js).
+  const hasFeatures = typeof ftPaneHTML === 'function';
+  const TABS = [['skills', 'Skills'], ['combat', 'Combat'], ...(hasFeatures ? [['features', 'Features']] : []), ['items', 'Items'],
                 ['handouts', handoutBadge ? `Handouts (${handoutBadge})` : 'Handouts']];
   // Companions (table-companions.js) only for a character that has some.
   let _hasCompanions = false;
@@ -249,10 +252,14 @@ function renderSideCharacter() {
     : '<div class="rp-tab-empty">Handouts unavailable.</div>';
 
   const panesHtml = pane('skills', skillsPane) + pane('combat', combatPane)
+                  + (hasFeatures ? pane('features', ftPaneHTML(d)) : '')
                   + pane('items', itemsPane)
                   + pane('handouts', handoutsPane)
                   + (_hasCompanions && typeof sideCompanionsPane === 'function'
                       ? pane('companions', sideCompanionsPane(d, _sideCharId || '', canEditSlots)) : '');
+
+  // The chips turn into links once the server has matched them.
+  if (hasFeatures) setTimeout(() => ftFill(document.querySelector('#rp-tab-features [data-ft-root]'), d), 0);
 
   return savesSection
     + secStatsHtml

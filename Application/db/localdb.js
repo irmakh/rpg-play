@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:25
+// Written by Irmak Hakman — 2026-12-08 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -10,6 +10,8 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createHash } from 'crypto';
+import { normKey } from '../lib/feature-match.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = path.dirname(__filename);
@@ -328,6 +330,20 @@ db.exec(`
     origin TEXT DEFAULT '5etools', dataJson TEXT DEFAULT '{}', createdAt TEXT DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_book_items_source ON book_items(source);
+  -- Class features, subclass features, feats, optional features and species
+  -- traits from the books, imported into THIS campaign (server/routes/
+  -- class-features.js). Read-only: a character sheet's lines are matched to
+  -- them by name (lib/feature-match.js) to show their text. The id is made
+  -- from what names the entry, so importing a book again updates in place.
+  CREATE TABLE IF NOT EXISTS class_features (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', nameKey TEXT NOT NULL DEFAULT '',
+    source TEXT DEFAULT '', className TEXT DEFAULT '', classSource TEXT DEFAULT '',
+    subclass TEXT DEFAULT '', subclassName TEXT DEFAULT '', subclassSource TEXT DEFAULT '',
+    parent TEXT DEFAULT '', level INTEGER DEFAULT 0, modern INTEGER DEFAULT 0,
+    dataJson TEXT DEFAULT '{}', createdAt TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_class_features_nameKey ON class_features(nameKey);
+  CREATE INDEX IF NOT EXISTS idx_class_features_source  ON class_features(source);
 `);
 
 // Indexes (idempotent — safe on every startup)
@@ -974,6 +990,71 @@ function upsertBookItems(rows, origin = '5etools') {
 /** Copies already in treasury piles are separate items, so nothing else is touched. */
 function deleteBookItemBook(source) {
   return db.prepare('DELETE FROM book_items WHERE source = ?').run(String(source || '')).changes;
+}
+// ── Class features, feats, species traits (from the books) ────────────────────
+function _classFeatureId(r) {
+  const key = [r.kind, r.source, r.className, r.classSource, r.subclass, r.subclassSource, r.parent, r.level, r.name]
+    .map(v => String(v ?? '').toLowerCase()).join('|');
+  return 'cf-' + createHash('sha1').update(key).digest('hex').slice(0, 20);
+}
+function _classFeatureRow(r) {
+  if (!r) return null;
+  let data = {};
+  try { data = JSON.parse(r.dataJson || '{}'); } catch {}
+  const { dataJson, nameKey, createdAt, ...rest } = r;
+  return { ...rest, modern: !!r.modern, data };
+}
+/** rows from lib/feature-source.js. The same entry imported again is replaced in place. -> { imported, updated } */
+function upsertClassFeatures(rows) {
+  const has = db.prepare('SELECT 1 FROM class_features WHERE id = ?');
+  const put = db.prepare(`INSERT INTO class_features (id, kind, name, nameKey, source, className, classSource,
+      subclass, subclassName, subclassSource, parent, level, modern, dataJson, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET name = excluded.name, nameKey = excluded.nameKey, subclassName = excluded.subclassName,
+      modern = excluded.modern, dataJson = excluded.dataJson`);
+  const out = { imported: 0, updated: 0 };
+  const seen = new Set();
+  const s = (v, n) => String(v ?? '').slice(0, n);
+  db.transaction(() => {
+    for (const r of rows || []) {
+      const name = s(r.name, 120).trim();
+      if (!name || !r.source) continue;
+      const id = _classFeatureId(r);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (has.get(id)) out.updated++; else out.imported++;
+      put.run(id, s(r.kind, 12), name, normKey(name), s(r.source, 40), s(r.className, 60), s(r.classSource, 40),
+              s(r.subclass, 80), s(r.subclassName, 120), s(r.subclassSource, 40), s(r.parent, 120),
+              parseInt(r.level, 10) || 0, r.modern ? 1 : 0, JSON.stringify(r.data || {}), new Date().toISOString());
+    }
+  })();
+  return out;
+}
+/** Every row whose name is one of these keys (normKey spelling): Map(key -> rows). */
+function findClassFeaturesByKeys(keys) {
+  const list = [...new Set((keys || []).map(String))].slice(0, 2000);
+  const out = new Map();
+  for (let i = 0; i < list.length; i += 400) {
+    const part = list.slice(i, i + 400);
+    const rows = db.prepare(`SELECT id, kind, name, nameKey, source, className, classSource, subclass, subclassName,
+        subclassSource, parent, level, modern FROM class_features WHERE nameKey IN (${part.map(() => '?').join(',')})`).all(...part);
+    for (const r of rows) {
+      if (!out.has(r.nameKey)) out.set(r.nameKey, []);
+      out.get(r.nameKey).push({ ...r, modern: !!r.modern });
+    }
+  }
+  return out;
+}
+function getClassFeature(id) {
+  return _classFeatureRow(db.prepare('SELECT * FROM class_features WHERE id = ?').get(String(id || '')));
+}
+/** [{ source, count }] — the books this campaign holds. */
+function listClassFeatureBooks() {
+  return db.prepare('SELECT source, COUNT(*) count FROM class_features GROUP BY source ORDER BY source').all();
+}
+/** Nothing points at these rows (sheets match by name), so a book goes whole. */
+function deleteClassFeatureBook(source) {
+  return db.prepare('DELETE FROM class_features WHERE source = ?').run(String(source || '')).changes;
 }
 /** rows: [{ name, source, cr, type, data }]. A monster already there (same book, name) is replaced. */
 function upsertOfficialMonsters(rows) {
@@ -2021,6 +2102,7 @@ function exportAll() {
     getSoundsForPlaylist, exportAll, SHOP_MAX_ACTIVE_TAGS, normalizeShopTags, lootRowToTreasury, shopRowToTreasury,
     officialMonsterId, searchOfficialMonsters, listOfficialBooks, upsertOfficialMonsters, deleteOfficialBook, listLinkedOfficialMonsters, listOfficialMonsters,
     bookItemId, searchBookItems, getBookItem, listBookItemBooks, upsertBookItems, deleteBookItemBook,
+    upsertClassFeatures, findClassFeaturesByKeys, getClassFeature, listClassFeatureBooks, deleteClassFeatureBook,
     listSpells, getSpell, findSpell, findSpellsByName, createSpell, updateSpell, deleteSpells, deleteSpellBook, exportSpells, importSpells,
     listHandouts, getHandout, createHandout, updateHandout, deleteHandout,
     listHandoutRecipients, listHandoutsForChar, getHandoutRecipient, addHandoutRecipient,

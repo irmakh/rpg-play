@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 03:00
+// Written by Irmak Hakman — 2026-12-08 16:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -48,6 +48,7 @@ import registerStories    from './server/routes/stories.js';
 import registerHandouts   from './server/routes/handouts.js';
 import registerScenes     from './server/routes/scenes.js';
 import registerSpells     from './server/routes/spells.js';
+import registerClassFeatures from './server/routes/class-features.js';
 import registerCast       from './server/routes/cast.js';
 import registerMonsterCast from './server/routes/monster-cast.js';
 import registerNotifs     from './server/routes/notifications.js';
@@ -525,7 +526,7 @@ const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 // Bump this number whenever frontend JS or CSS files change.
 // Also bump CACHE in public/sw.js to the same value.
 // Both must always match. See deployment notes in CLAUDE.md.
-const FRONTEND_VERSION = 399;
+const FRONTEND_VERSION = 400;
 
 // ── Express app ───────────────────────────────────────────────────────────────
 const app = express();
@@ -974,6 +975,7 @@ registerScenes(app, ctx);   // after registerTable and registerSound: it uses ct
 registerStories(app, ctx);
 registerHandouts(app, ctx);
 registerSpells(app, ctx);
+registerClassFeatures(app, ctx);
 registerCast(app, ctx);
 registerMonsterCast(app, ctx);
 registerNotifs(app, ctx);

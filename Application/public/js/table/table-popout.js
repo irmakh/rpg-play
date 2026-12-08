@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-11 22:05
+// Written by Irmak Hakman — 2026-12-08 17:45
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -219,6 +219,12 @@
     node.style.display = '';   // make sure it is visible even if it was toggled off
 
     _exposeGlobals(win);
+    // Feature chips and spell names open their card inside this window too
+    // (lookup-card.js, feature-info.js); their styles are injected, not linked.
+    try {
+      if (typeof lkAttach === 'function') lkAttach(win.document);
+      if (typeof _ftStyle === 'function') _ftStyle(win.document);
+    } catch {}
     _markBtn(id, true);
     _nudgeLayout();
 

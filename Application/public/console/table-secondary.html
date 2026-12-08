@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-11-11 21:50 -->
+<!-- Written by Irmak Hakman — 2026-12-08 17:55 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="console" data-console>
 <head>
@@ -69,6 +69,7 @@
         <button type="button" role="tab" data-pane="skills" onclick="sSetTokenPane('skills')">Skills</button>
         <button type="button" role="tab" data-pane="combat" onclick="sSetTokenPane('combat')">Combat</button>
         <button type="button" role="tab" data-pane="spells" onclick="sSetTokenPane('spells')">Spells</button>
+        <button type="button" role="tab" data-pane="features" onclick="sSetTokenPane('features')">Features</button>
         <button type="button" role="tab" data-pane="items" onclick="sSetTokenPane('items')">Items</button>
         <button type="button" role="tab" data-pane="rolls" onclick="sSetTokenPane('rolls')">Rolls</button>
         <button type="button" role="tab" data-pane="block" onclick="sSetTokenPane('block')">Stat block</button>
@@ -106,6 +107,7 @@
         <div id="s-pane-skills" hidden></div>
         <div id="s-pane-combat" hidden></div>
         <div id="s-pane-spells" hidden></div>
+        <div id="s-pane-features" hidden></div>
         <div id="s-pane-items" hidden></div>
 
         <!-- A monster's Rolls and Stat block, drawn by panel-token.js -->
@@ -285,6 +287,8 @@
 <script src="/js/lib/chat-pm.js" defer></script>
 <script src="/js/lib/dnd-data.js" defer></script>
 <script src="/js/lib/spell-data.js" defer></script>
+<script src="/js/lib/lookup-card.js" defer></script>
+<script src="/js/lib/feature-info.js" defer></script>
 <script src="/js/lib/realtime.js" defer></script>
 <script src="/js/lib/notifications.js" defer></script>
 <script src="/js/lib/music-sync.js" defer></script>

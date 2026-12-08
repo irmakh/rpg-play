@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-21 09:50
+// Written by Irmak Hakman — 2026-12-08 17:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -78,6 +78,7 @@ function clearSheet() {
   renderMedia();
   updatePortraitHeader();
   _applyingData = false;
+  if (typeof ftSheetRefresh === 'function') ftSheetRefresh();   // feature chips (feature-info.js)
 }
 
 // Apply scalar [data-key] fields from d. When `guard(el, key)` is supplied and
@@ -179,6 +180,7 @@ function applyData(d) {
   _applyingData = false;
   _lastSavedData = collectData();
   _keepDerivedUnsaved(d);
+  if (typeof ftSheetRefresh === 'function') ftSheetRefresh();   // feature chips (feature-info.js)
 }
 
 // After recalcAll(), a worked-out value can differ from the stored one (DEX or
@@ -250,6 +252,7 @@ function applyPartial(keys, d) {
   }
   // Worked-out fields count as saved only when the stored copy matches them.
   _keepDerivedUnsaved(d);
+  if (typeof ftSheetRefresh === 'function') ftSheetRefresh();   // feature chips (feature-info.js)
 }
 
 // ── API + Password state ───────────────────────────────────────────────────────

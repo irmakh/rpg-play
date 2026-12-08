@@ -21,6 +21,25 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [400] — 2026-12-08 — Class features, feats and species traits you can read
+
+- **Class Features**, **Feats** and **Species Traits** on the sheet page show each name
+  as a chip instead of plain text. Tap a chip to read the feature in the same card that
+  spells use. **Edit** in the card's title switches back to the text box; an empty card
+  opens on the text box.
+- The table screen's character panel has a new **Features** tab, and the console has a
+  **Features** pane next to Spells, both with the same chips. In a popped-out character
+  panel the card opens in that window.
+- The DM imports the text on the Spells page: **Class features & feats** picks books
+  (Unearthed Arcana playtest documents too, when the server offers them). It imports
+  class and subclass features, feats, fighting styles and invocations, and species
+  traits. Sheets keep their own text; a name is matched to the character's class,
+  subclass and species, and the 2024 version wins when both editions have it.
+- Feats text is read the way the Character Creator reads it. `Alert (Background)` is
+  Alert, and a homemade feat written `Name*homemade` with its description between dashed
+  lines opens that description. The Character Creator's `Species traits: A, B, C` line
+  gives one chip per trait.
+
 ## [399] — 2026-12-07 — Legendary actions
 
 - In combat a monster with legendary actions shows them as **LA ●●●** next to its
