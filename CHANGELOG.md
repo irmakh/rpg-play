@@ -21,6 +21,13 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [401] — 2026-12-08 — End turn no longer covers the tools
+
+- The **Your turn** banner on the map screen could sit on top of the toolbar, hiding
+  **Move** and the other tools until the turn ended. It now always stays below the
+  toolbar, and moves with the map when the toolbar hides, shows or changes size, or the
+  map appears after a waiting screen.
+
 ## [400] — 2026-12-08 — Class features, feats and species traits you can read
 
 - **Class Features**, **Feats** and **Species Traits** on the sheet page show each name

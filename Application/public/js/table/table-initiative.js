@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 01:40
+// Written by Irmak Hakman — 2026-12-08 20:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -304,6 +304,12 @@ function renderTurnBanner() {
     el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
     window.addEventListener('resize', _placeTurnBanner);
+    // v401: the map area and the toolbar also change size without a window
+    // resize (the map showing after a waiting screen, the toolbar fitting itself).
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => _placeTurnBanner());
+      ['canvas-area', 'toolbar', 'toolbar-strip'].forEach(id => { const n = document.getElementById(id); if (n) ro.observe(n); });
+    }
     // Clicking the map folds the banner: you are playing, not reading it.
     document.getElementById('canvas-area')?.addEventListener('pointerdown', () => {
       const b = document.getElementById('turn-banner');
@@ -345,13 +351,21 @@ var _tbDeckFor = null, _tbDeckDone = null;   // "on deck" shown once, for a few 
 
 // The map's top-left corner (v396; it used to sit centred over the map, on
 // whatever stood there), whatever the side panels do. Phones place it in CSS.
+// v401: never over the toolbar. A map area measured while hidden (waiting
+// screen, map loading) reads 0,0, which put End turn on top of the tools.
 function _placeTurnBanner() {
   const el = document.getElementById('turn-banner');
   const area = document.getElementById('canvas-area');
   if (!el || el.hidden || !area) return;
   const r = area.getBoundingClientRect();
-  el.style.top = Math.round(r.top + 10) + 'px';
-  el.style.left = Math.round(r.left + 10) + 'px';
+  let top = r.top + 10;
+  for (const id of ['toolbar', 'toolbar-strip']) {
+    const bar = document.getElementById(id);
+    const b = bar && bar.getBoundingClientRect();
+    if (b && b.height > 0) top = Math.max(top, b.bottom + 10);
+  }
+  el.style.top = Math.round(top) + 'px';
+  el.style.left = Math.round((r.width > 0 ? r.left : 0) + 10) + 'px';
 }
 
 // ── Entry management ──────────────────────────────────────────────────────────
