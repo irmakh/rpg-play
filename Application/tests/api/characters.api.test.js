@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-08 16:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -615,6 +615,16 @@ describe('GET /api/characters/:id/qroll', () => {
     const res = await request(app).get('/api/characters/c1/qroll').set('X-Character-Password', 'pw2');
     expect(res.status).toBe(200);
     expect(res.body.data.ac).toBe('15');
+  });
+
+  // The table's Features tab reads these through qroll for a player (v401).
+  it('includes the Features tab cards and species', async () => {
+    const { app, ldb, hashPassword } = makeApp();
+    const sheet = { species: 'Dwarf', features: 'Rage', feats: 'Alert', traits: 'Darkvision' };
+    ldb.createCharacter('c1', { name: 'Aria', passwordHash: hashPassword('pw1'), dataJson: JSON.stringify(sheet), createdAt: new Date().toISOString() });
+    const res = await request(app).get('/api/characters/c1/qroll').set('X-Character-Password', 'pw1');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject(sheet);
   });
 
   it('returns 404 for a non-existent character', async () => {

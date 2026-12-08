@@ -39,6 +39,10 @@ went out with, marked *(no frontend bump)*.
   Alert, and a homemade feat written `Name*homemade` with its description between dashed
   lines opens that description. The Character Creator's `Species traits: A, B, C` line
   gives one chip per trait.
+- *(no frontend bump)* Fix: a player's **Features** tab on the table screen (and the
+  console's Features pane) said there were no features. The player's copy of the sheet
+  left out the Class Features, Feats, Species Traits and species fields; it now includes
+  them. Only the DM's view showed them before.
 
 ## [399] — 2026-12-07 — Legendary actions
 

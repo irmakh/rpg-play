@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-08 16:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -51,7 +51,9 @@ export default function register(app, ctx) {
                            'pact-slots','pact-level','pact-used','sorc-points','sorc-used', ...SD.spellMetamagicList().map(m => 'mm-' + m.key),
                            // Coins, for the Items tab's coins line and Give coins (v356). pp2 is platinum.
                            'cp','sp','ep','gp','pp2'];
-      const META_KEYS   = ['race','race-name','class','class-name','class-1','subclass','subclass-1','level','total-level','char-level'];
+      const META_KEYS   = ['race','race-name','class','class-name','class-1','subclass','subclass-1','level','total-level','char-level',
+                           // The Features tab (v400): its three cards, and species to match the traits (v401)
+                           'species','features','feats','traits'];
       const SLOT_KEYS   = Array.from({ length: 9 }, (_, i) => [`slot-${i+1}-total`,`slot-${i+1}-used`]).flat();
       const qroll = {};
       for (const k of [...SKILL_KEYS, ...SAVE_KEYS, ...ABILITY_KEYS, ...STAT_KEYS, ...META_KEYS, ...SLOT_KEYS]) {
