@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-11 13:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -325,11 +325,27 @@ function sCastInnateToggle() {
   sCastInnate = !sCastInnate;
   sSheetRepaint();
 }
+/** Start (a Bonus Action) or end (costs nothing) Innate Sorcery: POST /api/characters/:id/innate. */
+async function sSheetInnate(action) {
+  const charId = sSheetCharId();
+  if (!charId) return;
+  try {
+    const res = await fetch(`/api/characters/${encodeURIComponent(charId)}/innate`, {
+      method: 'POST', headers: sAuthHeaders(), body: JSON.stringify({ action }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { sToast(out.error || 'Innate Sorcery could not change.'); return; }
+    if (sQrollData && sSheetCharId() === charId) Object.assign(sQrollData, out.data || {});
+    sToast(action === 'start' ? 'Innate Sorcery started (Bonus Action): 1 minute.' : 'Innate Sorcery ended.');
+    sSheetRepaint();
+  } catch { sToast('Network error.'); }
+}
 function sCastInnateHTML(s) {
   const inn = typeof spellInnateFrom === 'function' ? spellInnateFrom(sQrollData) : null;
   if (!inn) return '';
   const fx = spellIsSorcererSpell(s, sQrollData) ? '+1 spell save DC, advantage on the spell attack' : 'not a Sorcerer spell: no benefit';
-  if (inn.active) return `<h3 class="p-h">Innate Sorcery active${inn.rounds ? ` · ${inn.rounds} rounds left` : ''}</h3><p class="p-cast-fx">${esc(fx)}</p>`;
+  if (inn.active) return `<h3 class="p-h">Innate Sorcery active${inn.rounds ? ` · ${inn.rounds} rounds left` : ''}</h3><p class="p-cast-fx">${esc(fx)}</p>`
+    + `<button type="button" class="p-roll p-cast-opt" onclick="sSheetInnate('end')"><span class="lbl">End Innate Sorcery</span><span class="val"></span></button>`;
   const busy = spellKnownMetamagic(sQrollData).filter(x => sCastMeta.has(x.key)).reduce((n, x) => n + x.cost, 0);
   const st = spellInnateStart(sQrollData, busy);
   const can = st.can || sCastInnate;
@@ -445,6 +461,17 @@ function sSheetSpellsHTML() {
   }
   const sorc = spellSorcFrom(d);
   if (sorc) slots += `<div class="p-slots"><span class="lvl">Sorcery</span><span class="p-sorc">${sorc.left} of ${sorc.max} points</span></div>`;
+  // Innate Sorcery (v406): uses or rounds left, with Start / End for whoever may edit.
+  const inn = sorc && typeof spellInnateFrom === 'function' ? spellInnateFrom(d) : null;
+  if (inn) {
+    const st = spellInnateStart(d, 0);
+    const text = inn.active ? `Active${inn.rounds ? ` · ${inn.rounds} round${inn.rounds === 1 ? '' : 's'} left` : ''}`
+      : `${inn.left} of ${inn.max} uses${inn.incarnate && !inn.left ? ` · or ${inn.points} points` : ''}`;
+    const btn = !canEdit ? ''
+      : inn.active ? `<button type="button" class="c-btn" onclick="sSheetInnate('end')">End</button>`
+      : `<button type="button" class="c-btn" ${st.can ? `onclick="sSheetInnate('start')"` : `disabled title="${esc(st.reason)}"`}>Start</button>`;
+    slots += `<div class="p-slots"><span class="lvl">Innate</span><span class="p-sorc p-innate">${esc(text)} ${btn}</span></div>`;
+  }
 
   const spells   = sSheetSpells();
   const prepares = spellPrepares(sQrollData);

@@ -21,6 +21,17 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [406] — 2026-12-11 — End Innate Sorcery early, anywhere
+
+- **Innate Sorcery** can be ended before its minute is up from every screen, at no cost: the
+  Cast a Spell window (sheet, map screen and console) has an **End Innate Sorcery** button
+  while it is active.
+- The character panel on the **map screen** and the console's sheet show an **Innate** row
+  under Sorcery Points: uses left, or rounds left while active, with **Start** (Bonus Action)
+  and **End** buttons for the player and the DM.
+- A rest from the map screen's panel ends Innate Sorcery and, after a long rest, shows its uses
+  back at once.
+
 ## [405] — 2026-12-11 — Innate Sorcery
 
 - A **Sorcerer** can start **Innate Sorcery** from the Cast a Spell window (sheet, map screen

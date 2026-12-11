@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-11 13:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -241,6 +241,22 @@ function _spcInnateToggle() {
   _spc.innate = !_spc.innate;
   _spcRenderPick();
 }
+/** End Innate Sorcery early from the cast window (POST /api/characters/:id/innate). */
+async function _spcInnateEnd() {
+  if (!_spc || _spc.busy || !_spc.opts.charId) return;
+  const err = document.getElementById('spc-err');
+  try {
+    const res = await fetch(`/api/characters/${encodeURIComponent(_spc.opts.charId)}/innate`, {
+      method: 'POST', body: JSON.stringify({ action: 'end' }),
+      headers: { 'Content-Type': 'application/json', ...((_spc.opts.headers && _spc.opts.headers()) || {}) },
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!_spc) return;
+    if (!res.ok) { if (err) err.textContent = out.error || 'Innate Sorcery could not end.'; return; }
+    Object.assign(_spc.data, out.data || { 'innate-on': '', 'innate-rounds': '0' });
+    _spcRenderPick();
+  } catch { if (err) err.textContent = 'Network error.'; }
+}
 function _spcInnateHTML(s) {
   const inn = _spcInnate();
   if (!inn) return '';
@@ -248,7 +264,8 @@ function _spcInnateHTML(s) {
   const fx = mine ? '+1 spell save DC and advantage on the spell attack' : 'not a Sorcerer spell, so no benefit to this one';
   if (inn.active) {
     return `<div class="spc-meta spc-innate on"><div class="spc-meta-h">Innate Sorcery active <span>${inn.rounds ? inn.rounds + ' round' + (inn.rounds === 1 ? '' : 's') + ' left' : ''}</span></div>`
-      + `<div class="spc-innate-fx">${_spEsc(fx)}</div></div>`;
+      + `<div class="spc-innate-fx">${_spEsc(fx)}</div>`
+      + `<button type="button" class="spc-innate-end" onclick="_spcInnateEnd()" title="End Innate Sorcery now (costs nothing)">End Innate Sorcery</button></div>`;
   }
   const st = spellInnateStart(_spc.data, _spcMetaCost());
   const pay = st.payWith === 'points' || (_spc.innate && !inn.left) ? `${inn.points} sorcery points` : `${inn.left} of ${inn.max} uses left`;

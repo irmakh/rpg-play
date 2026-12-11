@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-11 16:00 */
+/* Written by Irmak Hakman — 2026-12-11 13:16 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* The Cast a Spell pop-up (js/lib/spell-cast.js) on the sheet and the table,
@@ -106,3 +106,5 @@
 .spc-innate-fx{color:var(--ash);font-size:var(--t-xs)}
 .spc-innate.on{border-left:3px solid var(--arc);padding-left:var(--s2)}
 .spc-innate.on .spc-meta-h{color:var(--arc)}
+.spc-innate-end{margin-top:var(--s1);background:none;border:1px solid var(--line, currentColor);color:inherit;border-radius:4px;padding:2px var(--s2);font:inherit;font-size:var(--t-xs);cursor:pointer}
+.spc-innate-end:hover,.spc-innate-end:focus-visible{border-color:var(--arc);color:var(--arc)}

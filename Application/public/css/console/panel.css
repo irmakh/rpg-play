@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-11 23:20 */
+/* Written by Irmak Hakman — 2026-12-11 13:16 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ============================================================================
@@ -365,3 +365,4 @@ button.p-init-main:active{background:var(--c-surface-hi)}
   background:var(--c-tx);color:var(--c-bg);padding:.45rem .8rem;border-radius:2px;font-size:var(--c-t-sm);font-weight:500;
 }
 .p-sorc{font-size:var(--c-t-sm)}
+.p-innate{display:flex;align-items:center;justify-content:space-between;gap:.5rem}

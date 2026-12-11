@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 17:30
+// Written by Irmak Hakman — 2026-12-11 13:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -685,7 +685,10 @@ async function tableActionRest(type) {
     qrollData._items = JSON.stringify(its);
     for (let i = 1; i <= 9; i++) if (qrollData[`slot-${i}-used`] !== undefined) qrollData[`slot-${i}-used`] = '0';
     if (qrollData['sorc-used'] !== undefined) qrollData['sorc-used'] = '0';
+    if (qrollData['innate-used'] !== undefined) qrollData['innate-used'] = '0';
   }
+  // Innate Sorcery lasts a minute: any rest ends it (the server does the same).
+  if (qrollData['innate-on']) { qrollData['innate-on'] = ''; qrollData['innate-rounds'] = '0'; }
   if (qrollData['pact-used'] !== undefined) qrollData['pact-used'] = '0';
   // Spells' own uses, as the server does it (routes/characters.js action-rest).
   const sps = parseSpellList(qrollData._spells);
@@ -722,8 +725,45 @@ function _sideClassPoolsHTML(d, canEdit) {
   if (sorc) {
     rows += `<div class="rp-slot-row${sorc.left ? '' : ' spent'}"><span class="rp-slot-lvl">Sorcery</span>`
       + `<span class="rp-slot-pips"></span><span class="rp-slot-count"><b>${sorc.left}</b> of ${sorc.max} points</span></div>`;
+    rows += _sideInnateHTML(d, canEdit);
   }
   return `<div class="rp-flat-hdr">${pact && sorc ? 'Pact Magic &amp; Sorcery' : pact ? 'Pact Magic' : 'Sorcery Points'}</div><div class="rp-slot-list">${rows}</div>`;
+}
+
+// Innate Sorcery (v406): uses left or rounds left, with Start (a Bonus Action)
+// or End (costs nothing). Rules in spell-data.js; the server spends the use.
+function _sideInnateHTML(d, canEdit) {
+  const inn = typeof spellInnateFrom === 'function' ? spellInnateFrom(d) : null;
+  if (!inn) return '';
+  const can = spellInnateStart(d, 0);
+  const btn = (action, label, title, off) => !canEdit ? ''
+    : `<span class="qroll-val rp-sb-cast${off ? ' off' : ''}" role="button" tabindex="0" title="${esc(title)}"`
+      + (off ? ' aria-disabled="true"' : ` onclick="event.stopPropagation();tableInnateAction('${action}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`)
+      + `>${label}</span>`;
+  const text = inn.active
+    ? `<b>Active</b>${inn.rounds ? ` · ${inn.rounds} round${inn.rounds === 1 ? '' : 's'} left` : ''}`
+    : `<b>${inn.left}</b> of ${inn.max} uses${inn.incarnate && !inn.left ? ` · or ${inn.points} points` : ''}`;
+  return `<div class="rp-slot-row${inn.active || can.can ? '' : ' spent'}"><span class="rp-slot-lvl" title="+1 spell save DC and advantage on spell attacks for your Sorcerer spells, for 1 minute">Innate</span>`
+    + `<span class="rp-slot-pips"></span><span class="rp-slot-count">${text}</span>`
+    + (inn.active ? btn('end', 'End', 'End Innate Sorcery now (costs nothing)')
+                  : btn('start', 'Start', can.can ? 'Bonus Action: start Innate Sorcery for 1 minute' : can.reason, !can.can))
+    + `</div>`;
+}
+
+async function tableInnateAction(action) {
+  if (!_sideCharId || !qrollData) return;
+  const charId = _sideCharId;
+  try {
+    const res = await fetch(`/api/characters/${encodeURIComponent(charId)}/innate`, {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({ action }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { if (typeof showToast === 'function') showToast(out.error || 'Innate Sorcery could not change.', true); return; }
+    if (_sideCharId !== charId || !qrollData) return;
+    Object.assign(qrollData, out.data || {});
+    const content = document.getElementById('side-qroll-content');
+    if (content) content.innerHTML = renderSideCharacter();
+  } catch { if (typeof showToast === 'function') showToast('Network error.', true); }
 }
 
 function clickPactPip(pipIndex) {
