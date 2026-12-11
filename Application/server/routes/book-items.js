@@ -1,11 +1,14 @@
-// Written by Irmak Hakman — 2026-12-11 11:59
+// Written by Irmak Hakman — 2026-12-11 14:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 /**
  * 3rd Party items — magic and mundane items from 5etools books, playtest
  * documents or an uploaded homebrew
- * file, imported into a campaign's catalogue (the book_items table). DM only.
+ * file, imported into a campaign's catalogue (the book_items table). DM only,
+ * except the two mundane routes: any signed-in player may look up the
+ * catalogue's mundane items (rarity "mundane": rope, a longsword, plate) to add
+ * one to their own sheet. Magic items never reach a player this way.
  * The catalogue is read-only: the DM adds a copy to a treasury pile, and from
  * then on the copy is an ordinary treasury item, edited like any other.
  *
@@ -15,6 +18,8 @@
  *   POST   /api/book-items/import-books { books }  import whole 5etools books
  *   POST   /api/book-items/upload { file }         import a 5etools homebrew file (its JSON)
  *   DELETE /api/book-items/books/:code             remove one book
+ *   GET    /api/book-items/mundane?q=&limit=&offset=   mundane items only (any player)
+ *   GET    /api/book-items/mundane/:id             one mundane item, as treasury fields (any player)
  *   GET    /api/book-items/:id                     one item, as treasury fields
  *   POST   /api/book-items/:id/copy { tag }        a hidden copy in that treasury pile
  *
@@ -26,10 +31,11 @@ import { sanitizeFields } from './treasury.js';
 import { uaListRow } from '../../lib/ua-source.js';
 
 export default function register(app, ctx) {
-  const { ldb, genId, masterAuth, broadcast } = ctx;
+  const { ldb, genId, masterAuth, sessionAuth, broadcast } = ctx;
   const source = ctx.itemSource || defaultSource;
   const { toTreasuryFields, itemKind } = defaultSource;
   const deny = (req, res) => { if (masterAuth(req)) return false; res.status(401).json({ error: 'Unauthorized' }); return true; };
+  const denySession = (req, res) => { if ((sessionAuth && sessionAuth(req)) || masterAuth(req)) return false; res.status(401).json({ error: 'Unauthorized' }); return true; };
   const rowsOf = list => list.map(i => ({ ...i, kind: itemKind(i.data) }));
 
   app.get('/api/book-items', (req, res) => {
@@ -42,6 +48,31 @@ export default function register(app, ctx) {
         limit: parseInt(req.query.limit, 10) || 60, offset: parseInt(req.query.offset, 10) || 0,
       }));
     } catch (err) { console.error('GET /api/book-items:', err); res.status(500).json({ error: 'Server error' }); }
+  });
+
+  // Players: mundane items only. Registered before /api/book-items/:id, which
+  // would otherwise take "mundane" for an id.
+  app.get('/api/book-items/mundane', (req, res) => {
+    if (denySession(req, res)) return;
+    try {
+      res.set('Cache-Control', 'no-store');
+      const { rows, total } = ldb.searchBookItems({
+        q: String(req.query.q || '').slice(0, 100), source: String(req.query.source || '').slice(0, 40), rarity: 'mundane',
+        kind: String(req.query.kind || '').slice(0, 20),
+        limit: parseInt(req.query.limit, 10) || 60, offset: parseInt(req.query.offset, 10) || 0,
+      });
+      res.json({ rows: rows.map(r => ({ id: r.id, name: r.name, source: r.source, bookName: r.bookName, kind: r.kind })), total });
+    } catch (err) { console.error('GET /api/book-items/mundane:', err); res.status(500).json({ error: 'Server error' }); }
+  });
+
+  app.get('/api/book-items/mundane/:id', (req, res) => {
+    if (denySession(req, res)) return;
+    try {
+      const it = ldb.getBookItem(req.params.id);
+      if (!it || it.rarity !== 'mundane') return res.status(404).json({ error: 'Not found' });
+      res.set('Cache-Control', 'no-store');
+      res.json({ id: it.id, name: it.name, source: it.source, bookName: it.bookName, kind: it.kind, fields: toTreasuryFields(it.data) });
+    } catch (err) { console.error('GET /api/book-items/mundane/:id:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
   app.get('/api/book-items/sources', (req, res) => {

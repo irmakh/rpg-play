@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-07 00:50 */
+/* Written by Irmak Hakman — 2026-12-11 14:05 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -946,3 +946,13 @@ html.lamplit input.big[readonly]{color:var(--arc)}
 }
 /* A [hidden] box must stay hidden whatever display its own rule sets. */
 .turn-banner[hidden]{display:none!important}
+
+/* Item window: mundane items from the campaign's books (index-items.js) */
+.im-book-panel{margin-top:calc(6px*var(--fs, 1));border:1px solid var(--rule);border-radius:6px;padding:calc(6px*var(--fs, 1))}
+.im-book-panel input[type=search]{width:100%;box-sizing:border-box}
+.im-book-list{max-height:calc(200px*var(--fs, 1));overflow-y:auto;margin-top:calc(6px*var(--fs, 1))}
+.im-book-row{display:flex;align-items:baseline;gap:calc(8px*var(--fs, 1));width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--rule);color:inherit;font:inherit;padding:calc(5px*var(--fs, 1)) calc(4px*var(--fs, 1));cursor:pointer}
+.im-book-row:last-child{border-bottom:none}
+.im-book-row:hover,.im-book-row:focus-visible{background:var(--wash)}
+.im-book-row span{color:var(--ash);font-size:calc(11px * var(--fs, 1));margin-left:auto;white-space:nowrap}
+.im-book-hint{color:var(--ash);font-size:calc(12px * var(--fs, 1));padding:calc(4px*var(--fs, 1))}

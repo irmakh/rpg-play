@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-02 21:37
+// Written by Irmak Hakman — 2026-12-11 13:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -415,10 +415,34 @@ const SPELL_METAMAGIC = [
 /** Every Metamagic option, as a function so the server's vm copy can read it (a const is not). */
 function spellMetamagicList() { return SPELL_METAMAGIC.map(([key, name, cost]) => ({ key, name, cost })); }
 
-/** The Metamagic options this Sorcerer knows: [{ key, name, cost }]. */
+/**
+ * The Metamagic options named in the sheet's Features or Feats text, as a Set
+ * of keys. "Quickened Spell" counts anywhere; on a line that says Metamagic
+ * the first word alone does too ("Metamagic: Quickened, Twinned").
+ */
+function spellMetamagicInText(data) {
+  const d = data || {};
+  const keys = new Set();
+  const text = [d.features, d.feats].map(v => String(v || '')).join('\n');
+  if (!text.trim()) return keys;
+  for (const line of text.split(/\r?\n/)) {
+    const onMeta = /metamagic/i.test(line);
+    for (const [key, name] of SPELL_METAMAGIC) {
+      const word = name.split(' ')[0];
+      if (new RegExp('\\b' + word + '\\s+spell\\b', 'i').test(line) || (onMeta && new RegExp('\\b' + word + '\\b', 'i').test(line))) keys.add(key);
+    }
+  }
+  return keys;
+}
+
+/**
+ * The Metamagic options this Sorcerer knows: [{ key, name, cost }]. Ticked on
+ * the sheet, or named in its Features or Feats (spellMetamagicInText).
+ */
 function spellKnownMetamagic(data) {
   if (!spellCasterFlags(data).sorcerer) return [];
-  return SPELL_METAMAGIC.filter(([k]) => _spTruthy(data['mm-' + k])).map(([key, name, cost]) => ({ key, name, cost }));
+  const listed = spellMetamagicInText(data);
+  return SPELL_METAMAGIC.filter(([k]) => _spTruthy(data['mm-' + k]) || listed.has(k)).map(([key, name, cost]) => ({ key, name, cost }));
 }
 
 // ── Slots from level (v326) ───────────────────────────────────────────────────

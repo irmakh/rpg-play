@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-02 21:38
+// Written by Irmak Hakman — 2026-12-11 13:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -302,6 +302,20 @@ describe('class rules (v325): rituals, Warlock, Sorcerer', () => {
       { key: 'quickened', name: 'Quickened Spell', cost: 2 }, { key: 'twinned', name: 'Twinned Spell', cost: 1 }]);
     expect(S.spellKnownMetamagic({ ...d, class: 'Wizard' })).toEqual([]);
     expect(S.spellMetamagicList()).toHaveLength(10);
+  });
+
+  it('Sorcerer: Metamagic named in Features or Feats is known without ticking', () => {
+    const keys = d => S.spellKnownMetamagic({ class: 'Sorcerer', ...d }).map(m => m.key);
+    // A "Metamagic" line: the first word alone is enough.
+    expect(keys({ features: 'Font of Magic\nMetamagic: Quickened, Twinned' })).toEqual(['quickened', 'twinned']);
+    // The full name counts on any line; Windows line ends too; ticked boxes still count.
+    expect(keys({ features: 'Careful Spell\r\nSubtle Spell', 'mm-seeking': true })).toEqual(['careful', 'seeking', 'subtle']);
+    expect(keys({ feats: 'Metamagic Adept (Distant, Heightened)' })).toEqual(['distant', 'heightened']);
+    // A lone word off a Metamagic line is not Metamagic ("Empowered Evocation").
+    expect(keys({ features: 'Empowered Evocation\nCareful planning' })).toEqual([]);
+    // Only a Sorcerer.
+    expect(S.spellKnownMetamagic({ class: 'Wizard', features: 'Quickened Spell' })).toEqual([]);
+    expect([...S.spellMetamagicInText({ features: 'Metamagic: Extended' })]).toEqual(['extended']);
   });
 });
 

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-11 14:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -61,6 +61,9 @@ function openItemModal(id) {
   }
   itemTypeChange();
   itemAttuneChange();
+  // "From book…" is for adding only; it starts folded each time.
+  document.getElementById('im-book-wrap').style.display = id === null ? '' : 'none';
+  document.getElementById('im-book-panel').style.display = 'none';
   document.getElementById('item-modal').style.display = 'flex';
   setTimeout(() => document.getElementById('im-name').focus(), 50);
 }
@@ -68,6 +71,79 @@ function openItemModal(id) {
 function closeItemModal() {
   document.getElementById('item-modal').style.display = 'none';
   editingItemId = null;
+}
+
+// ── From book…: mundane items from the campaign's imported books ─────────────
+// GET /api/book-items/mundane lists only the catalogue's mundane items (rope,
+// a longsword, chain mail); the server never hands a player a magic item here.
+// Picking one fills this form; the player can change anything, then Save.
+let _imBookTimer = null;
+
+function toggleItemBookPicker() {
+  const panel = document.getElementById('im-book-panel');
+  const open = panel.style.display === 'none';
+  panel.style.display = open ? '' : 'none';
+  if (open) { itemBookSearch(); setTimeout(() => document.getElementById('im-book-q').focus(), 30); }
+}
+
+function itemBookSearchSoon() {
+  clearTimeout(_imBookTimer);
+  _imBookTimer = setTimeout(itemBookSearch, 250);
+}
+
+async function itemBookSearch() {
+  const list = document.getElementById('im-book-list');
+  const q = document.getElementById('im-book-q').value.trim();
+  try {
+    const res = await fetch(`/api/book-items/mundane?limit=40&q=${encodeURIComponent(q)}`, { headers: sheetAuthHeaders() });
+    if (!res.ok) { list.innerHTML = '<div class="im-book-hint">Could not load the items.</div>'; return; }
+    const { rows, total } = await res.json();
+    if (!rows.length) {
+      list.innerHTML = `<div class="im-book-hint">${q ? 'No mundane item by that name.' : 'No mundane items yet: your DM imports books in the Treasury (Books…).'}</div>`;
+      return;
+    }
+    list.innerHTML = rows.map(r => `<button type="button" class="im-book-row" role="option" onclick="pickItemFromBook(${esc(JSON.stringify(r.id))})">
+        ${esc(r.name)}<span>${esc(r.bookName || r.source)}</span></button>`).join('')
+      + (total > rows.length ? `<div class="im-book-hint">${total - rows.length} more: type to narrow it down.</div>` : '');
+  } catch {
+    list.innerHTML = '<div class="im-book-hint">Network error.</div>';
+  }
+}
+
+/** "15 gp" from copper pieces, as the treasury gives an item (blank for none). */
+function _imValueFromCp(cp) {
+  cp = parseInt(cp, 10) || 0;
+  if (!cp) return '';
+  if (cp % 100 === 0) return `${cp / 100} gp`;
+  if (cp % 10 === 0) return `${cp / 10} sp`;
+  return `${cp} cp`;
+}
+
+async function pickItemFromBook(id) {
+  try {
+    const res = await fetch(`/api/book-items/mundane/${encodeURIComponent(id)}`, { headers: sheetAuthHeaders() });
+    if (!res.ok) { setStatus('Could not load that item.', true); return; }
+    const { fields: f } = await res.json();
+    const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+    set('im-name', f.name || '');
+    set('im-type', ['armor', 'shield', 'weapon', 'potion', 'wondrous', 'other'].includes(f.itemType) ? f.itemType : 'other');
+    set('im-armor-type', f.armorType || 'light');
+    set('im-ac-base', f.acBase || 10);
+    set('im-value', _imValueFromCp(f.valueCp));
+    set('im-ac-bonus', f.itemType === 'shield' ? (parseInt(f.acBonus, 10) || 2) : 0);
+    set('im-weapon-atk', 0);
+    set('im-weapon-dmg', f.weaponDmg || '');
+    initItemPropsGrid(); setSelectedItemProps(f.weaponProperties || []);
+    set('im-charges', 0); set('im-charges-left', 0);
+    document.getElementById('im-req-attune').checked = false;
+    document.getElementById('im-attuned').checked = false;
+    set('im-notes', f.description || '');
+    itemTypeChange();
+    itemAttuneChange();
+    document.getElementById('im-book-panel').style.display = 'none';
+  } catch {
+    setStatus('Network error.', true);
+  }
 }
 
 // Everything an item holds comes from the sheet (the player's own, or an

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-11 13:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -63,7 +63,38 @@ function updateClassCards() {
     const s = spellSorcFrom(_spClassData());
     left.value = s ? `${s.left} / ${s.max}` : '';
   }
+  syncMetamagicFromFeatures();
 }
+
+/**
+ * Metamagic named in Features or Feats ("Metamagic: Quickened, Twinned", or
+ * "Quickened Spell" on its own line) is ticked by itself and locked: the text
+ * is what says the Sorcerer knows it (spellMetamagicInText in spell-data.js).
+ * Taken out of the text, a box this ticked is unticked again.
+ */
+function syncMetamagicFromFeatures() {
+  const v = k => document.querySelector(`[data-key="${k}"]`)?.value || '';
+  const listed = spellCasterFlags(_spClassData()).sorcerer
+    ? spellMetamagicInText({ features: v('features'), feats: v('feats') }) : new Set();
+  let changed = false;
+  for (const m of spellMetamagicList()) {
+    const box = document.querySelector(`[data-key="mm-${m.key}"]`);
+    if (!box) continue;
+    const on = listed.has(m.key);
+    if (on && !box.checked) { box.checked = true; box.dataset.mmAuto = '1'; changed = true; }
+    if (!on && box.dataset.mmAuto) { box.checked = false; changed = true; }
+    if (!on) delete box.dataset.mmAuto;
+    box.disabled = on;
+    box.parentElement.title = on ? 'Listed in Features or Feats' : '';
+  }
+  if (changed && !_applyingData) scheduleAutoSave();
+}
+
+// Typing in Features or Feats picks up Metamagic as it is written.
+document.addEventListener('input', e => {
+  const k = e.target && e.target.dataset ? e.target.dataset.key : '';
+  if (k === 'features' || k === 'feats') syncMetamagicFromFeatures();
+});
 
 function fillPactFromLevel() { autoFillSlots(true); }
 

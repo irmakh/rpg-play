@@ -1,4 +1,4 @@
-<!-- Written by Irmak Hakman — 2026-12-08 17:20 -->
+<!-- Written by Irmak Hakman — 2026-12-11 14:05 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -398,7 +398,7 @@
           <label><input type="checkbox" data-key="mm-twinned"> Twinned Spell <span>(1)</span></label>
         </div>
       </div>
-      <p class="sp-hint">Sorcery points come back on a long rest. Metamagic you know is offered in the Cast a Spell window and paid from these points.</p>
+      <p class="sp-hint">Sorcery points come back on a long rest. Metamagic you know is offered in the Cast a Spell window and paid from these points. Metamagic named in Features or Feats (e.g. "Metamagic: Quickened, Twinned") is ticked by itself.</p>
     </div></div>
 
     <div class="card"><div class="ct ct-row"><span>Spells</span>
@@ -772,6 +772,14 @@
   <div class="modal-box" style="max-width:calc(460px*var(--fs, 1));width:92%">
     <div class="ct" id="item-modal-title">Add Item</div>
     <div class="modal-body" style="max-height:70vh;overflow-y:auto">
+      <!-- Mundane items from the campaign's imported books (index-items.js); adding only -->
+      <div id="im-book-wrap" style="display:none;margin-bottom:calc(8px*var(--fs, 1))">
+        <button type="button" class="char-btn" id="im-book-btn" onclick="toggleItemBookPicker()" title="Rope, a longsword, chain mail… from the books your DM imported">From book…</button>
+        <div id="im-book-panel" class="im-book-panel" style="display:none">
+          <input type="search" id="im-book-q" placeholder="Search mundane items…" aria-label="Search mundane items from books" oninput="itemBookSearchSoon()">
+          <div id="im-book-list" class="im-book-list" role="listbox" aria-label="Mundane items"></div>
+        </div>
+      </div>
       <div class="field"><label class="lbl">Name</label><input type="text" id="im-name" placeholder="Item name…"></div>
       <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
         <div class="field"><label class="lbl">Type</label>

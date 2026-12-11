@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 11:59
+// Written by Irmak Hakman — 2026-12-11 14:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -57,6 +57,7 @@ beforeEach(() => {
   registerBookItems(app, {
     ldb, genId: () => crypto.randomUUID(),
     masterAuth: req => req.headers['x-test-role'] === 'dm',
+    sessionAuth: req => ['dm', 'player'].includes(req.headers['x-test-role']),
     broadcast: (event, payload) => broadcasts.push({ event, payload }),
     itemSource: {
       listItemBooks: () => S.listItemBooks(fakeFetch),
@@ -251,4 +252,41 @@ describe('Unearthed Arcana playtest documents', () => {
     expect(r.status).toBe(400);
     expect(r.body.error).toMatch(/Unknown book/);
   }));
+});
+
+describe('players: mundane items only', () => {
+  const player = r => r.set('X-Test-Role', 'player');
+  const importBoth = () => dm(request(app).post('/api/book-items/import-books')).send({ books: ['XDMG', 'XPHB'] });
+
+  it('lists only mundane items to a signed-in player, never magic ones', async () => {
+    await importBoth();
+    const r = await player(request(app).get('/api/book-items/mundane'));
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ total: 2, rows: [
+      expect.objectContaining({ name: 'Javelin', source: 'XPHB', kind: 'weapon' }),
+      expect.objectContaining({ name: 'Rope', source: 'XPHB', kind: 'other' }),
+    ] });
+    expect(r.body.rows[0].rarity).toBeUndefined();
+    expect((await player(request(app).get('/api/book-items/mundane?q=rope'))).body.rows.map(i => i.name)).toEqual(['Rope']);
+    // A search for a magic item finds nothing.
+    expect((await player(request(app).get('/api/book-items/mundane?q=cloak'))).body.total).toBe(0);
+  });
+
+  it('gives a player the fields of a mundane item, and refuses a magic one', async () => {
+    await importBoth();
+    const jav = (await player(request(app).get('/api/book-items/mundane?q=javelin'))).body.rows[0];
+    const r = await player(request(app).get(`/api/book-items/mundane/${jav.id}`));
+    expect(r.status).toBe(200);
+    expect(r.body.fields).toMatchObject({ name: 'Javelin', itemType: 'weapon', weaponDmg: '1d6 piercing' });
+    const cloak = (await search('?q=cloak')).rows[0];
+    expect((await player(request(app).get(`/api/book-items/mundane/${cloak.id}`))).status).toBe(404);
+    // The DM-only routes stay DM-only.
+    expect((await player(request(app).get(`/api/book-items/${cloak.id}`))).status).toBe(401);
+    expect((await player(request(app).get('/api/book-items'))).status).toBe(401);
+  });
+
+  it('is for signed-in users only', async () => {
+    expect((await request(app).get('/api/book-items/mundane')).status).toBe(401);
+    expect((await request(app).get('/api/book-items/mundane/x')).status).toBe(401);
+  });
 });

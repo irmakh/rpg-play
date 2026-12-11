@@ -21,6 +21,18 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [403] — 2026-12-11 — Metamagic from Features; players add mundane items from books
+
+- **Players can add mundane items from the books** your DM imported: in **+ Add Item / Armor**,
+  **From book…** searches the campaign's mundane items (rope, a longsword, chain mail, tools)
+  and fills in the form: type, armour AC, weapon damage and properties, value and description.
+  Change anything, then Save. Magic items never show there; they still come from the DM.
+- A **Sorcerer** whose **Features** or **Feats** name Metamagic options now knows them without
+  ticking anything: "Metamagic: Quickened, Twinned", "Metamagic Adept (Distant, Heightened)" or
+  "Careful Spell" on its own line. The **Metamagic you know** boxes tick themselves and lock;
+  taking a name out of the text unticks the box again. The Cast a Spell window offers them on
+  the sheet, the map screen and the console alike.
+
 ## [402] — 2026-12-11 — Every playtest version, release dates, and everyday gear
 
 - **Import from books** (spells, class features & feats, 3rd Party monsters, 3rd Party
