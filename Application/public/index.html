@@ -1,4 +1,4 @@
-<!-- Written by Irmak Hakman — 2026-12-11 14:05 -->
+<!-- Written by Irmak Hakman — 2026-12-11 16:00 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -382,6 +382,14 @@
         <button type="button" class="char-btn" onclick="fontSlotToPoints()" title="Spend a slot, gain points equal to its level">Slot &rarr; points</button>
         <button type="button" class="char-btn" onclick="fontPointsToSlot()" title="Spend points to get back a spent slot (level 1: 2, 2: 3, 3: 5, 4: 6, 5: 7)">Points &rarr; slot</button>
         <span id="font-msg" class="sp-hint" role="status"></span>
+      </div>
+      <!-- Innate Sorcery (index-spells.js renderInnate; rules in spell-data.js) -->
+      <div class="sp-font sp-innate">
+        <span class="lbl">Innate Sorcery</span>
+        <span id="innate-status" class="sp-hint" role="status"></span>
+        <button type="button" class="char-btn" id="innate-start" onclick="innateAction('start')" title="Bonus Action: for 1 minute, +1 to your Sorcerer spells' save DC and advantage on their attack rolls">Start</button>
+        <button type="button" class="char-btn" id="innate-end" onclick="innateAction('end')" title="End Innate Sorcery now">End</button>
+        <input type="hidden" data-key="innate-used"><input type="hidden" data-key="innate-on"><input type="hidden" data-key="innate-rounds">
       </div>
       <div class="sp-mm">
         <span class="lbl">Metamagic you know <span style="color:var(--ash)">(points each)</span></span>

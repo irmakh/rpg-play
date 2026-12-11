@@ -21,6 +21,20 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [405] — 2026-12-11 — Innate Sorcery
+
+- A **Sorcerer** can start **Innate Sorcery** from the Cast a Spell window (sheet, map screen
+  and console): tick *Start Innate Sorcery* and it starts with the spell, taking the Bonus
+  Action. The Sorcery Points card on the sheet also has **Start** and **End** buttons, and shows
+  uses left and rounds left.
+- While it is active, Sorcerer spells get **+1 to the spell save DC** and **advantage on spell
+  attacks**. The cast window shows both, the spell card in chat says Innate Sorcery, and its
+  Attack button rolls with advantage. Spells from another class, a feat, species or item get
+  nothing.
+- The game remembers it: **2 uses**, back on a Long Rest. From Sorcerer level 7 (Sorcery
+  Incarnate), 2 sorcery points start it when no use is left. It lasts **10 rounds**, counted at the
+  start of the Sorcerer's turns in combat, and ends when combat ends, on any rest, or with End.
+
 ## [404] — 2026-12-11 — Alert counts toward initiative
 
 - The **Alert** feat now adds to **Initiative** by itself when the sheet lists it in Feats,

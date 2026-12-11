@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 15:10
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -49,6 +49,7 @@ export default function register(app, ctx) {
       const STAT_KEYS   = ['init','init-bonus','sp-atk','ac','prof-bonus','pb','proficiency','passive-perception','pp','sp-dc','speed','hpcur','hpmax','hptemp','sp-no-prep',
                            // Warlock pact slots, Sorcerer points and the Metamagic it knows (v325)
                            'pact-slots','pact-level','pact-used','sorc-points','sorc-used', ...SD.spellMetamagicList().map(m => 'mm-' + m.key),
+                           'innate-used','innate-on','innate-rounds',   // Innate Sorcery (v405)
                            // Coins, for the Items tab's coins line and Give coins (v356). pp2 is platinum.
                            'cp','sp','ep','gp','pp2'];
       const META_KEYS   = ['race','race-name','class','class-name','class-1','subclass','subclass-1','level','total-level','char-level',
@@ -191,9 +192,12 @@ export default function register(app, ctx) {
         data._items = JSON.stringify(its);
         for (let i = 1; i <= 9; i++) if (data[`slot-${i}-used`] !== undefined) data[`slot-${i}-used`] = '0';
         if (data['sorc-used'] !== undefined) data['sorc-used'] = '0';
+        if (data['innate-used'] !== undefined) data['innate-used'] = '0';   // Innate Sorcery uses (v405)
       }
       // Pact slots come back on any rest.
       if (data['pact-used'] !== undefined) data['pact-used'] = '0';
+      // Innate Sorcery lasts a minute: any rest ends it.
+      if (data['innate-on']) { data['innate-on'] = ''; data['innate-rounds'] = '0'; }
       // Spells' own uses. Only spell objects carry them; a sheet still holding
       // the pre-v320 array rows has none, and is left exactly as it is.
       if (data._spells !== undefined) {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 18:40
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -263,6 +263,7 @@ let sCastOpt = null;     // index into its options
 let sCastFor = null;     // the character it was chosen for
 let sCastBusy = false;
 let sCastMeta = new Set();   // Metamagic chosen for this cast (Sorcerer)
+let sCastInnate = false;     // start Innate Sorcery with this cast (Sorcerer, v405)
 
 function sCastOpen(idx) {
   const s = sSheetSpells()[idx];
@@ -273,6 +274,7 @@ function sCastOpen(idx) {
   sCastOpt = how.options.indexOf(how.best);
   sCastFor = sSheetCharId();
   sCastMeta = new Set();
+  sCastInnate = false;
   if (sTokenPane !== 'spells') sSetTokenPane('spells'); else sSheetRepaint();
   setTimeout(() => sEl('s-cast-go')?.focus(), 0);
 }
@@ -315,6 +317,29 @@ function sCastMetaHTML() {
     }).join('');
 }
 
+// Innate Sorcery (v405): start it with this cast (a Bonus Action), or see it
+// is on. Rules in spell-data.js (spellInnateFrom / spellInnateBonus).
+function sCastInnateToggle() {
+  const busy = spellKnownMetamagic(sQrollData).filter(x => sCastMeta.has(x.key)).reduce((n, x) => n + x.cost, 0);
+  if (!sCastInnate && !spellInnateStart(sQrollData, busy).can) return;
+  sCastInnate = !sCastInnate;
+  sSheetRepaint();
+}
+function sCastInnateHTML(s) {
+  const inn = typeof spellInnateFrom === 'function' ? spellInnateFrom(sQrollData) : null;
+  if (!inn) return '';
+  const fx = spellIsSorcererSpell(s, sQrollData) ? '+1 spell save DC, advantage on the spell attack' : 'not a Sorcerer spell: no benefit';
+  if (inn.active) return `<h3 class="p-h">Innate Sorcery active${inn.rounds ? ` · ${inn.rounds} rounds left` : ''}</h3><p class="p-cast-fx">${esc(fx)}</p>`;
+  const busy = spellKnownMetamagic(sQrollData).filter(x => sCastMeta.has(x.key)).reduce((n, x) => n + x.cost, 0);
+  const st = spellInnateStart(sQrollData, busy);
+  const can = st.can || sCastInnate;
+  const pay = st.payWith === 'points' || (sCastInnate && !inn.left) ? `${inn.points} sorcery points` : `${inn.left} of ${inn.max} left`;
+  return `<h3 class="p-h">Innate Sorcery</h3>`
+    + `<button type="button" class="p-roll p-cast-opt${sCastInnate ? ' on' : ''}${can ? '' : ' off'}" ${can ? `onclick="sCastInnateToggle()" aria-pressed="${sCastInnate}"` : 'disabled'}>`
+    + `<span class="lbl">Start (Bonus Action, ${esc(pay)})</span><span class="val">${sCastInnate ? '●' : ''}</span></button>`
+    + `<p class="p-cast-fx">${esc(can ? 'For 1 minute: ' + fx : st.reason)}</p>`;
+}
+
 function sCastViewHTML() {
   const s = sSheetSpells()[sCastIdx];
   if (!s) { sCastIdx = null; return ''; }
@@ -330,9 +355,12 @@ function sCastViewHTML() {
     + `><span class="lbl">${esc(o.label)}</span><span class="val">${o === opt ? '●' : ''}</span></button>`).join('');
   const lv = opt && (opt.mode === 'slot' || opt.mode === 'pact') ? opt.level : s.level;
   const info = spellCastInfo(s, null, lv, parseInt(sQrollData.level || sQrollData['total-level'], 10) || 1);
+  const innNow = typeof spellInnateFrom === 'function' ? spellInnateFrom(sQrollData) : null;
+  const boost = innNow ? spellInnateBonus(s, sQrollData, innNow.active || sCastInnate) : { dc: 0, advantage: false };
+  const dcNum = parseInt(sQrollData['sp-dc'], 10);
   const fx = [
-    info.attack ? `${info.attack === 'melee' ? 'Melee' : 'Ranged'} spell attack ${sQrollData['sp-atk'] || ''}` : '',
-    info.save ? `DC ${sQrollData['sp-dc'] || '?'} ${info.save} save` : '',
+    info.attack ? `${info.attack === 'melee' ? 'Melee' : 'Ranged'} spell attack ${sQrollData['sp-atk'] || ''}${boost.advantage ? ' with advantage' : ''}` : '',
+    info.save ? `DC ${boost.dc && Number.isFinite(dcNum) ? dcNum + boost.dc : (sQrollData['sp-dc'] || '?')} ${info.save} save` : '',
     info.damage ? `${info.healing ? 'Healing' : 'Damage'} ${info.damage}${info.damageType && !info.healing ? ' ' + info.damageType : ''}` : '',
   ].filter(Boolean).map(esc).join(' · ');
   const comp = spellComponentsLabel(s);
@@ -348,6 +376,7 @@ function sCastViewHTML() {
     ${options}
     ${fx ? `<p class="p-cast-fx">${fx}</p>` : ''}
     ${opt && opt.mode !== 'ritual' ? sCastMetaHTML() : ''}
+    ${sCastInnateHTML(s)}
     <div class="p-inline pad p-cast-go">
       <button type="button" class="c-btn primary" id="s-cast-go" onclick="sCastGo()" ${opt && !sCastBusy ? '' : 'disabled'}>Cast ${esc(s.name)}${esc(up)}</button>
       <button type="button" class="c-btn" onclick="sSheetPostSpell(${sCastIdx})">Post text</button>
@@ -368,7 +397,7 @@ async function sCastGo() {
       method: 'POST', headers: sAuthHeaders(),
       body: JSON.stringify({ spellId: s.id, name: s.name, level: s.level, mode: opt.mode,
                              slotLevel: opt.mode === 'slot' ? opt.level : undefined,
-                             metamagic: opt.mode === 'ritual' ? [] : [...sCastMeta] }),
+                             metamagic: opt.mode === 'ritual' ? [] : [...sCastMeta], innate: sCastInnate }),
     });
     const out = await res.json().catch(() => ({}));
     sCastBusy = false;

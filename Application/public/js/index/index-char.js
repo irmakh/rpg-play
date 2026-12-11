@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 17:20
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -253,6 +253,9 @@ function applyPartial(keys, d) {
   // Worked-out fields count as saved only when the stored copy matches them.
   _keepDerivedUnsaved(d);
   if (typeof ftSheetRefresh === 'function') ftSheetRefresh();   // feature chips (feature-info.js)
+  // Sorcery points or Innate Sorcery changed elsewhere (a cast on the map, a
+  // round passing in combat): the Sorcery Points card shows it (v405).
+  if (keys.some(k => /^(sorc-|innate-)/.test(k)) && typeof updateClassCards === 'function') updateClassCards();
 }
 
 // ── API + Password state ───────────────────────────────────────────────────────

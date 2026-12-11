@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 02:30
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -127,18 +127,57 @@ export default function register(app, ctx) {
         }
       }
       if (nextId) {
+        const innateTicked = new Set();   // two tokens of one character: tick once
         for (const t of ldb.getTableTokensByInitId(nextId)) {
           const fields = {};
           const live = pruneTimers(t.condTimers, t.conditions);
           if (Object.keys(live).length) fields.condTimers = JSON.stringify(markTurnStart(live));
           // A new turn: action, bonus action and reaction back (v395).
           if (turnUseSpent(t)) fields.turnUse = '{}';
+          // Innate Sorcery: one round less at the start of the Sorcerer's turn (v405).
+          if (!rewind && t.type === 'character' && t.linkedId && !innateTicked.has(String(t.linkedId))) {
+            innateTicked.add(String(t.linkedId));
+            tickInnate(String(t.linkedId));
+          }
           if (!Object.keys(fields).length) continue;
           ldb.updateTableToken(t.id, fields);
           announce({ ...t, ...fields });
         }
       }
     } catch (err) { console.error('onTurnChange:', err); }
+  };
+
+  // ── Innate Sorcery's minute (v405) ─────────────────────────────────────────
+  // Kept on the character sheet (innate-on, innate-rounds; spell-data.js).
+  // Counted down at the start of each of the Sorcerer's turns: started on
+  // their turn with 10 rounds, it ends at the start of their 10th turn after.
+  function writeInnate(charId, data, changed) {
+    Object.assign(data, changed);
+    ldb.updateCharacter(charId, { dataJson: JSON.stringify(data) });
+    ctx.broadcast('characters', { action: 'updated', id: charId, keys: Object.keys(changed) });
+  }
+  function tickInnate(charId) {
+    const char = typeof ldb.getCharacter === 'function' ? ldb.getCharacter(charId) : null;
+    if (!char) return;
+    let data = {};
+    try { data = JSON.parse(char.dataJson || '{}'); } catch { return; }
+    if (!data['innate-on']) return;
+    const left = (parseInt(data['innate-rounds'], 10) || 0) - 1;
+    writeInnate(charId, data, left > 0 ? { 'innate-rounds': String(left) } : { 'innate-on': '', 'innate-rounds': '0' });
+  }
+  /** Combat ended or was cleared: every Innate Sorcery on the map ends with it. */
+  ctx.endInnateAll = () => {
+    const seen = new Set();
+    for (const t of ldb.listTableTokens()) {
+      const id = t.type === 'character' && t.linkedId ? String(t.linkedId) : '';
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const char = typeof ldb.getCharacter === 'function' ? ldb.getCharacter(id) : null;
+      if (!char) continue;
+      let data = {};
+      try { data = JSON.parse(char.dataJson || '{}'); } catch { continue; }
+      if (data['innate-on']) writeInnate(id, data, { 'innate-on': '', 'innate-rounds': '0' });
+    }
   };
 
   // ── Action economy (v395) ──────────────────────────────────────────────────

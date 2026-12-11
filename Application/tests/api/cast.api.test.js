@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:35
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -426,5 +426,68 @@ describe('the DM gives a monster as a companion', () => {
     expect(companionsOf('wiz')).toEqual([]);
     expect((await give('wiz', 'no-such-monster')).status).toBe(404);
     expect((await give('nobody', 'mon-wolf')).status).toBe(404);
+  });
+});
+
+// Innate Sorcery (v405): a Bonus Action, 2 uses per Long Rest, then +1 DC and
+// advantage on the Sorcerer's spell attacks while it lasts.
+describe('Innate Sorcery', () => {
+  const innate = (action, who = 'player') => {
+    let r = request(app).post('/api/characters/wiz/innate').set('X-Test-Role', who);
+    if (who === 'player') r = r.set('X-Test-Char', 'wiz');
+    return r.send({ action });
+  };
+  // A second sheet for the same character, without creating it again.
+  const reset = d => ldb.updateCharacter('wiz', { dataJson: JSON.stringify({ level: '9', 'sp-atk': '+7', 'sp-dc': '15',
+    _spells: JSON.stringify([FIREBALL, MISTY, DETECT, BOLT, SHIELD]), ...d }) });
+
+  it('starts with a cast: a use spent, +1 DC on the card, advantage on the attack', async () => {
+    seed({ class: 'Sorcerer 9', 'sorc-points': '9', 'sorc-used': '0' });
+    const r = await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 3, innate: true });
+    expect(r.status).toBe(200);
+    expect(stored()).toMatchObject({ 'innate-used': '1', 'innate-on': '1', 'innate-rounds': '10' });
+    expect(r.body.entry).toMatchObject({ saveDc: '16', innate: true, innateStarted: 'use' });
+    expect(r.body.keys).toEqual(expect.arrayContaining(['innate-used', 'innate-on', 'innate-rounds']));
+    // Already active: the next spell gets it without starting it again.
+    const bolt = await cast({ spellId: 'sp-bolt', mode: 'cantrip' });
+    expect(bolt.body.entry).toMatchObject({ attackBonus: '+7', advantage: true, innate: true });
+    expect(bolt.body.entry.innateStarted).toBeUndefined();
+    expect((await cast({ spellId: 'sp-bolt', mode: 'cantrip', innate: true })).status).toBe(409);   // already active
+  });
+
+  it('has 2 uses; at level 7 two sorcery points start it when none is left', async () => {
+    seed({ class: 'Sorcerer 5', 'innate-used': '2', 'sorc-points': '5' });
+    const r = await cast({ spellId: 'sp-bolt', mode: 'cantrip', innate: true });
+    expect(r.status).toBe(409);
+    expect(r.body.error).toMatch(/No uses left/);
+    reset({ class: 'Sorcerer 7', 'innate-used': '2', 'sorc-points': '7', 'sorc-used': '4' });
+    const ok = await cast({ spellId: 'sp-bolt', mode: 'cantrip', innate: true });
+    expect(ok.status).toBe(200);
+    expect(stored()).toMatchObject({ 'sorc-used': '6', 'innate-used': '2', 'innate-on': '1' });
+    expect(ok.body.entry.innateStarted).toBe('points');
+  });
+
+  it('gives nothing to a spell from another class, and is refused to a non-Sorcerer', async () => {
+    seed({ class: 'Sorcerer 3 / Wizard 2', 'innate-on': '1', 'innate-rounds': '5',
+      _spells: JSON.stringify([{ ...FIREBALL, source: { kind: 'class', detail: 'Wizard' } }]) });
+    const r = await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 3 });
+    expect(r.body.entry.saveDc).toBe('15');
+    expect(r.body.entry.innate).toBeUndefined();
+    reset({ class: 'Wizard' });
+    expect((await cast({ spellId: 'sp-bolt', mode: 'cantrip', innate: true })).status).toBe(409);
+    expect((await innate('start')).status).toBe(400);
+  });
+
+  it('starts and ends on its own (POST /innate), for the owner or the DM only', async () => {
+    seed({ class: 'Sorcerer 3' });
+    ldb.createTableToken('t-wiz', { name: 'Aliyr', type: 'character', linkedId: 'wiz' });
+    const r = await innate('start');
+    expect(r.status).toBe(200);
+    expect(r.body.data).toEqual({ 'innate-on': '1', 'innate-rounds': '10', 'innate-used': '1' });
+    expect((await innate('start')).status).toBe(409);
+    expect((await innate('end', 'dm')).body.data).toEqual({ 'innate-on': '', 'innate-rounds': '0' });
+    expect(stored()['innate-used']).toBe('1');
+    expect((await request(app).post('/api/characters/wiz/innate').send({ action: 'start' })).status).toBe(401);
+    expect((await request(app).post('/api/characters/wiz/innate').set('X-Test-Role', 'player').set('X-Test-Char', 'other').send({ action: 'start' })).status).toBe(401);
   });
 });

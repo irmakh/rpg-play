@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:25
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -29,6 +29,12 @@ import { isSummonSpell, summonCandidates, candidateSummary, upsertCompanion } fr
 
 const MODES = new Set(['slot', 'pact', 'free', 'ritual', 'cantrip']);
 const MAX_DESC = 8000;
+
+/** The spell save DC on a card: the sheet's, plus Innate Sorcery's +1 when it applies. */
+function innateDc(dc, plus) {
+  const n = parseInt(dc, 10);
+  return (plus && Number.isFinite(n) ? String(n + plus) : String(dc ?? '')).slice(0, 4);
+}
 
 export default function register(app, ctx) {
   const { ldb, genId, masterAuth, sessionAuth, charAuth, getCharacter, broadcast } = ctx;
@@ -143,6 +149,48 @@ export default function register(app, ctx) {
     } catch (err) { console.error('POST /api/characters/:id/summon:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
+  // POST /api/characters/:id/innate { action: 'start' | 'end' } — Innate
+  // Sorcery on its own, not with a cast (v405). Starting takes a use (or 2
+  // sorcery points from level 7) and, in combat, the bonus action; ending it
+  // early costs nothing.
+  app.post('/api/characters/:id/innate', async (req, res) => {
+    try {
+      const charId = String(req.params.id);
+      if (!masterAuth(req)) {
+        if (!sessionAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
+        const st = await charAuth(charId, req);
+        if (st !== 200) return res.status(st).json({ error: st === 404 ? 'Not found' : 'Unauthorized' });
+      }
+      const action = String((req.body || {}).action || '');
+      if (action !== 'start' && action !== 'end') return res.status(400).json({ error: 'action must be start or end' });
+      const char = await getCharacter(charId);
+      if (!char) return res.status(404).json({ error: 'Not found' });
+      let data = {};
+      try { data = JSON.parse(char.dataJson || '{}'); } catch {}
+      if (!SD.spellInnateFrom(data)) return res.status(400).json({ error: 'Only a Sorcerer has Innate Sorcery.' });
+      let changed;
+      if (action === 'start') {
+        const st = SD.spellInnateStart(data, 0);
+        if (!st.can) return res.status(409).json({ error: st.reason, code: 'SPENT' });
+        changed = SD.spellInnateStartKeys(data, st.payWith);
+      } else {
+        changed = { 'innate-on': '', 'innate-rounds': '0' };
+      }
+      Object.assign(data, changed);
+      ldb.updateCharacter(charId, { dataJson: JSON.stringify(data) });
+      const keys = Object.keys(changed);
+      broadcast('characters', { action: 'updated', id: charId, keys });
+      if (action === 'start' && typeof ctx.spendTurnUse === 'function') {
+        for (const t of ldb.listTableTokens()) {
+          if ((t.type === 'character' || t.type === 'npc') && String(t.linkedId || '') === charId) {
+            try { ctx.spendTurnUse(t, ['bonus']); } catch (e) { console.error('spendTurnUse (innate):', e); }
+          }
+        }
+      }
+      res.json({ ok: true, keys, data: changed });
+    } catch (err) { console.error('POST /api/characters/:id/innate:', err); res.status(500).json({ error: 'Server error' }); }
+  });
+
   app.post('/api/characters/:id/cast', async (req, res) => {
     try {
       const charId = String(req.params.id);
@@ -196,6 +244,10 @@ export default function register(app, ctx) {
         const sorc = SD.spellSorcFrom(data);
         if (!sorc || sorc.left < points) return res.status(409).json({ error: `Not enough sorcery points (${points} needed, ${sorc ? sorc.left : 0} left).`, code: 'SPENT' });
       }
+      // Innate Sorcery started with this cast (v405): a use, or 2 sorcery
+      // points from level 7, checked before anything is spent.
+      const innateStart = b.innate ? SD.spellInnateStart(data, points) : null;
+      if (innateStart && !innateStart.can) return res.status(409).json({ error: innateStart.reason, code: 'SPENT' });
 
       // Spend it.
       const keys = [];
@@ -203,6 +255,11 @@ export default function register(app, ctx) {
         data['sorc-used'] = String((parseInt(data['sorc-used'], 10) || 0) + points);
         keys.push('sorc-used');
       }
+      if (innateStart) {
+        for (const [k, v] of Object.entries(SD.spellInnateStartKeys(data, innateStart.payWith))) { data[k] = v; if (!keys.includes(k)) keys.push(k); }
+      }
+      // While Innate Sorcery is active, the Sorcerer's spells: +1 DC, advantage on the attack.
+      const innate = SD.spellInnateBonus(sp, data);
       if (mode === 'pact') {
         data['pact-used'] = String((parseInt(data['pact-used'], 10) || 0) + 1);
         keys.push('pact-used');
@@ -246,8 +303,11 @@ export default function register(app, ctx) {
         desc: String(SD.spellDescHTML(sp) || '').slice(0, MAX_DESC),
         attack: info.attack,
         attackBonus: info.attack ? String(data['sp-atk'] ?? '').slice(0, 8) : '',
+        ...(info.attack && innate.advantage ? { advantage: true } : {}),
         save: info.save,
-        saveDc: info.save ? String(data['sp-dc'] ?? '').slice(0, 4) : '',
+        saveDc: info.save ? innateDc(data['sp-dc'], innate.dc) : '',
+        ...(innate.dc ? { innate: true } : {}),
+        ...(innateStart ? { innateStarted: innateStart.payWith } : {}),
         damage: info.damage,
         damageType: info.damageType,
         healing: info.healing,
@@ -267,6 +327,10 @@ export default function register(app, ctx) {
       // and a slot spell counts against their turn (combat.js, v395).
       if (typeof ctx.spendCastTurnUse === 'function') {
         try { ctx.spendCastTurnUse(casterToks(), sp.cast, mode); } catch (e) { console.error('spendCastTurnUse:', e); }
+      }
+      // Starting Innate Sorcery takes the bonus action.
+      if (innateStart && typeof ctx.spendTurnUse === 'function') {
+        for (const t of casterToks()) { try { ctx.spendTurnUse(t, ['bonus']); } catch (e) { console.error('spendTurnUse (innate):', e); } }
       }
 
       ctx.notify?.({

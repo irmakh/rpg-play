@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 15:10
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -858,6 +858,17 @@ describe('POST /api/characters/:id/action-rest', () => {
     expect(used(ldb, 1)).toBe(0);
     expect(used(ldb, 2)).toBe(1);
     expect(used(ldb, 3)).toBe(1);
+  });
+
+  it('Innate Sorcery: any rest ends it, a long rest gives the uses back (v405)', async () => {
+    const { app, ldb } = makeApp();
+    const sheet = () => JSON.parse(ldb.getCharacter('s1').dataJson);
+    ldb.createCharacter('s1', { name: 'Sorc', createdAt: new Date().toISOString(),
+      dataJson: JSON.stringify({ class: 'Sorcerer 3', 'innate-used': '2', 'innate-on': '1', 'innate-rounds': '6' }) });
+    await dm(request(app).post('/api/characters/s1/action-rest')).send({ type: 'short' });
+    expect(sheet()).toMatchObject({ 'innate-on': '', 'innate-rounds': '0', 'innate-used': '2' });
+    await dm(request(app).post('/api/characters/s1/action-rest')).send({ type: 'long' });
+    expect(sheet()['innate-used']).toBe('0');
   });
 
   it('long rest resets both short- and long-recharge actions', async () => {

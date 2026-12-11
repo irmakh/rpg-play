@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 15:10
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -302,6 +302,27 @@ describe('class rules (v325): rituals, Warlock, Sorcerer', () => {
       { key: 'quickened', name: 'Quickened Spell', cost: 2 }, { key: 'twinned', name: 'Twinned Spell', cost: 1 }]);
     expect(S.spellKnownMetamagic({ ...d, class: 'Wizard' })).toEqual([]);
     expect(S.spellMetamagicList()).toHaveLength(10);
+  });
+
+  it('Innate Sorcery: uses, Sorcery Incarnate, and which spells it improves', () => {
+    expect(S.spellInnateFrom({ class: 'Wizard' })).toBeNull();
+    expect(S.spellInnateFrom({ class: 'Sorcerer', level: '3' })).toMatchObject({ max: 2, used: 0, left: 2, active: false, incarnate: false });
+    expect(S.spellInnateStart({ class: 'Sorcerer 3' }, 0)).toMatchObject({ can: true, payWith: 'use' });
+    expect(S.spellInnateStart({ class: 'Sorcerer 3', 'innate-used': '2', 'sorc-points': '3' }, 0).can).toBe(false);
+    // Level 7: two sorcery points, counting what Metamagic already spends.
+    const lvl7 = { class: 'Sorcerer 7', 'innate-used': '2', 'sorc-points': '7', 'sorc-used': '3' };
+    expect(S.spellInnateStart(lvl7, 0)).toMatchObject({ can: true, payWith: 'points' });
+    expect(S.spellInnateStart(lvl7, 3).can).toBe(false);
+    expect(S.spellInnateStart({ class: 'Sorcerer', 'innate-on': '1' }, 0).reason).toMatch(/already active/);
+    expect(S.spellInnateStartKeys({ 'innate-used': '1' }, 'use')).toEqual({ 'innate-on': '1', 'innate-rounds': '10', 'innate-used': '2' });
+    expect(S.spellInnateStartKeys({ 'sorc-used': '3' }, 'points')).toEqual({ 'innate-on': '1', 'innate-rounds': '10', 'sorc-used': '5' });
+    const on = { class: 'Sorcerer 3 / Wizard 2', 'innate-on': '1' };
+    expect(S.spellInnateBonus({}, on)).toEqual({ dc: 1, advantage: true });
+    expect(S.spellInnateBonus({ source: { kind: 'subclass', detail: 'Clockwork Soul' } }, on).dc).toBe(1);
+    expect(S.spellInnateBonus({ source: { kind: 'class', detail: 'Wizard' } }, on).dc).toBe(0);
+    expect(S.spellInnateBonus({ source: { kind: 'feat', detail: 'Magic Initiate' } }, on).dc).toBe(0);
+    expect(S.spellInnateBonus({}, { class: 'Sorcerer' })).toEqual({ dc: 0, advantage: false });
+    expect(S.spellInnateBonus({}, { class: 'Sorcerer' }, true).advantage).toBe(true);   // being started with this cast
   });
 
   it('Alert adds to initiative from Feats, Features or Traits', () => {

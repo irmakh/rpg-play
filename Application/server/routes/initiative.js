@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:25
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -246,6 +246,7 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       ldb.setInitState('');
       ctx.clearTurnUse?.();
+      ctx.endInnateAll?.();   // Innate Sorcery ends with the fight (v405)
       broadcast('initiative', { action: 'end' });
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
@@ -258,6 +259,7 @@ export default function register(app, ctx) {
       ldb.clearInitEntries();
       ldb.setInitState('');
       ctx.clearTurnUse?.();
+      ctx.endInnateAll?.();
       broadcast('initiative', { action: 'clear' });
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }

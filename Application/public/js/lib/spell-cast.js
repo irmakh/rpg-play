@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:40
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -107,7 +107,7 @@ async function openMonsterSpellCast(opts) {
 }
 
 function _spcShow(opts, data, rows) {
-  _spc = { opts, data, rows, filter: 'all', query: '', sel: -1, option: null, busy: false, meta: new Set() };
+  _spc = { opts, data, rows, filter: 'all', query: '', sel: -1, option: null, busy: false, meta: new Set(), innate: false };
   const ov = _spcEl();
   const title = document.getElementById('spc-title');
   if (title) title.textContent = opts.monster ? 'Cast a Spell (monster)' : 'Cast a Spell';
@@ -183,6 +183,7 @@ function _spcPick(i, quiet) {
   _spc.sel = i;
   _spc.option = _spc.rows[i].how.best;
   _spc.meta = new Set();
+  _spc.innate = false;
   if (!quiet) { _spcRenderList(); _spcRenderPick(); }
 }
 
@@ -201,7 +202,7 @@ function _spcMetaToggle(key) {
   else {
     const m = spellKnownMetamagic(_spc.data).find(x => x.key === key);
     const sorc = spellSorcFrom(_spc.data);
-    if (!m || !sorc || _spcMetaCost() + m.cost > sorc.left) return;
+    if (!m || !sorc || _spcMetaCost() + _spcInnatePoints() + m.cost > sorc.left) return;
     _spc.meta.add(key);
   }
   _spcRenderPick();
@@ -213,7 +214,7 @@ function _spcMetaHTML() {
   const known = spellKnownMetamagic(_spc.data);
   const sorc = spellSorcFrom(_spc.data);
   if (!known.length || !sorc) return '';
-  const cost = _spcMetaCost();
+  const cost = _spcMetaCost() + _spcInnatePoints();
   const left = sorc.left - cost;
   return `<div class="spc-meta"><div class="spc-meta-h">Metamagic <span>${left} of ${sorc.max} sorcery points left${cost ? ` (spending ${cost})` : ''}</span></div>`
     + known.map(m => {
@@ -222,6 +223,40 @@ function _spcMetaHTML() {
       return `<label class="spc-opt${can ? '' : ' off'}"><input type="checkbox" ${on ? 'checked' : ''} ${can ? `onchange="_spcMetaToggle('${m.key}')"` : 'disabled'}>`
         + `<span>${_spEsc(m.name)} (${m.cost})</span></label>`;
     }).join('') + `</div>`;
+}
+
+// Innate Sorcery (Sorcerer, v405): started with this cast as a Bonus Action,
+// or already active. While active the Sorcerer's spells get +1 to their save DC
+// and advantage on their attack rolls (spellInnateBonus in spell-data.js); the
+// server applies the same and remembers the uses.
+function _spcInnate() { return !_spc.opts.monster && typeof spellInnateFrom === 'function' ? spellInnateFrom(_spc.data) : null; }
+function _spcInnatePoints() {
+  if (!_spc || !_spc.innate) return 0;
+  const inn = _spcInnate();
+  return inn && !inn.active && !inn.left ? inn.points : 0;
+}
+function _spcInnateToggle() {
+  if (!_spc) return;
+  if (!_spc.innate && !spellInnateStart(_spc.data, _spcMetaCost()).can) return;
+  _spc.innate = !_spc.innate;
+  _spcRenderPick();
+}
+function _spcInnateHTML(s) {
+  const inn = _spcInnate();
+  if (!inn) return '';
+  const mine = spellIsSorcererSpell(s, _spc.data);
+  const fx = mine ? '+1 spell save DC and advantage on the spell attack' : 'not a Sorcerer spell, so no benefit to this one';
+  if (inn.active) {
+    return `<div class="spc-meta spc-innate on"><div class="spc-meta-h">Innate Sorcery active <span>${inn.rounds ? inn.rounds + ' round' + (inn.rounds === 1 ? '' : 's') + ' left' : ''}</span></div>`
+      + `<div class="spc-innate-fx">${_spEsc(fx)}</div></div>`;
+  }
+  const st = spellInnateStart(_spc.data, _spcMetaCost());
+  const pay = st.payWith === 'points' || (_spc.innate && !inn.left) ? `${inn.points} sorcery points` : `${inn.left} of ${inn.max} uses left`;
+  const can = st.can || _spc.innate;
+  return `<div class="spc-meta spc-innate"><label class="spc-opt${can ? '' : ' off'}"><input type="checkbox" ${_spc.innate ? 'checked' : ''} ${can ? 'onchange="_spcInnateToggle()"' : 'disabled'}>`
+    + `<span>Start Innate Sorcery (Bonus Action, ${_spEsc(pay)})</span></label>`
+    + (can ? `<div class="spc-innate-fx">For 1 minute: ${_spEsc(fx)}.</div>` : `<div class="spc-innate-fx">${_spEsc(st.reason)}</div>`)
+    + `</div>`;
 }
 
 function _spcRenderPick() {
@@ -240,9 +275,13 @@ function _spcRenderPick() {
   const lv = opt ? (opt.mode === 'slot' || opt.mode === 'pact' ? opt.level : s.level) : s.level;
   const charLevel = parseInt(_spc.data.level || _spc.data['total-level'], 10) || 1;
   const info = spellCastInfo(s, null, lv, charLevel);
+  const inn = _spcInnate();
+  const boost = typeof spellInnateBonus === 'function' ? spellInnateBonus(s, _spc.data, (inn && inn.active) || _spc.innate) : { dc: 0, advantage: false };
+  const dcNum = parseInt(_spc.data['sp-dc'], 10);
+  const dc = boost.dc && Number.isFinite(dcNum) ? String(dcNum + boost.dc) : (_spc.data['sp-dc'] || '?');
   const fx = [
-    info.attack ? `${info.attack === 'melee' ? 'Melee' : 'Ranged'} spell attack ${_spEsc(_spc.data['sp-atk'] || '')}` : '',
-    info.save ? `DC ${_spEsc(_spc.data['sp-dc'] || '?')} ${_spEsc(info.save)} save` : '',
+    info.attack ? `${info.attack === 'melee' ? 'Melee' : 'Ranged'} spell attack ${_spEsc(_spc.data['sp-atk'] || '')}${boost.advantage ? ' with advantage' : ''}` : '',
+    info.save ? `DC ${_spEsc(dc)} ${_spEsc(info.save)} save` : '',
     info.damage ? `${info.healing ? 'Healing' : 'Damage'} ${_spEsc(info.damage)}${info.damageType && !info.healing ? ' ' + _spEsc(info.damageType) : ''}` : '',
   ].filter(Boolean).join(' · ');
   box.innerHTML = `<div class="spc-sel-name">${_spEsc(s.name)}</div>
@@ -252,6 +291,7 @@ function _spcRenderPick() {
     <div class="spc-opts" role="radiogroup" aria-label="How to cast it">${options}</div>
     ${fx ? `<div class="spc-fx">${fx}</div>` : ''}
     ${opt && opt.mode !== 'ritual' ? _spcMetaHTML() : ''}
+    ${_spcInnateHTML(s)}
     ${_spcTurnHTML(s, opt)}
     <div class="spc-err" id="spc-err" role="alert"></div>
     <button type="button" class="spc-go" id="spc-go" onclick="_spcCast()" ${opt ? '' : 'disabled'}>Cast ${_spEsc(s.name)}${opt && (opt.mode === 'slot' || opt.mode === 'pact') && opt.level > s.level ? ' at level ' + opt.level : ''}${opt && opt.mode === 'ritual' ? ' as a ritual' : ''}</button>`;
@@ -262,6 +302,8 @@ function _spcTurnCost(s, opt) {
   const t = _spc && _spc.opts.turn;
   if (!t || !opt || typeof spellTurnCost !== 'function') return null;
   const keys = spellTurnCost(s.cast, opt.mode, !!t.onTurn());
+  // Starting Innate Sorcery takes the bonus action too.
+  if (_spc.innate && !keys.includes('bonus')) keys.push('bonus');
   return { keys, problems: turnUseProblems(t.use(), keys) };
 }
 function _spcTurnHTML(s, opt) {
@@ -302,7 +344,7 @@ async function _spcCast() {
     const url = _spc.opts.url || `/api/characters/${encodeURIComponent(_spc.opts.charId)}/cast`;
     const body = _spc.opts.body ? _spc.opts.body(r, o)
       : { spellId: r.s.id, name: r.s.name, level: r.s.level, mode: o.mode, slotLevel: o.mode === 'slot' ? o.level : undefined,
-          metamagic: o.mode === 'ritual' ? [] : [..._spc.meta] };
+          metamagic: o.mode === 'ritual' ? [] : [..._spc.meta], innate: !!_spc.innate };
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) {

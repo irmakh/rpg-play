@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 22:40
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -231,13 +231,14 @@ function chatSpellCardHTML(e) {
     ? `<button type="button" class="cs-btn" onclick="spellCardRoll('${id}','${kind}')">${text}</button>`
     : `<span class="cs-fact">${text}</span>`;
   const fx = [];
-  if (e.attack) fx.push(btn('attack', `${e.attack === 'melee' ? 'Melee' : 'Ranged'} attack ${esc(_chatSigned(e.attackBonus))}`));
+  if (e.attack) fx.push(btn('attack', `${e.attack === 'melee' ? 'Melee' : 'Ranged'} attack ${esc(_chatSigned(e.attackBonus))}${e.advantage ? ' (advantage)' : ''}`));
   if (e.save) fx.push(`<span class="cs-fact">DC ${esc(e.saveDc || '?')} ${esc(e.save)} save</span>`);
   if (e.damage) fx.push(btn('damage', `${e.healing ? 'Heal' : 'Damage'} ${esc(e.damage)}${e.damageType && !e.healing ? ' ' + esc(e.damageType) : ''}`));
   const desc = e.desc ? `<details class="cs-desc"><summary>Description</summary><div class="chat-html" data-xl>${sanitizeChatHtml(e.desc)}</div></details>` : '';
   return `<div class="cs-card">
     <div class="cs-title"><span class="cs-name"${sp.name ? ' data-lk="spell" translate="no"' : ''}>${esc(sp.name || 'A spell')}</span> <span class="cs-lvl">${esc(lvl)}${how ? ' · ' + esc(how) : ''}</span></div>
     ${meta ? `<div class="cs-meta">${meta}</div>` : ''}
+    ${e.innate || e.innateStarted ? `<div class="cs-meta">Innate Sorcery${e.innateStarted ? ' started (Bonus Action' + (e.innateStarted === 'points' ? ', 2 sorcery points' : '') + ')' : ' active'}${e.innate ? ': +1 spell save DC, advantage on spell attacks' : ''}</div>` : ''}
     ${Array.isArray(e.metamagic) && e.metamagic.length ? `<div class="cs-meta">Metamagic: ${e.metamagic.map(esc).join(', ')}${e.points ? ` (${parseInt(e.points, 10) || 0} sorcery point${e.points == 1 ? '' : 's'})` : ''}</div>` : ''}
     ${fx.length ? `<div class="cs-fx">${fx.join('')}</div>` : ''}
     ${desc}
@@ -252,6 +253,23 @@ function spellCardRoll(id, kind) {
   if (kind === 'attack') {
     const bonus = _chatSigned(e.attackBonus);
     const label = `${name} (Spell Attack)`;
+    // Innate Sorcery (v405): the attack has advantage. Each page's roller is
+    // told so for this one roll (disadvantage already chosen cancels it out).
+    if (e.advantage) {
+      if (typeof qroll === 'function' && typeof diceMode !== 'undefined') {
+        const was = diceMode;
+        diceMode = was === 'dis' ? 'norm' : 'adv';
+        try { qroll(label, bonus); } finally { diceMode = was; }
+        return;
+      }
+      if (typeof startRoll === 'function' && typeof confirmRoll === 'function') { startRoll(label, bonus); return confirmRoll('adv'); }
+      if (typeof sQrollRoll === 'function' && typeof sRollMode !== 'undefined') {
+        const was = sRollMode;
+        sRollMode = was === 'dis' ? 'norm' : 'adv';
+        try { sQrollRoll(label, bonus); } finally { sRollMode = was; }
+        return;
+      }
+    }
     if (typeof qroll === 'function') return qroll(label, bonus);
     if (typeof startRoll === 'function') return startRoll(label, bonus);
     if (typeof sQrollRoll === 'function') return sQrollRoll(label, bonus);

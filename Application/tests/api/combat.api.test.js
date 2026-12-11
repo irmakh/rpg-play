@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 02:50
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -267,5 +267,38 @@ describe('turn use (action economy)', () => {
     const { ldb, ctx } = setup();
     ctx.spendCastTurnUse([ldb.getTableToken('t-mira')], 'action', 'slot');
     expect(use(ldb, 't-mira').action).toBeFalsy();
+  });
+});
+
+// Innate Sorcery (v405): counted down at the start of the Sorcerer's turns,
+// and over when combat ends.
+describe('Innate Sorcery in combat', () => {
+  const sheet = (ldb) => JSON.parse(ldb.getCharacter('mira').dataJson);
+  const sorcerer = (ldb, rounds) => ldb.updateCharacter('mira', { dataJson: JSON.stringify({
+    name: 'Mira', class: 'Sorcerer 5', 'innate-on': '1', 'innate-rounds': String(rounds), 'innate-used': '1' }) });
+
+  it('loses a round at the start of each of the Sorcerer\'s turns, and ends at 0', async () => {
+    const { app, ldb, broadcasts } = setup();
+    sorcerer(ldb, 2);
+    await asDM(request(app).post('/api/initiative/start'));          // the goblin's turn: no tick
+    expect(sheet(ldb)['innate-rounds']).toBe('2');
+    await asDM(request(app).post('/api/initiative/next'));           // Mira's turn
+    expect(sheet(ldb)['innate-rounds']).toBe('1');
+    await asDM(request(app).post('/api/initiative/next'));           // goblin
+    await asDM(request(app).post('/api/initiative/prev'));           // back to Mira's turn: no tick
+    expect(sheet(ldb)['innate-rounds']).toBe('1');
+    await asDM(request(app).post('/api/initiative/next'));           // goblin
+    await asDM(request(app).post('/api/initiative/next'));           // Mira's next turn
+    expect(sheet(ldb)).toMatchObject({ 'innate-on': '', 'innate-rounds': '0', 'innate-used': '1' });
+    expect(broadcasts.some(b => b.channel === 'characters' && b.payload.id === 'mira'
+      && (b.payload.keys || []).includes('innate-on'))).toBe(true);
+  });
+
+  it('ends when the DM ends combat', async () => {
+    const { app, ldb } = setup();
+    sorcerer(ldb, 8);
+    await asDM(request(app).post('/api/initiative/start'));
+    await asDM(request(app).post('/api/initiative/end'));
+    expect(sheet(ldb)['innate-on']).toBe('');
   });
 });

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:20
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -34,9 +34,41 @@ function _spPrepares() {
 /** The sheet's class fields, which decide the Warlock / Sorcerer rules. */
 function _spClassData() {
   const v = k => document.querySelector(`[data-key="${k}"]`)?.value || '';
-  const d = { class: v('class'), subclass: v('subclass') };
-  for (const k of ['pact-slots', 'pact-level', 'pact-used', 'sorc-points', 'sorc-used']) d[k] = v(k);
+  const d = { class: v('class'), subclass: v('subclass'), level: v('level') };
+  for (const k of ['pact-slots', 'pact-level', 'pact-used', 'sorc-points', 'sorc-used', 'innate-used', 'innate-on', 'innate-rounds']) d[k] = v(k);
   return d;
+}
+
+/** Innate Sorcery on the Sorcery Points card: uses left, active or not, Start / End. */
+function renderInnate() {
+  const st = document.getElementById('innate-status');
+  if (!st) return;
+  const d = _spClassData();
+  const inn = spellInnateFrom(d);
+  const startBtn = document.getElementById('innate-start');
+  const endBtn = document.getElementById('innate-end');
+  if (!inn) { st.textContent = ''; return; }
+  const can = spellInnateStart(d, 0);
+  st.textContent = inn.active
+    ? `Active${inn.rounds ? ` · ${inn.rounds} round${inn.rounds === 1 ? '' : 's'} left` : ''} · +1 spell DC, advantage on spell attacks`
+    : `${inn.left} of ${inn.max} uses left${inn.incarnate && !inn.left ? ` · or ${inn.points} sorcery points` : ''}`;
+  if (startBtn) { startBtn.style.display = inn.active ? 'none' : ''; startBtn.disabled = !can.can; startBtn.title = can.can ? 'Bonus Action: for 1 minute, +1 to your Sorcerer spells\' save DC and advantage on their attack rolls' : can.reason; }
+  if (endBtn) endBtn.style.display = inn.active ? '' : 'none';
+}
+
+/** Start or end Innate Sorcery on the server (POST /api/characters/:id/innate), then show it. */
+async function innateAction(action) {
+  if (!currentCharId) return;
+  clearTimeout(_autoSaveTimer);
+  try { await autoSaveCharacter(); } catch {}
+  try {
+    const res = await fetch(`/api/characters/${encodeURIComponent(currentCharId)}/innate`, {
+      method: 'POST', headers: sheetAuthHeaders(), body: JSON.stringify({ action }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { setStatus(out.error || 'Innate Sorcery could not change.', true); return; }
+    _sheetCastDone(out);
+    setStatus(action === 'start' ? 'Innate Sorcery started (Bonus Action): 1 minute.' : 'Innate Sorcery ended.');
+  } catch { setStatus('Network error.', true); }
 }
 
 /**
@@ -64,6 +96,7 @@ function updateClassCards() {
     left.value = s ? `${s.left} / ${s.max}` : '';
   }
   syncMetamagicFromFeatures();
+  renderInnate();
 }
 
 /**
@@ -336,12 +369,16 @@ function restSpells(type) {
       if (el && (parseInt(el.value) || 0) !== 0) { el.value = '0'; changed++; }
     }
     if (_num('sorc-used')) { _setNum('sorc-used', 0); changed++; }
+    if (_num('innate-used')) { _setNum('innate-used', 0); changed++; }   // Innate Sorcery uses
     // Mystic Arcanum spells are back.
     const cd = _spClassData();
     for (const s of spells) if (s.used && spellIsArcanum(s, cd)) { s.used = 0; changed++; }
   }
   // Pact slots come back on any rest.
   if (_num('pact-used')) { _setNum('pact-used', 0); changed++; }
+  // Innate Sorcery lasts a minute: any rest ends it.
+  const innOn = document.querySelector('[data-key="innate-on"]');
+  if (innOn && innOn.value) { innOn.value = ''; _setNum('innate-rounds', 0); changed++; }
   if (changed) updateClassCards();
   if (changed) renderSpells();
   return changed;

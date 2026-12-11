@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 15:10
+// Written by Irmak Hakman — 2026-12-11 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -443,6 +443,84 @@ function spellKnownMetamagic(data) {
   if (!spellCasterFlags(data).sorcerer) return [];
   const listed = spellMetamagicInText(data);
   return SPELL_METAMAGIC.filter(([k]) => _spTruthy(data['mm-' + k]) || listed.has(k)).map(([key, name, cost]) => ({ key, name, cost }));
+}
+
+// ── Innate Sorcery (Sorcerer, 2024 rules; v405) ──────────────────────────────
+// A Bonus Action: for 1 minute the Sorcerer's spells get +1 to their save DC
+// and advantage on their attack rolls. 2 uses, back on a Long Rest. From
+// Sorcerer level 7 (Sorcery Incarnate) 2 sorcery points start it when no use
+// is left. Kept on the sheet with the other spell data:
+//   innate-used     uses spent since the last Long Rest
+//   innate-on       '1' while it is active
+//   innate-rounds   rounds left while active (counted down at the start of the
+//                   Sorcerer's turns in combat; it also ends on any rest)
+// Shared by the Cast a Spell windows and the server (cast.js), so they agree.
+
+const INNATE_USES = 2;
+const INNATE_ROUNDS = 10;
+const INNATE_POINTS = 2;
+
+/** The character's Sorcerer level (0 when not a Sorcerer). */
+function spellSorcererLevel(data) {
+  if (!spellCasterFlags(data).sorcerer) return 0;
+  const c = spellClassLevels(data).find(x => x.name === 'sorcerer');
+  return c ? c.level : Math.max(1, parseInt((data || {}).level, 10) || 1);
+}
+
+/** Innate Sorcery's state, or null for a non-Sorcerer: { max, used, left, active, rounds, incarnate, points }. */
+function spellInnateFrom(data) {
+  if (!spellCasterFlags(data).sorcerer) return null;
+  const d = data || {};
+  const used = Math.min(INNATE_USES, Math.max(0, parseInt(d['innate-used'], 10) || 0));
+  const active = _spTruthy(d['innate-on']);
+  return {
+    max: INNATE_USES, used, left: INNATE_USES - used, active,
+    rounds: active ? Math.max(0, parseInt(d['innate-rounds'], 10) || 0) : 0,
+    incarnate: spellSorcererLevel(d) >= 7, points: INNATE_POINTS,
+  };
+}
+
+/**
+ * Can Innate Sorcery start now? { can, payWith: 'use' | 'points' | '', reason }.
+ * `pointsBusy` is sorcery points this cast already spends (Metamagic).
+ */
+function spellInnateStart(data, pointsBusy) {
+  const inn = spellInnateFrom(data);
+  if (!inn) return { can: false, payWith: '', reason: 'Only a Sorcerer has Innate Sorcery.' };
+  if (inn.active) return { can: false, payWith: '', reason: 'Innate Sorcery is already active.' };
+  if (inn.left > 0) return { can: true, payWith: 'use', reason: '' };
+  const sorc = spellSorcFrom(data);
+  if (inn.incarnate && sorc && sorc.left - (pointsBusy || 0) >= INNATE_POINTS) return { can: true, payWith: 'points', reason: '' };
+  return { can: false, payWith: '', reason: inn.incarnate
+    ? `No uses left, and not enough sorcery points (${INNATE_POINTS}).` : 'No uses left until a Long Rest.' };
+}
+
+/**
+ * Is this one of the Sorcerer's spells, which Innate Sorcery improves? A spell
+ * from a feat, species or item is not; nor is one a multiclass character has
+ * from another class.
+ */
+function spellIsSorcererSpell(sp, data) {
+  if (!sp || !spellCasterFlags(data).sorcerer) return false;
+  const src = sp.source || {};
+  if (['feat', 'species', 'item', 'other'].includes(src.kind)) return false;
+  const detail = String(src.detail || '');
+  if (!detail || /sorcer/i.test(detail)) return true;
+  return !/\b(bard|cleric|druid|wizard|paladin|ranger|artificer|warlock|fighter|rogue|barbarian|monk)\b/i.test(detail);
+}
+
+/** What Innate Sorcery adds to this spell: { dc, advantage }. `active` overrides the sheet's state. */
+function spellInnateBonus(sp, data, active) {
+  const on = active !== undefined ? !!active : !!(spellInnateFrom(data) || {}).active;
+  return on && spellIsSorcererSpell(sp, data) ? { dc: 1, advantage: true } : { dc: 0, advantage: false };
+}
+
+/** Innate Sorcery started: the sheet keys that change (pays with a use or points). */
+function spellInnateStartKeys(data, payWith) {
+  const out = { 'innate-on': '1', 'innate-rounds': String(INNATE_ROUNDS) };
+  if (payWith === 'points') out['sorc-used'] = String((parseInt(data['sorc-used'], 10) || 0) + INNATE_POINTS);
+  else out['innate-used'] = String((parseInt(data['innate-used'], 10) || 0) + 1);
+  return out;
 }
 
 // ── Feats that change initiative (v404) ───────────────────────────────────────
