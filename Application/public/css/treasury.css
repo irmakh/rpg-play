@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-12 13:53 */
+/* Written by Irmak Hakman — 2026-12-11 12:40 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Treasury — the DM's catalogue. Every pile as a card; one pile open as a
@@ -277,6 +277,14 @@ table.mini th.c-num{text-align:right}
 .tb-book-code{color:var(--ash);font-size:calc(11px * var(--fs, 1));font-family:ui-monospace,Consolas,monospace}
 .tb-book-count{color:var(--ash);font-size:calc(11px * var(--fs, 1))}
 .tb-book-have{color:var(--verdigris);font-size:calc(11px * var(--fs, 1))}
+/* Release date; playtest documents after the books, greyed out when they hold no items */
+.tb-book-date{color:var(--ash);font-size:calc(11px * var(--fs, 1));white-space:nowrap;flex:none}
+.tb-book.off{cursor:default;opacity:.6}
+.tb-book.off:hover{background:none}
+.tb-book-note{display:block;color:var(--ash);font-size:calc(11px * var(--fs, 1))}
+.tb-books-head{padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1)) 0;font-weight:600;border-top:1px solid var(--rule)}
+.tb-books-head:first-child{border-top:none}
+.tb-books-note{padding:0 calc(10px*var(--fs, 1)) calc(7px*var(--fs, 1));color:var(--ash);font-size:calc(11px * var(--fs, 1));border-bottom:1px solid var(--rule)}
 
 .tb-pick-box{max-width:calc(980px*var(--fs, 1));width:96%}
 .tb-pick-to{font-family:var(--ui);font-size:calc(13px * var(--fs, 1));color:var(--ash);font-weight:normal}

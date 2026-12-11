@@ -21,6 +21,23 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [402] — 2026-12-11 — Every playtest version, release dates, and everyday gear
+
+- **Import from books** (spells, class features & feats, 3rd Party monsters, 3rd Party
+  items) now shows each book's **release date**.
+- **Unearthed Arcana:** newer versions of a playtest were missing from the list (for
+  example *Villainous Options 2*, *Villainous Options Update*, *Forgotten Realms
+  Subclasses*, *Apocalyptic Subclasses*). Every 2024-rules playtest document now shows,
+  dated. One that holds nothing for that screen is greyed out and says what it does
+  hold, e.g. "No spells in it: holds subclasses, feats".
+- **3rd Party monsters** and **3rd Party items** can now import playtest documents too,
+  e.g. the creatures in *Psion Update* or the items in *The Artificer*.
+- **3rd Party items** now bring in **mundane items** as well as magic ones: weapons,
+  armour, adventuring gear, tools, trade goods. They show as rarity **mundane**, with
+  their own entry in the rarity filter. Each book shows how many of its items are magic.
+  Books imported before this release held only their magic items: import them again to
+  add the rest. Homebrew uploads keep their mundane items too.
+
 ## [401] — 2026-12-08 — End turn no longer covers the tools
 
 - The **Your turn** banner on the map screen could sit on top of the toolbar, hiding

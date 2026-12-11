@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-11 12:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -165,7 +165,8 @@ function selectMonster(monsterId) {
 let monTab = 'mine';
 const official = { rows: [], total: 0, loading: false };
 const officialFull = new Map();   // id -> { id, name, cr, data, official, source }
-let officialBooks = null;         // the books 5etools offers (loaded with the Books window)
+let officialBooks = null;         // the books 5etools offers, then playtest documents (loaded with the Books window)
+let officialUaUnavailable = false; // the server could not read the playtest documents
 let officialSources = [];         // [{ source, count }] in this campaign
 let _offSearchTimer = null;
 const OFFICIAL_PAGE = 100;
@@ -192,6 +193,7 @@ async function loadOfficialBookNames() {
     const r = await fetch('/api/monsters/official/books', { headers: { 'X-Master-Password': masterPw } });
     if (!r.ok) { _offNamesAsked = false; return; }
     officialBooks = await r.json();
+    officialUaUnavailable = r.headers.get('X-UA-Unavailable') === '1';
     loadOfficialSources();
   } catch { _offNamesAsked = false; }
 }
@@ -381,6 +383,7 @@ async function openOfficialBooks() {
     const out = await r.json().catch(() => ({}));
     if (!r.ok) { document.getElementById('obooks-list').innerHTML = `<div class="ob-hint">${esc(out.error || 'Could not load the list of books.')}</div>`; return; }
     officialBooks = out;
+    officialUaUnavailable = r.headers.get('X-UA-Unavailable') === '1';
     renderOfficialBooks();
     loadOfficialSources();   // book names for the filter
   } catch { document.getElementById('obooks-list').innerHTML = '<div class="ob-hint">Network error.</div>'; }
@@ -394,13 +397,28 @@ function renderOfficialBooks() {
   const f = (document.getElementById('obooks-filter').value || '').trim().toLowerCase();
   const have = Object.fromEntries(officialSources.map(s => [s.source, s.count]));
   const list = officialBooks.filter(b => !f || b.name.toLowerCase().includes(f) || b.code.toLowerCase().includes(f));
-  document.getElementById('obooks-list').innerHTML = list.map(b => `<label class="ob-book">
-      <input type="checkbox" value="${esc(b.code)}" ${ticked.has(b.code) ? 'checked' : ''} onchange="officialBooksChanged()">
+  // A playtest document without creatures is listed greyed out, with what it holds.
+  const row = b => b.note ? `<div class="ob-book off" title="${esc(b.note)}">
+      <input type="checkbox" disabled aria-label="${esc(b.name)}: ${esc(b.note)}">
+      <span class="ob-name">${esc(b.name)}<span class="ob-note">${esc(b.note)}</span></span>
+      ${bookDateSpan(b.published, 'ob-date')}
+      <span class="ob-code">${esc(b.code)}</span>
+    </div>` : `<label class="ob-book">
+      <input type="checkbox" value="${esc(b.code)}"${b.kind === 'ua' ? ' data-ua="1"' : ''} ${ticked.has(b.code) ? 'checked' : ''} onchange="officialBooksChanged()">
       <span class="ob-name">${esc(b.name)}</span>
+      ${bookDateSpan(b.published, 'ob-date')}
       <span class="ob-code">${esc(b.code)}</span>
       ${have[b.code] ? `<span class="ob-have">${have[b.code]} imported</span>
         <button type="button" class="btn sm danger" onclick="event.preventDefault();removeOfficialBook('${escJs(b.code)}')" title="Remove this book's 3rd Party monsters">Remove</button>` : ''}
-    </label>`).join('') || '<div class="ob-hint">No books match.</div>';
+    </label>`;
+  const ua = list.filter(b => b.kind === 'ua');
+  // Playtest documents come after the books, under their own heading.
+  const uaPart = ua.length
+    ? '<div class="ob-head">Unearthed Arcana (playtest)</div><div class="ob-note-row">Playtest material: it may still change, and may never be printed.</div>' + ua.map(row).join('')
+    : officialUaUnavailable && !f
+      ? '<div class="ob-head">Unearthed Arcana (playtest)</div><div class="ob-note-row">Unearthed Arcana could not be read. The books above can still be imported.</div>'
+      : '';
+  document.getElementById('obooks-list').innerHTML = (list.filter(b => b.kind !== 'ua').map(row).join('') + uaPart) || '<div class="ob-hint">No books match.</div>';
   officialBooksChanged();
 }
 
@@ -408,7 +426,8 @@ function chosenOfficialBooks() {
   return [...document.querySelectorAll('#obooks-list input[type=checkbox]:checked')].map(i => i.value);
 }
 function setAllOfficialBooks(on) {
-  document.querySelectorAll('#obooks-list input[type=checkbox]').forEach(i => { i.checked = on; });
+  // "All shown" ticks the books only: a playtest document is always ticked on purpose.
+  document.querySelectorAll('#obooks-list input[type=checkbox]:not(:disabled)').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
   officialBooksChanged();
 }
 function officialBooksChanged() {

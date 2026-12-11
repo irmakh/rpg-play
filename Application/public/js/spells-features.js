@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 18:50
+// Written by Irmak Hakman — 2026-12-11 12:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -54,9 +54,10 @@ async function cfLoadHave() {
 }
 
 function cfRender() {
-  const row = b => `<label class="sl-book">
+  const row = b => b.note ? bookOffRow(b) : `<label class="sl-book">
       <input type="checkbox" value="${esc(b.code)}"${b.kind === 'ua' ? ' data-ua="1"' : ''} onchange="cfChanged()">
       <span class="sl-book-name">${esc(b.name)}${b.count ? ` <span class="sl-book-code">${b.count}</span>` : ''}</span>
+      ${bookDateSpan(b.published, 'sl-book-date')}
       <span class="sl-book-code">${esc(b.code)}</span>
       ${cfHave[b.code] ? `<span class="sl-book-have">${cfHave[b.code]} imported</span>
         <button type="button" class="btn sm danger" onclick="event.preventDefault();cfRemoveBook('${escJs(b.code)}')" title="Remove this book's class features and feats">Remove</button>` : ''}
@@ -78,7 +79,7 @@ function cfChosen() {
 
 // "All" ticks the books only: a playtest document is always ticked on purpose.
 function cfSetAll(on) {
-  document.querySelectorAll('#cf-list input[type=checkbox]').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
+  document.querySelectorAll('#cf-list input[type=checkbox]:not(:disabled)').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
   cfChanged();
 }
 

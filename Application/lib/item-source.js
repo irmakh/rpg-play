@@ -1,10 +1,10 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 /**
- * Magic items from books, for the treasury's 3rd Party item catalogue
- * (server/routes/book-items.js).
+ * Items from books, magic and mundane, for the treasury's 3rd Party item
+ * catalogue (server/routes/book-items.js).
  *
  * Two ways in:
  *   - the core item data (items.json, items-base.json, magicvariants.json in
@@ -13,14 +13,19 @@
  *   - a 5etools homebrew JSON file the DM uploads ({ _meta, item, itemGroup,
  *     magicvariant, baseitem }), read the same way and not kept either.
  *
- * Only magic items come in: anything with a rarity other than "none" or
- * "unknown", plus the generic variants ("+1 Weapon", "Flame Tongue") as one
- * generic item each. What is stored is the 5etools object with its `_copy`
+ *   - an Unearthed Arcana playtest document that holds items (BOOK_UA_URL,
+ *     lib/ua-source.js), read like a homebrew file.
+ *
+ * Every item comes in: magic items, mundane gear (rope, a longsword, plate
+ * armour, trade goods — rarity "mundane" in the catalogue; the base weapons
+ * and armour of items-base.json among them), and the generic variants
+ * ("+1 Weapon", "Flame Tongue") as one generic item each. What is stored is the 5etools object with its `_copy`
  * and base item (damage, AC, properties) resolved; toTreasuryFields() turns it
  * into the treasury's own fields when the DM adds a copy to a pile.
  */
 
-import { bookDataBase, sourceBookNames } from './book-data.js';
+import { bookDataBase, sourceBookFacts } from './book-data.js';
+import { listUaDocs, listUaOffer, fetchUaDoc } from './ua-source.js';
 const TIMEOUT_MS = 60 * 1000;
 const MAX_FILE_BYTES = 24 * 1024 * 1024;       // items.json is about 3 MB
 const FIRST = ['XDMG', 'DMG', 'XGE', 'TCE', 'XPHB', 'PHB'];
@@ -43,8 +48,15 @@ const refKey = ref => { const [n, s] = String(ref || '').split('|'); return keyO
 export const isMagic = it => !!it && typeof it === 'object' && typeof it.name === 'string' && it.name.trim() !== ''
   && !NOT_MAGIC.has(String(it.rarity ?? '').toLowerCase());
 
-/** Book code -> readable name, from the source's own book and adventure lists. */
-const bookNames = fetchImpl => sourceBookNames(getJson, fetchImpl);
+/** An item worth listing: an object with a name. */
+const isItem = it => !!it && typeof it === 'object' && typeof it.name === 'string' && it.name.trim() !== '';
+
+/** The catalogue's rarity: the book's, or "mundane" for an item that is not magic. */
+export const rarityOf = d => (isMagic(d) ? String(d.rarity).toLowerCase() : 'mundane');
+
+/** Book code -> { name, published }, from the source's own book and adventure lists. */
+const bookFacts = fetchImpl => sourceBookFacts(getJson, fetchImpl);
+const nameOf = (facts, code) => (facts[code] && facts[code].name) || code;
 
 /** The three core files, in memory: { items, base, variants }. */
 async function loadCore(fetchImpl) {
@@ -101,9 +113,10 @@ function fromVariant(v) {
 }
 
 /**
- * Every magic item of the given lists, resolved: [{ name, source, rarity, data }].
- * `wanted(source)` picks the books; `lookup` holds every item a `_copy` or a
- * base item may point at.
+ * Every item of the given lists, resolved: [{ name, source, rarity, data }].
+ * The base items (plain weapons and armour) come in too, unless an item of
+ * the same name and book is already there. `wanted(source)` picks the books;
+ * `lookup` holds every item a `_copy` or a base item may point at.
  */
 function build({ items, variants, base }, wanted, lookup) {
   const byKey = new Map();
@@ -118,66 +131,129 @@ function build({ items, variants, base }, wanted, lookup) {
     if (!raw || !wanted(raw.source)) continue;
     const r = resolveCopy(raw, byKey);
     if (!r) { unresolved++; continue; }
-    if (!isMagic(r)) continue;
+    if (!isItem(r)) continue;
     out.push(withBase(r, baseByKey));
+  }
+  const have = new Set(out.map(d => keyOf(d.name, d.source)));
+  for (const b of base) {
+    if (!isItem(b) || !wanted(b.source) || have.has(keyOf(b.name, b.source))) continue;
+    have.add(keyOf(b.name, b.source));
+    out.push(clone(b));
   }
   for (const v of variants) {
     const it = fromVariant(v);
-    if (it && wanted(it.source) && isMagic(it)) out.push(it);
+    if (it && wanted(it.source) && isItem(it)) out.push(it);
   }
   return {
-    items: out.map(d => ({ name: d.name.trim(), source: String(d.source), rarity: String(d.rarity || '').toLowerCase(), data: d })),
+    items: out.map(d => ({ name: d.name.trim(), source: String(d.source), rarity: rarityOf(d), data: d })),
     unresolved,
   };
 }
 
 // ── 5etools core books ────────────────────────────────────────────────────────
 
-/** The books with magic items: [{ code, name, count }], core books first. */
+/**
+ * The books with items: [{ code, name, count, magic, published }], core books
+ * first. count is every item, magic the magic ones; published is YYYY-MM-DD or ''.
+ */
 export async function listItemBooks(fetchImpl = fetch) {
-  const [core, names] = await Promise.all([loadCore(fetchImpl), bookNames(fetchImpl)]);
+  const [core, facts] = await Promise.all([loadCore(fetchImpl), bookFacts(fetchImpl)]);
   const { items } = build(core, () => true, { items: [], base: [] });
   const counts = {};
-  for (const it of items) counts[it.source] = (counts[it.source] || 0) + 1;
+  const magic = {};
+  for (const it of items) {
+    counts[it.source] = (counts[it.source] || 0) + 1;
+    if (it.rarity !== 'mundane') magic[it.source] = (magic[it.source] || 0) + 1;
+  }
   const rank = c => { const i = FIRST.indexOf(c); return i < 0 ? FIRST.length : i; };
-  return Object.entries(counts).map(([code, count]) => ({ code, name: names[code] || code, count }))
+  return Object.entries(counts)
+    .map(([code, count]) => ({ code, name: nameOf(facts, code), count, magic: magic[code] || 0, published: (facts[code] && facts[code].published) || '' }))
     .sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name));
 }
 
-/** Every magic item of the chosen books: { items, books: [{ code, name, count }], unresolved }. */
+// What a playtest document must hold to be offered for items.
+const UA_PROPS = ['item', 'itemGroup', 'magicvariant', 'baseitem'];
+
+/** The playtest documents holding items: [{ code, name, file, kind: 'ua', published, date }]. */
+export async function listUa(fetchImpl = fetch) {
+  return listUaDocs(UA_PROPS, getJson, fetchImpl);
+}
+
+/** Every playtest document for the import list; those without items carry a note. */
+export async function listUaOffered(fetchImpl = fetch) {
+  return listUaOffer(UA_PROPS, 'items', getJson, fetchImpl);
+}
+
+/**
+ * Every item of the chosen books: { items, books: [{ code, name, count, kind? }], unresolved }.
+ * A code may name a playtest document (listUa); its items are kept under its code.
+ */
 export async function fetchItemBooks(codes, fetchImpl = fetch) {
-  const [core, names] = await Promise.all([loadCore(fetchImpl), bookNames(fetchImpl)]);
+  const [core, facts] = await Promise.all([loadCore(fetchImpl), bookFacts(fetchImpl)]);
   const all = build(core, () => true, { items: [], base: [] });
   const have = new Set(all.items.map(i => i.source));
-  const want = (Array.isArray(codes) ? codes : []).map(String);
-  for (const c of want) if (!have.has(c)) throw new Error(`Unknown book: ${c}`);
-  const set = new Set(want);
-  const items = all.items.filter(i => set.has(i.source));
-  const books = want.map(code => ({ code, name: names[code] || code, count: items.filter(i => i.source === code).length }));
-  return { items: items.map(i => ({ ...i, bookName: names[i.source] || i.source })), books, unresolved: all.unresolved };
+  const want = [...new Set((Array.isArray(codes) ? codes : []).map(String))];
+  let ua = null;          // read only when a code is not a book
+  const items = [];
+  const books = [];
+  let unresolved = all.unresolved;
+  for (const code of want) {
+    if (have.has(code)) {
+      const mine = all.items.filter(i => i.source === code).map(i => ({ ...i, bookName: nameOf(facts, code) }));
+      items.push(...mine);
+      books.push({ code, name: nameOf(facts, code), count: mine.length });
+      continue;
+    }
+    if (!ua) {
+      try { ua = await listUa(fetchImpl); }
+      catch (err) { throw new Error(`Could not read Unearthed Arcana: ${err.message}`); }
+    }
+    const doc = ua.find(x => x.code === code);
+    if (!doc) throw new Error(`Unknown book: ${code}`);
+    const file = await fetchUaDoc(doc, getJson, fetchImpl);
+    const got = fromFile(file || {}, core);
+    // A playtest item may name another source; it is kept under the document's code.
+    const mine = got.items.map(i => ({ ...i, source: code, data: { ...i.data, source: code }, bookName: doc.name }));
+    items.push(...mine);
+    unresolved += got.unresolved;
+    books.push({ code, name: doc.name, count: mine.length, kind: 'ua' });
+  }
+  return { items, books, unresolved };
 }
 
 // ── Homebrew upload ───────────────────────────────────────────────────────────
 
+/** A homebrew-layout file's item lists: { items, variants, base }. */
+function fileLists(file) {
+  return {
+    items: [...arr(file.item), ...arr(file.itemGroup)].filter(x => x && typeof x === 'object'),
+    variants: arr(file.magicvariant).filter(x => x && typeof x === 'object'),
+    base: arr(file.baseitem).filter(x => x && typeof x === 'object'),
+  };
+}
+
+/** Every item of a homebrew-layout file, `_copy` and base items looked up in `lookup` too. */
+function fromFile(file, lookup) {
+  return build(fileLists(file), () => true, lookup || { items: [], base: [] });
+}
+
 /**
- * The magic items of an uploaded 5etools homebrew file. A `_copy` or base item
+ * The items of an uploaded 5etools homebrew file. A `_copy` or base item
  * pointing at the core books is looked up in the core data, fetched only when
  * the file needs it. -> { items, books, skipped, unresolved }
  */
 export async function parseHomebrew(file, fetchImpl = fetch) {
   if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error('That is not a 5etools homebrew file.');
-  const items = [...arr(file.item), ...arr(file.itemGroup)].filter(x => x && typeof x === 'object');
-  const variants = arr(file.magicvariant).filter(x => x && typeof x === 'object');
-  const base = arr(file.baseitem).filter(x => x && typeof x === 'object');
-  if (!items.length && !variants.length) throw new Error('No items found in that file.');
-  if (items.length + variants.length > 20000) throw new Error('That file has too many items.');
+  const { items, variants, base } = fileLists(file);
+  if (!items.length && !variants.length && !base.length) throw new Error('No items found in that file.');
+  if (items.length + variants.length + base.length > 20000) throw new Error('That file has too many items.');
 
   const local = new Set([...items, ...base].map(x => keyOf(x.name, x.source)));
   const needsCore = items.some(x => (x._copy && !local.has(keyOf(x._copy.name, x._copy.source))) || (x.baseItem && !local.has(refKey(x.baseItem))));
   let lookup = { items: [], base: [] };
   if (needsCore) { try { lookup = await loadCore(fetchImpl); } catch { /* resolve what the file itself holds */ } }
 
-  const { items: out, unresolved } = build({ items, variants, base }, () => true, lookup);
+  const { items: out, unresolved } = fromFile(file, lookup);
   const names = {};
   for (const s of arr(file._meta && file._meta.sources)) if (s && s.json) names[s.json] = String(s.full || s.abbreviation || s.json);
   const counts = {};
@@ -186,7 +262,7 @@ export async function parseHomebrew(file, fetchImpl = fetch) {
   return {
     items: out.map(i => ({ ...i, bookName: names[i.source] || i.source })),
     books,
-    skipped: items.length + variants.length - out.length - unresolved,
+    skipped: Math.max(0, items.length + variants.length + base.length - out.length - unresolved),
     unresolved,
   };
 }
@@ -279,7 +355,9 @@ export function entriesText(entries) {
 
 const TYPE_LABEL = { M: 'Weapon', R: 'Weapon', A: 'Ammunition', AF: 'Ammunition', LA: 'Armor', MA: 'Armor', HA: 'Armor', S: 'Shield',
   P: 'Potion', RG: 'Ring', WD: 'Wand', RD: 'Rod', SC: 'Scroll', INS: 'Instrument', SCF: 'Spellcasting focus', G: 'Adventuring gear',
-  TAH: 'Tack and harness', OTH: 'Other', T: 'Tool', AT: "Artisan's tools", GS: 'Gaming set', FD: 'Food and drink', EXP: 'Explosive' };
+  TAH: 'Tack and harness', OTH: 'Other', T: 'Tool', AT: "Artisan's tools", GS: 'Gaming set', FD: 'Food and drink', EXP: 'Explosive',
+  TG: 'Trade good', $: 'Treasure', $A: 'Art object', $G: 'Gemstone', $C: 'Coins', MNT: 'Mount', VEH: 'Vehicle', SHP: 'Vessel',
+  AIR: 'Airship', SPC: 'Spelljammer', TB: 'Trade bar', IDG: 'Illegal drug' };
 const DMG_TYPE = { A: 'acid', B: 'bludgeoning', C: 'cold', F: 'fire', O: 'force', L: 'lightning', N: 'necrotic', P: 'piercing',
   I: 'poison', Y: 'psychic', R: 'radiant', S: 'slashing', T: 'thunder' };
 const PROP = { F: 'Finesse', A: 'Ammunition', V: 'Versatile', '2H': 'Two-Handed', L: 'Light', H: 'Heavy', T: 'Thrown', R: 'Reach', LD: 'Loading' };
@@ -329,7 +407,7 @@ export function itemHeader(d) {
     else if (d._baseName && (t === 'M' || t === 'R' || t === 'A' || t === 'S') && d._baseName.toLowerCase() !== label.toLowerCase()) label += ` (${d._baseName.toLowerCase()})`;
   }
   const r = String(d.rarity || '').toLowerCase();
-  const rarity = r === 'unknown (magic)' ? 'rarity unknown' : r === 'varies' ? 'rarity varies' : r;
+  const rarity = r === 'unknown (magic)' ? 'rarity unknown' : r === 'varies' ? 'rarity varies' : NOT_MAGIC.has(r) || r === 'mundane' ? '' : r;
   let att = '';
   if (d.reqAttune === true) att = ' (requires attunement)';
   else if (d.reqAttune === 'optional') att = ' (attunement optional)';

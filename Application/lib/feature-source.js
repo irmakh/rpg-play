@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 16:10
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -20,7 +20,7 @@
  */
 
 import { bookDataBase } from './book-data.js';
-import { listUaDocs, fetchUaDoc } from './ua-source.js';
+import { listUaDocs, listUaOffer, fetchUaDoc } from './ua-source.js';
 
 const TIMEOUT_MS = 60 * 1000;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;     // the largest file is under 1 MB
@@ -240,16 +240,18 @@ async function loadRows(fetchImpl) {
   return { rows: collectFeatureRows(docs, { modern: modernBooks(facts) }), facts };
 }
 
+const isoDay = ms => (ms ? new Date(ms).toISOString().slice(0, 10) : '');
+
 function bookList(rows, facts) {
   const counts = {};
   for (const r of rows) counts[r.source] = (counts[r.source] || 0) + 1;
   const rank = c => { const i = FIRST.indexOf(c); return i < 0 ? FIRST.length : i; };
   return Object.entries(counts)
-    .map(([code, count]) => ({ code, name: (facts[code] && facts[code].name) || code, count }))
+    .map(([code, count]) => ({ code, name: (facts[code] && facts[code].name) || code, count, published: isoDay(facts[code] && facts[code].published) }))
     .sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name));
 }
 
-/** The books that hold any of these: [{ code, name, count }], core books first. */
+/** The books that hold any of these: [{ code, name, count, published }], core books first. */
 export async function listBooks(fetchImpl = fetch) {
   const { rows, facts } = await loadRows(fetchImpl);
   return bookList(rows, facts);
@@ -257,11 +259,12 @@ export async function listBooks(fetchImpl = fetch) {
 
 /** Playtest documents holding any of these: [{ code, name, file, kind: 'ua' }]. [] when BOOK_UA_URL is unset. */
 export async function listUa(fetchImpl = fetch) {
-  const seen = new Map();
-  for (const prop of UA_PROPS) {
-    for (const d of await listUaDocs(prop, getJson, fetchImpl)) if (!seen.has(d.code)) seen.set(d.code, d);
-  }
-  return [...seen.values()].sort((a, b) => a.published - b.published || a.name.localeCompare(b.name));
+  return listUaDocs(UA_PROPS, getJson, fetchImpl);
+}
+
+/** Every playtest document for the import list; those holding none of these carry a note. */
+export async function listUaOffered(fetchImpl = fetch) {
+  return listUaOffer(UA_PROPS, 'class features, feats or species', getJson, fetchImpl);
 }
 
 /**

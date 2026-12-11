@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -9,7 +9,7 @@
  *
  *   GET    /api/monsters/official?q=&source=&limit=&offset=   search, no stat blocks
  *   GET    /api/monsters/official/sources                     books this campaign holds
- *   GET    /api/monsters/official/books                       books 5etools offers (network)
+ *   GET    /api/monsters/official/books                       books 5etools offers, then playtest documents (network)
  *   POST   /api/monsters/official/import-books { books }      import whole books
  *   DELETE /api/monsters/official/books/:code                 remove one book
  *   POST   /api/monsters/official/:id/copy                    copy into My Monsters
@@ -19,11 +19,12 @@
  * id like any monster. Official monsters cannot be edited: the PUT, portrait
  * and DELETE routes in monsters.js refuse them.
  */
-import { listBestiaryBooks as defaultListBooks, fetchBestiaryBooks as defaultFetchBooks } from '../../lib/monster-source.js';
+import * as defaultSource from '../../lib/monster-source.js';
+import { uaListRow } from '../../lib/ua-source.js';
 
 export default function register(app, ctx) {
   const { ldb, genId, masterAuth, broadcast } = ctx;
-  const source = ctx.monsterSource || { listBestiaryBooks: defaultListBooks, fetchBestiaryBooks: defaultFetchBooks };
+  const source = ctx.monsterSource || defaultSource;
   const deny = (req, res) => { if (masterAuth(req)) return false; res.status(401).json({ error: 'Unauthorized' }); return true; };
 
   app.get('/api/monsters/official', (req, res) => {
@@ -43,9 +44,22 @@ export default function register(app, ctx) {
     catch (err) { console.error('GET /api/monsters/official/sources:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
+  // The books, then the Unearthed Arcana playtest documents (those without
+  // creatures carry a note). When the playtest indexes cannot be read the
+  // books still list, with the header X-UA-Unavailable.
   app.get('/api/monsters/official/books', async (req, res) => {
     if (deny(req, res)) return;
-    try { res.set('Cache-Control', 'no-store'); res.json(await source.listBestiaryBooks()); }
+    try {
+      res.set('Cache-Control', 'no-store');
+      const books = await source.listBestiaryBooks();
+      let ua = [];
+      const listUa = source.listUaOffered || source.listUa;
+      if (typeof listUa === 'function') {
+        try { ua = await listUa(); }
+        catch (err) { console.error('GET /api/monsters/official/books (Unearthed Arcana):', err.message); res.set('X-UA-Unavailable', '1'); }
+      }
+      res.json([...books, ...ua.map(uaListRow)]);
+    }
     catch (err) {
       console.error('GET /api/monsters/official/books:', err.message);
       // No BOOK_DATA_URL on this server: say so (lib/book-data.js), rather than "try again".

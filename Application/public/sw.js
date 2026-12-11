@@ -1,8 +1,8 @@
-// Written by Irmak Hakman — 2026-12-08 20:40
+// Written by Irmak Hakman — 2026-12-11 12:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
-const CACHE = 'rpg-v401';
+const CACHE = 'rpg-v402';
 
 const STATIC = [
   // Core pages
@@ -94,6 +94,7 @@ const STATIC = [
   '/js/lib/official-monsters.js',
   '/js/lib/confirm-dialog.js',
   '/js/treasury-books.js',
+  '/js/lib/book-date.js',
   '/css/spell-cast.css',
   // Table JS modules
   '/js/table/table-state.js',

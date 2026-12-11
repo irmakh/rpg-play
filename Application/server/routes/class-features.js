@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 16:45
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -20,6 +20,7 @@
  */
 import * as defaultSource from '../../lib/feature-source.js';
 import { featureKeys, matchLines, characterFacts } from '../../lib/feature-match.js';
+import { uaListRow } from '../../lib/ua-source.js';
 
 export const CARDS = ['features', 'feats', 'traits'];
 export const MAX_LINES = 150;      // per card
@@ -48,9 +49,9 @@ export default function register(app, ctx) {
       res.set('Cache-Control', 'no-store');
       const books = await source.listBooks();
       let ua = [];
-      try { ua = await source.listUa(); }
+      try { ua = await (source.listUaOffered || source.listUa)(); }
       catch (err) { console.error('GET /api/class-features/books (Unearthed Arcana):', err.message); res.set('X-UA-Unavailable', '1'); }
-      res.json([...books, ...ua.map(d => ({ code: d.code, name: d.name, kind: 'ua' }))]);
+      res.json([...books, ...ua.map(uaListRow)]);
     } catch (err) {
       console.error('GET /api/class-features/books:', err.message);
       downloadError(res, err);

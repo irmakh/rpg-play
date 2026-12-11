@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 17:38
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -279,7 +279,7 @@ describe('whole books from 5etools (DM)', () => {
     const r = await request(bookApp(uaFake)).get('/api/spells/books').set('X-Test-Role', 'dm');
     expect(r.status).toBe(200);
     expect(r.body.map(b => b.code)).toEqual(['XPHB', 'HBK', 'XUA2025MoonMagic']);
-    expect(r.body[2]).toEqual({ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: 'collection/Playtest 2025 - Moon Magic.json', kind: 'ua' });
+    expect(r.body[2]).toEqual({ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', kind: 'ua', published: '2025-06-15' });
     expect(r.headers['x-ua-unavailable']).toBeUndefined();
   });
 
@@ -308,8 +308,8 @@ describe('whole books from 5etools (DM)', () => {
     expect(ldb.listSpells().map(s => s.name)).toEqual(['Magic Missile']);
   });
 
-  it('keeps the longest playtest code whole in the source column (24 characters)', async () => {
-    const code = 'XUA2026UnderdarkOptions';   // 23 characters, the longest today
+  it('keeps a long playtest code whole in the source column (up to 40 characters)', async () => {
+    const code = 'XUA2025ForgottenRealmsSubclasses';   // 32 characters, the longest today
     const r = await imp({ name: 'Deep Glow', source: code, level: 0, entries: ['Made up.'] });
     expect(r.status).toBe(200);
     expect(ldb.listSpells()[0].source).toBe(code);
@@ -407,7 +407,15 @@ describe('lib/spell-source.js (no network)', () => {
   it('offers only 2024-rules playtest documents with spells, published after the 2024 PHB', () => withUa(async () => {
     const { listUa } = await import('../../lib/spell-source.js');
     const docs = await listUa(repoFetch([]));
-    expect(docs).toEqual([{ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: MOON, kind: 'ua', published: 1750000000 }]);
+    expect(docs).toEqual([{ code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', file: MOON, kind: 'ua', published: 1750000000, date: '2025-06-15' }]);
+  }));
+
+  it('lists every 2024-rules playtest document for the import screen; one without spells says why', () => withUa(async () => {
+    const { listUaOffered } = await import('../../lib/spell-source.js');
+    expect(await listUaOffered(repoFetch([]))).toEqual([
+      { code: 'XUA2025MoonMagic', name: 'Playtest 2025: Moon Magic', kind: 'ua', published: '2025-06-15' },
+      { code: 'XUA2026NoSpells', name: 'Playtest 2026: No Spells', kind: 'ua', published: '2026-02-02', note: 'No spells in it: holds subclasses' },
+    ]);
   }));
 
   it('imports a playtest document by its code: its spells keep their own classes, the books are untouched', () => withUa(async () => {
@@ -464,7 +472,7 @@ describe('unwrapImport / checkSpell', () => {
   it('trims names and caps the book code', () => {
     const c = checkSpell({ name: '  Fireball ', level: 3, source: 'X'.repeat(40) });
     expect(c.name).toBe('Fireball');
-    expect(c.source).toHaveLength(24);
+    expect(c.source).toHaveLength(40);
     expect(c.data.name).toBe('Fireball');
   });
   it('refuses a spell that is too big to be real', () => {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 17:38
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -23,6 +23,7 @@ import { registerDeleteUndo } from '../../lib/undo.js';
  */
 
 import * as defaultSource from '../../lib/spell-source.js';
+import { uaListRow, UA_CODE_MAX } from '../../lib/ua-source.js';
 
 export const MAX_IMPORT     = 3000;            // spells per import
 export const MAX_SPELL_JSON = 100 * 1024;      // one spell, serialised
@@ -54,7 +55,7 @@ export function checkSpell(raw) {
   if (raw._copy && !raw.entries) return { error: `${name}: a reprint reference, not a full spell` };
   const level = Number(raw.level ?? 0);
   if (!Number.isInteger(level) || level < 0 || level > 9) return { error: `${name}: level must be 0-9` };
-  const source = typeof raw.source === 'string' ? raw.source.trim().slice(0, 24) : '';
+  const source = typeof raw.source === 'string' ? raw.source.trim().slice(0, UA_CODE_MAX) : '';
   const school = typeof raw.school === 'string' ? raw.school.trim().slice(0, 8) : '';
   let size = 0;
   try { size = JSON.stringify(raw).length; } catch { return { error: `${name}: not valid JSON data` }; }
@@ -113,8 +114,9 @@ export default function register(app, ctx) {
 
   // Registered before /api/spells/:id, which would otherwise take 'books' for an id.
   // ── Whole books from 5etools (DM) ───────────────────────────────────────────
-  // GET /api/spells/books -> [{ code, name, file }, ..., { code, name, file, kind: 'ua' }]
-  // The books, then the Unearthed Arcana playtest documents (BOOK_UA_URL). When
+  // GET /api/spells/books -> [{ code, name, file, published }, ..., { code, name, kind: 'ua', published, note? }]
+  // The books, then the Unearthed Arcana playtest documents (BOOK_UA_URL): all
+  // of them, those without spells with a note saying why they cannot be ticked. When
   // the playtest indexes cannot be read the books still list, and the reply
   // carries the header X-UA-Unavailable so the page can say so.
   app.get('/api/spells/books', async (req, res) => {
@@ -123,14 +125,15 @@ export default function register(app, ctx) {
       res.set('Cache-Control', 'no-store');
       const books = await source.listBooks();
       let ua = [];
-      if (typeof source.listUa === 'function') {
-        try { ua = await source.listUa(); }
+      const listUa = source.listUaOffered || source.listUa;
+      if (typeof listUa === 'function') {
+        try { ua = await listUa(); }
         catch (err) {
           console.error('GET /api/spells/books (Unearthed Arcana):', err.message);
           res.set('X-UA-Unavailable', '1');
         }
       }
-      res.json([...books, ...ua.map(d => ({ code: d.code, name: d.name, file: d.file, kind: 'ua' }))]);
+      res.json([...books, ...ua.map(uaListRow)]);
     } catch (err) {
       console.error('GET /api/spells/books:', err.message);
       // No BOOK_DATA_URL on this server: say so (lib/book-data.js), rather than "try again".
@@ -172,7 +175,7 @@ export default function register(app, ctx) {
   app.delete('/api/spells/books/:code', (req, res) => {
     if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
-      const out = ldb.deleteSpellBook(String(req.params.code).slice(0, 24));
+      const out = ldb.deleteSpellBook(String(req.params.code).slice(0, UA_CODE_MAX));
       if (out.removed) broadcast('spells', { action: 'updated' });
       res.json({ ok: true, ...out });
     } catch (err) { console.error('DELETE /api/spells/books/:code:', err); res.status(500).json({ error: 'Server error' }); }

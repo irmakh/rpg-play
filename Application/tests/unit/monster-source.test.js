@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -45,8 +45,8 @@ describe('listBestiaryBooks', () => {
   it('lists plain book files with their real names, and nothing else', async () => {
     const books = await listBestiaryBooks(fakeFetch);
     expect(books).toEqual([
-      { code: 'MM', name: 'Core Bestiary (2014)', file: 'bestiary-mm.json' },
-      { code: 'HBA', name: 'The Hollow Crypt', file: 'bestiary-hba.json' }]);
+      { code: 'MM', name: 'Core Bestiary (2014)', file: 'bestiary-mm.json', published: '' },
+      { code: 'HBA', name: 'The Hollow Crypt', file: 'bestiary-hba.json', published: '' }]);
   });
 });
 
@@ -85,5 +85,44 @@ describe('toRow', () => {
     const a = { name: 'A', source: 'X', _copy: { name: 'B', source: 'X' } };
     const b = { name: 'B', source: 'X', _copy: { name: 'A', source: 'X' } };
     expect(resolveCopy(a, new Map([['a|X', a], ['b|X', b]]))).toBeNull();
+  });
+});
+
+describe('Unearthed Arcana playtest documents', () => {
+  // A made-up playtest folder in the homebrew layout; no real playtest data.
+  const UA_URL = 'https://ua.test/repo';
+  const DOC = 'class/Playtest 2025 - Odd Mind Update.json';
+  const UA = {
+    'books.json': { book: [{ id: 'MM', name: 'Core Bestiary (2014)' }, { id: 'XPHB', name: 'Core Rules (2024)', published: '2024-09-17' }] },
+    [`${UA_URL}/_generated/index-sources.json`]: { XUA2025OddMindUpdateVeryLong: DOC },          // 28 characters
+    [`${UA_URL}/_generated/index-meta.json`]: { 'Playtest 2025 - Odd Mind Update.json': { n: ['Playtest 2025: Odd Mind Update'], e: 1 } },
+    [`${UA_URL}/_generated/index-timestamps.json`]: { [DOC]: { p: 1760000000 } },
+    [`${UA_URL}/_generated/index-props.json`]: { monster: { [DOC]: 'class' } },
+    [`${UA_URL}/class/Playtest%202025%20-%20Odd%20Mind%20Update.json`]: { monster: [
+      { name: 'Thought Echo', source: 'XUA2025OddMindUpdateVeryLong', cr: '1', type: 'construct' },
+      { name: 'Spawn Echo', source: 'XUA2025OddMindUpdateVeryLong', _copy: { name: 'Vampire Spawn', source: 'MM' } },
+    ] },
+  };
+  const uaFetch = async url => {
+    if (UA[url]) return { ok: true, status: 200, text: async () => JSON.stringify(UA[url]) };
+    const key = url.slice(bookDataBase().length + 1);
+    const body = UA[key] || FILES[key];
+    return { ok: !!body, status: body ? 200 : 404, text: async () => JSON.stringify(body) };
+  };
+
+  it('imports a playtest document\'s creatures by its code, resolving copies from the books', async () => {
+    const saved = process.env.BOOK_UA_URL;
+    process.env.BOOK_UA_URL = UA_URL;
+    try {
+      const { listUaOffered } = await import('../../lib/monster-source.js');
+      expect(await listUaOffered(uaFetch)).toEqual([
+        { code: 'XUA2025OddMindUpdateVeryLong', name: 'Playtest 2025: Odd Mind Update', kind: 'ua', published: '2025-10-09' }]);
+      const out = await fetchBestiaryBooks(['XUA2025OddMindUpdateVeryLong'], uaFetch);
+      expect(out.books).toEqual([{ code: 'XUA2025OddMindUpdateVeryLong', name: 'Playtest 2025: Odd Mind Update', count: 2, kind: 'ua' }]);
+      expect(out.monsters.map(m => [m.name, m.source, m.cr])).toEqual([
+        ['Thought Echo', 'XUA2025OddMindUpdateVeryLong', '1'], ['Spawn Echo', 'XUA2025OddMindUpdateVeryLong', '5']]);
+      // "every book" never means the playtest documents
+      expect((await fetchBestiaryBooks([], uaFetch)).books.map(b => b.code)).toEqual(['MM', 'HBA']);
+    } finally { if (saved === undefined) delete process.env.BOOK_UA_URL; else process.env.BOOK_UA_URL = saved; }
   });
 });

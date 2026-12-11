@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-11 18:11 */
+/* Written by Irmak Hakman — 2026-12-11 12:40 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -90,4 +90,12 @@ tr:hover td{background:var(--wash)}
 .ob-name{flex:1;min-width:0}
 .ob-code{color:var(--ash);font-size:var(--t-xs);font-family:ui-monospace,Consolas,monospace;flex:none}
 .ob-have{color:var(--verdigris);font-size:var(--t-xs);flex:none}
+/* Release date; playtest documents after the books, greyed out when they hold no creatures */
+.ob-date{color:var(--ash);font-size:var(--t-xs);white-space:nowrap;flex:none}
+.ob-book.off{cursor:default;opacity:.6}
+.ob-book.off:hover{background:none}
+.ob-note{display:block;color:var(--ash);font-size:var(--t-xs)}
+.ob-head{padding:var(--s2) var(--s3) 0;font-weight:600;border-top:1px solid var(--rule)}
+.ob-head:first-child{border-top:none}
+.ob-note-row{padding:0 var(--s3) var(--s2);color:var(--ash);font-size:var(--t-xs);border-bottom:1px solid var(--rule)}
 .ob-status{font-size:var(--t-sm);color:var(--verdigris)}

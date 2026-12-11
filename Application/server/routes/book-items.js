@@ -1,16 +1,17 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 /**
- * 3rd Party items — magic items from 5etools books or an uploaded homebrew
+ * 3rd Party items — magic and mundane items from 5etools books, playtest
+ * documents or an uploaded homebrew
  * file, imported into a campaign's catalogue (the book_items table). DM only.
  * The catalogue is read-only: the DM adds a copy to a treasury pile, and from
  * then on the copy is an ordinary treasury item, edited like any other.
  *
  *   GET    /api/book-items?q=&source=&rarity=&kind=&limit=&offset=   search
  *   GET    /api/book-items/sources                 books this campaign holds
- *   GET    /api/book-items/books                   5etools books with magic items (network)
+ *   GET    /api/book-items/books                   5etools books with items, then playtest documents (network)
  *   POST   /api/book-items/import-books { books }  import whole 5etools books
  *   POST   /api/book-items/upload { file }         import a 5etools homebrew file (its JSON)
  *   DELETE /api/book-items/books/:code             remove one book
@@ -22,6 +23,7 @@
  */
 import * as defaultSource from '../../lib/item-source.js';
 import { sanitizeFields } from './treasury.js';
+import { uaListRow } from '../../lib/ua-source.js';
 
 export default function register(app, ctx) {
   const { ldb, genId, masterAuth, broadcast } = ctx;
@@ -48,9 +50,22 @@ export default function register(app, ctx) {
     catch (err) { console.error('GET /api/book-items/sources:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
+  // The books, then the Unearthed Arcana playtest documents (those without
+  // items carry a note). When the playtest indexes cannot be read the books
+  // still list, with the header X-UA-Unavailable.
   app.get('/api/book-items/books', async (req, res) => {
     if (deny(req, res)) return;
-    try { res.set('Cache-Control', 'no-store'); res.json(await source.listItemBooks()); }
+    try {
+      res.set('Cache-Control', 'no-store');
+      const books = await source.listItemBooks();
+      let ua = [];
+      const listUa = source.listUaOffered || source.listUa;
+      if (typeof listUa === 'function') {
+        try { ua = await listUa(); }
+        catch (err) { console.error('GET /api/book-items/books (Unearthed Arcana):', err.message); res.set('X-UA-Unavailable', '1'); }
+      }
+      res.json([...books, ...ua.map(uaListRow)]);
+    }
     catch (err) {
       console.error('GET /api/book-items/books:', err.message);
       // No BOOK_DATA_URL on this server: say so (lib/book-data.js), rather than "try again".
@@ -94,7 +109,7 @@ export default function register(app, ctx) {
       try { got = await source.parseHomebrew(file); }
       catch (err) { return res.status(400).json({ error: err.message }); }
       if (!got.items.length) {
-        return res.status(400).json({ error: `No magic items in that file${got.skipped ? ` (${got.skipped} items without a rarity were skipped)` : ''}.` });
+        return res.status(400).json({ error: `No items in that file${got.skipped ? ` (${got.skipped} could not be read)` : ''}.` });
       }
       const out = ldb.upsertBookItems(rowsOf(got.items), 'upload');
       broadcast('bookItems', { action: 'updated' });

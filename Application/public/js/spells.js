@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 17:38
+// Written by Irmak Hakman — 2026-12-11 12:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -319,13 +319,26 @@ async function openBooksModal() {
 
 function closeBooksModal() { $('books-modal').style.display = 'none'; }
 
+// A row that cannot be ticked: a playtest document without this kind of content.
+// Shared with spells-features.js.
+function bookOffRow(b) {
+  return `<div class="sl-book off" title="${esc(b.note)}">
+      <input type="checkbox" disabled aria-label="${esc(b.name)}: ${esc(b.note)}">
+      <span class="sl-book-name">${esc(b.name)}<span class="sl-book-note">${esc(b.note)}</span></span>
+      ${bookDateSpan(b.published, 'sl-book-date')}
+      <span class="sl-book-code">${esc(b.code)}</span>
+    </div>`;
+}
+
 function renderBooks() {
   // How many of each book's spells the library already holds, by book code.
   const have = {};
   for (const r of library) have[r.source] = (have[r.source] || 0) + 1;
-  const row = b => `<label class="sl-book">
+  // A playtest document without spells is listed greyed out, with what it holds.
+  const row = b => b.note ? bookOffRow(b) : `<label class="sl-book">
       <input type="checkbox" value="${esc(b.code)}"${b.kind === 'ua' ? ' data-ua="1"' : ''} onchange="booksChanged()">
       <span class="sl-book-name">${esc(b.name)}</span>
+      ${bookDateSpan(b.published, 'sl-book-date')}
       <span class="sl-book-code">${esc(b.code)}</span>
       ${have[b.code] ? `<span class="sl-book-have">${have[b.code]} in library</span>
         <button type="button" class="btn sm danger" onclick="event.preventDefault();removeSpellBook('${escJs(b.code)}')" title="Remove this book's spells from the library">Remove</button>` : ''}
@@ -371,7 +384,7 @@ function chosenBooks() {
 
 // "All" ticks the books only: a playtest document is always ticked on purpose.
 function setAllBooks(on) {
-  document.querySelectorAll('#books-list input[type=checkbox]').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
+  document.querySelectorAll('#books-list input[type=checkbox]:not(:disabled)').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; });
   booksChanged();
 }
 

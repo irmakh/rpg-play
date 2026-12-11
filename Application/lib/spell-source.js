@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 17:38
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -15,8 +15,8 @@
  * from that repository ever lands in this project.
  */
 
-import { bookDataBase, sourceBookNames } from './book-data.js';
-import { listUaDocs, fetchUaDoc } from './ua-source.js';
+import { bookDataBase, sourceBookFacts } from './book-data.js';
+import { listUaDocs, listUaOffer, fetchUaDoc } from './ua-source.js';
 
 // Spells sit in the data folder's spells/ (lib/book-data.js names the folder).
 const spellsBase = () => `${bookDataBase()}/spells`;
@@ -35,14 +35,14 @@ async function getJson(url, fetchImpl) {
   try { return JSON.parse(text); } catch { throw new Error(`${url.split('/').pop()} is not valid JSON`); }
 }
 
-/** The books on offer: [{ code, name, file }], core books first. */
+/** The books on offer: [{ code, name, file, published }], core books first (published YYYY-MM-DD or ''). */
 export async function listBooks(fetchImpl = fetch) {
   const index = await getJson(`${spellsBase()}/index.json`, fetchImpl);
-  const names = await sourceBookNames(getJson, fetchImpl);
+  const facts = await sourceBookFacts(getJson, fetchImpl);
   const books = [];
   for (const [code, file] of Object.entries(index || {})) {
     if (typeof file !== 'string' || !BOOK_FILE.test(file)) continue;   // only plain book files are fetched
-    books.push({ code, name: names[code] || code, file });
+    books.push({ code, name: (facts[code] && facts[code].name) || code, file, published: (facts[code] && facts[code].published) || '' });
   }
   const rank = b => { const i = FIRST.indexOf(b.code); return i < 0 ? FIRST.length : i; };
   return books.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
@@ -55,6 +55,11 @@ export async function listBooks(fetchImpl = fetch) {
  */
 export async function listUa(fetchImpl = fetch) {
   return listUaDocs('spell', getJson, fetchImpl);
+}
+
+/** Every playtest document for the import list; those without spells carry a note (lib/ua-source.js). */
+export async function listUaOffered(fetchImpl = fetch) {
+  return listUaOffer('spell', 'spells', getJson, fetchImpl);
 }
 
 /**

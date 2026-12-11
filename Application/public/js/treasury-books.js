@@ -1,9 +1,9 @@
-// Written by Irmak Hakman — 2026-11-12 13:55
+// Written by Irmak Hakman — 2026-12-11 12:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 /**
- * The treasury's 3rd Party items: magic items from books (server/routes/
+ * The treasury's 3rd Party items: magic and mundane items from books (server/routes/
  * book-items.js).
  *
  *   Books…        import whole 5etools books, upload a 5etools homebrew file,
@@ -21,13 +21,14 @@ const TB_KINDS = [['weapon', 'Weapon'], ['armor', 'Armour'], ['shield', 'Shield'
 const TB_PAGE = 60;
 
 let tbSources = [];          // [{ source, bookName, origin, count }] this campaign holds
-let tbBooks = null;          // 5etools books with magic items, loaded when Books… first opens
+let tbBooks = null;          // 5etools books with items, then playtest documents, loaded when Books… first opens
+let tbUaUnavailable = false; // the server could not read the playtest documents
 let tbFound = { rows: [], total: 0 };
 let tbSel = null;            // { id, name, fields, bookName } shown in the preview
 let tbTimer = null;
 let tbAdded = 0;
 
-const tbRarityLabel = r => (r === 'unknown (magic)' ? 'rarity unknown' : r || '');
+const tbRarityLabel = r => (r === 'unknown (magic)' ? 'rarity unknown' : r === 'none' || r === 'unknown' ? 'mundane' : r || '');
 const tbKindLabel = k => (TB_KINDS.find(x => x[0] === k) || [k, 'Other'])[1];
 
 async function tbLoadSources() {
@@ -51,6 +52,7 @@ async function openBookItemBooks() {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $('tb-books-list').innerHTML = `<div class="tb-hint">${esc(d.error || 'Could not load the list of books.')}</div>`; return; }
     tbBooks = d;
+    tbUaUnavailable = r.headers.get('X-UA-Unavailable') === '1';
     tbRenderBooks();
   } catch { $('tb-books-list').innerHTML = '<div class="tb-hint">Network error.</div>'; }
 }
@@ -71,20 +73,38 @@ function tbRenderBooks() {
         <span class="tb-book-have">${s.count} imported · ${s.origin === 'upload' ? 'uploaded' : '5etools'}</span>
         ${removeBtn(s.source)}
       </div>`).join('');
-  const list = (tbBooks || []).filter(b => !f || b.name.toLowerCase().includes(f) || b.code.toLowerCase().includes(f))
-    .map(b => `<label class="tb-book">
-        <input type="checkbox" value="${esc(b.code)}" ${ticked.has(b.code) ? 'checked' : ''} onchange="tbBooksChanged()">
-        <span class="tb-book-name">${esc(b.name)}</span>
+  // "120 items, 30 magic"; a playtest document says nothing until imported.
+  const count = b => (b.count ? `<span class="tb-book-count">${b.count} item${b.count === 1 ? '' : 's'}${b.magic != null ? `, ${b.magic} magic` : ''}</span>` : '');
+  // A playtest document without items is listed greyed out, with what it holds.
+  const row = b => b.note ? `<div class="tb-book off" title="${esc(b.note)}">
+        <input type="checkbox" disabled aria-label="${esc(b.name)}: ${esc(b.note)}">
+        <span class="tb-book-name">${esc(b.name)}<span class="tb-book-note">${esc(b.note)}</span></span>
+        ${bookDateSpan(b.published, 'tb-book-date')}
         <span class="tb-book-code">${esc(b.code)}</span>
-        <span class="tb-book-count">${b.count} item${b.count === 1 ? '' : 's'}</span>
+      </div>` : `<label class="tb-book">
+        <input type="checkbox" value="${esc(b.code)}"${b.kind === 'ua' ? ' data-ua="1"' : ''} ${ticked.has(b.code) ? 'checked' : ''} onchange="tbBooksChanged()">
+        <span class="tb-book-name">${esc(b.name)}</span>
+        ${bookDateSpan(b.published, 'tb-book-date')}
+        <span class="tb-book-code">${esc(b.code)}</span>
+        ${count(b)}
         ${have[b.code] ? `<span class="tb-book-have">${have[b.code].count} imported</span>${removeBtn(b.code)}` : ''}
-      </label>`).join('');
+      </label>`;
+  const shown = (tbBooks || []).filter(b => !f || b.name.toLowerCase().includes(f) || b.code.toLowerCase().includes(f));
+  const ua = shown.filter(b => b.kind === 'ua');
+  // Playtest documents come after the books, under their own heading.
+  const uaPart = ua.length
+    ? '<div class="tb-books-head">Unearthed Arcana (playtest)</div><div class="tb-books-note">Playtest material: it may still change, and may never be printed.</div>' + ua.map(row).join('')
+    : tbUaUnavailable && !f
+      ? '<div class="tb-books-head">Unearthed Arcana (playtest)</div><div class="tb-books-note">Unearthed Arcana could not be read. The books above can still be imported.</div>'
+      : '';
+  const list = shown.filter(b => b.kind !== 'ua').map(row).join('') + uaPart;
   $('tb-books-list').innerHTML = (uploaded + list) || '<div class="tb-hint">No books match.</div>';
   tbBooksChanged();
 }
 
 function tbChosenBooks() { return [...document.querySelectorAll('#tb-books-list input[type=checkbox]:checked')].map(i => i.value); }
-function tbSetAllBooks(on) { document.querySelectorAll('#tb-books-list input[type=checkbox]').forEach(i => { i.checked = on; }); tbBooksChanged(); }
+// "All shown" ticks the books only: a playtest document is always ticked on purpose.
+function tbSetAllBooks(on) { document.querySelectorAll('#tb-books-list input[type=checkbox]:not(:disabled)').forEach(i => { if (!on || !i.dataset.ua) i.checked = on; }); tbBooksChanged(); }
 function tbBooksChanged() {
   const n = tbChosenBooks().length;
   const btn = $('tb-books-go');
@@ -129,7 +149,7 @@ async function uploadBookItemFile(input) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { status.textContent = d.error || 'The upload failed.'; return; }
     status.textContent = `${file.name}: ${tbSummary(d)}`
-      + (d.skipped ? ` ${d.skipped} item${d.skipped === 1 ? '' : 's'} without a rarity skipped.` : '')
+      + (d.skipped ? ` ${d.skipped} item${d.skipped === 1 ? '' : 's'} could not be read.` : '')
       + (d.unresolved ? ` ${d.unresolved} could not be resolved.` : '');
     await tbLoadSources();
     tbRenderBooks();

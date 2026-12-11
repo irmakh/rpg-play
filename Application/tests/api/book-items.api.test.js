@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -39,7 +39,8 @@ const FILES = {
     { name: '+1 Weapon', type: 'GV|DMG', requires: [{ weapon: true }],
       inherits: { namePrefix: '+1 ', source: 'XDMG', rarity: 'uncommon', bonusWeapon: '+1', entries: ['You have a {=bonusWeapon} bonus.'] } },
   ] },
-  'books.json': { book: [{ id: 'XDMG', name: "The Treasure Vault (2024)" }, { id: 'HBK', name: "The Homebrew Grimoire" }] },
+  'books.json': { book: [{ id: 'XDMG', name: "The Treasure Vault (2024)", published: '2024-11-12' }, { id: 'HBK', name: "The Homebrew Grimoire" },
+    { id: 'XPHB', name: 'Core Rules (2024)', published: '2024-09-17' }] },
   'adventures.json': { adventure: [] },
 };
 const fakeFetch = async (url) => {
@@ -76,15 +77,26 @@ describe('5etools books', () => {
     expect((await request(app).get('/api/book-items')).status).toBe(401);
   });
 
-  it('lists only books with magic items, with their counts', async () => {
+  it('lists every book with items, with all and magic counts and the release date', async () => {
     const r = await dm(request(app).get('/api/book-items/books'));
     expect(r.body).toEqual([
-      { code: 'XDMG', name: "The Treasure Vault (2024)", count: 4 },
-      { code: 'HBK', name: "The Homebrew Grimoire", count: 1 },
+      { code: 'XDMG', name: "The Treasure Vault (2024)", count: 4, magic: 4, published: '2024-11-12' },
+      { code: 'XPHB', name: 'Core Rules (2024)', count: 2, magic: 0, published: '2024-09-17' },   // Rope + the base Javelin
+      { code: 'HBK', name: "The Homebrew Grimoire", count: 1, magic: 1, published: '' },
     ]);
   });
 
-  it('imports magic items and generic variants, never mundane gear', async () => {
+  it('imports mundane gear and plain base weapons too, as rarity "mundane"', async () => {
+    const r = await dm(request(app).post('/api/book-items/import-books')).send({ books: ['XPHB'] });
+    expect(r.body).toMatchObject({ imported: 2, updated: 0, books: [{ code: 'XPHB', name: 'Core Rules (2024)', count: 2 }] });
+    expect((await search('?rarity=mundane')).rows.map(i => [i.name, i.kind])).toEqual([['Javelin', 'weapon'], ['Rope', 'other']]);
+    const id = (await search('?q=javelin')).rows[0].id;
+    const f = (await dm(request(app).get(`/api/book-items/${id}`))).body.fields;
+    expect(f).toMatchObject({ name: 'Javelin', itemType: 'weapon', weaponDmg: '1d6 piercing', weaponAtk: '', weaponProperties: ['Thrown', 'Range'] });
+    expect(f.description).toBe('Weapon');                 // no ", none" rarity
+  });
+
+  it('imports a book\'s magic items and generic variants', async () => {
     const r = await importXDMG();
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ imported: 4, updated: 0 });
@@ -159,24 +171,84 @@ describe('homebrew upload', () => {
     ],
   };
 
-  it('imports the magic items, resolving base items and copies from the core data', async () => {
+  it('imports every item, resolving base items and copies from the core data', async () => {
     const r = await dm(request(app).post('/api/book-items/upload')).send({ file: BREW });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ imported: 2, updated: 0, skipped: 1, books: [{ code: 'MyBrew', name: 'My Homebrew Book', count: 2 }] });
+    expect(r.body).toMatchObject({ imported: 3, updated: 0, skipped: 0, books: [{ code: 'MyBrew', name: 'My Homebrew Book', count: 3 }] });
     const rows = (await search('?source=MyBrew')).rows;
-    expect(rows.map(i => i.name)).toEqual(['Copied Cloak', 'Shard Blade']);
+    expect(rows.map(i => [i.name, i.rarity])).toEqual([['Copied Cloak', 'uncommon'], ['Plain Spoon', 'mundane'], ['Shard Blade', 'rare']]);
+    rows.splice(1, 1);
     const blade = (await dm(request(app).get(`/api/book-items/${rows[1].id}`))).body.fields;
     expect(blade).toMatchObject({ itemType: 'weapon', weaponAtk: '2', weaponDmg: '1d6 piercing' });
     const cloak = (await dm(request(app).get(`/api/book-items/${rows[0].id}`))).body.fields;
     expect(cloak).toMatchObject({ itemType: 'wondrous', acBonus: 1, requiresAttunement: true });
-    expect((await dm(request(app).get('/api/book-items/sources'))).body[0]).toMatchObject({ source: 'MyBrew', origin: 'upload', count: 2 });
+    expect((await dm(request(app).get('/api/book-items/sources'))).body[0]).toMatchObject({ source: 'MyBrew', origin: 'upload', count: 3 });
   });
 
-  it('refuses a file with no magic items, and a non-file', async () => {
-    const none = await dm(request(app).post('/api/book-items/upload')).send({ file: { item: [{ name: 'Spoon', source: 'X', rarity: 'none' }] } });
+  it('refuses a file with no items, and a non-file', async () => {
+    const none = await dm(request(app).post('/api/book-items/upload')).send({ file: { item: [{ source: 'X', rarity: 'none' }] } });
     expect(none.status).toBe(400);
-    expect(none.body.error).toMatch(/No magic items/);
+    expect(none.body.error).toMatch(/No items/);
     expect((await dm(request(app).post('/api/book-items/upload')).send({ file: [1, 2] })).status).toBe(400);
     expect((await request(app).post('/api/book-items/upload').send({ file: BREW })).status).toBe(401);
   });
+});
+
+describe('Unearthed Arcana playtest documents', () => {
+  // A made-up playtest folder in the homebrew layout; no real playtest data.
+  const UA_URL = 'https://ua.test/repo';
+  const DOC = 'collection/Playtest 2025 - Odd Gear.json';
+  const LONG = 'XUA2025SomeVeryLongPlaytestTitle';          // 32 characters, like the real ones
+  const UA = {
+    [`${UA_URL}/_generated/index-sources.json`]: { XUA2025OddGear: DOC, [LONG]: 'subclass/Playtest 2025 - Long.json' },
+    [`${UA_URL}/_generated/index-meta.json`]: { 'Playtest 2025 - Odd Gear.json': { n: ['Playtest 2025: Odd Gear'], e: 1 }, 'Playtest 2025 - Long.json': { n: ['Playtest 2025: Long'], e: 1 } },
+    [`${UA_URL}/_generated/index-timestamps.json`]: { [DOC]: { p: 1750000000 }, 'subclass/Playtest 2025 - Long.json': { p: 1760000000 } },
+    [`${UA_URL}/_generated/index-props.json`]: { item: { [DOC]: 'collection' }, subclass: { 'subclass/Playtest 2025 - Long.json': 'subclass' }, feat: { 'subclass/Playtest 2025 - Long.json': 'subclass' } },
+    [`${UA_URL}/collection/Playtest%202025%20-%20Odd%20Gear.json`]: { item: [
+      { name: 'Odd Lantern', source: 'XUA2025OddGear', rarity: 'uncommon', wondrous: true, entries: ['It glows oddly.'] },
+      { name: 'Odd Rope', source: 'XUA2025OddGear', rarity: 'none', type: 'G', entries: ['Knots itself.'] },
+    ] },
+  };
+  const uaFetch = async url => {
+    if (UA[url]) return { ok: true, text: async () => JSON.stringify(UA[url]) };
+    return fakeFetch(url);
+  };
+  const withUa = async fn => {
+    const saved = process.env.BOOK_UA_URL;
+    process.env.BOOK_UA_URL = UA_URL;
+    try { await fn(); } finally { if (saved === undefined) delete process.env.BOOK_UA_URL; else process.env.BOOK_UA_URL = saved; }
+  };
+  const uaApp = () => {
+    const a = express();
+    a.use(express.json());
+    registerBookItems(a, {
+      ldb, genId: () => crypto.randomUUID(), masterAuth: req => req.headers['x-test-role'] === 'dm', broadcast: () => {},
+      itemSource: {
+        listItemBooks: () => S.listItemBooks(uaFetch), listUaOffered: () => S.listUaOffered(uaFetch),
+        fetchItemBooks: codes => S.fetchItemBooks(codes, uaFetch), parseHomebrew: f => S.parseHomebrew(f, uaFetch),
+      },
+    });
+    return a;
+  };
+
+  it('lists every playtest document after the books, dated; one without items says why', () => withUa(async () => {
+    const r = await dm(request(uaApp()).get('/api/book-items/books'));
+    expect(r.body.slice(-2)).toEqual([
+      { code: 'XUA2025OddGear', name: 'Playtest 2025: Odd Gear', kind: 'ua', published: '2025-06-15' },
+      { code: LONG, name: 'Playtest 2025: Long', kind: 'ua', published: '2025-10-09', note: 'No items in it: holds subclasses, feats' },
+    ]);
+  }));
+
+  it('imports a playtest document\'s items, magic and mundane, under its code', () => withUa(async () => {
+    const r = await dm(request(uaApp()).post('/api/book-items/import-books')).send({ books: ['XUA2025OddGear'] });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ imported: 2, books: [{ code: 'XUA2025OddGear', name: 'Playtest 2025: Odd Gear', count: 2, kind: 'ua' }] });
+    expect((await search('?source=XUA2025OddGear')).rows.map(i => [i.name, i.rarity])).toEqual([['Odd Lantern', 'uncommon'], ['Odd Rope', 'mundane']]);
+  }));
+
+  it('refuses a playtest document that holds no items', () => withUa(async () => {
+    const r = await dm(request(uaApp()).post('/api/book-items/import-books')).send({ books: [LONG] });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatch(/Unknown book/);
+  }));
 });

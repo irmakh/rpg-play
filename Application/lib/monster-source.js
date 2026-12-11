@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 14:30
+// Written by Irmak Hakman — 2026-12-11 11:59
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,9 +16,13 @@
  * the text). Those `_copy` entries are resolved here — the other book is
  * fetched too when needed, used, and dropped — so every imported monster is a
  * whole stat block.
+ *
+ * Unearthed Arcana playtest documents that hold creatures (BOOK_UA_URL,
+ * lib/ua-source.js) are offered after the books and imported the same way.
  */
 
-import { bookDataBase, sourceBookNames } from './book-data.js';
+import { bookDataBase, sourceBookFacts } from './book-data.js';
+import { listUaDocs, listUaOffer, fetchUaDoc } from './ua-source.js';
 const TIMEOUT_MS = 60 * 1000;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;      // the largest bestiary file is about 2 MB
 const BOOK_FILE = /^bestiary-[a-z0-9-]+\.json$/;
@@ -33,39 +37,56 @@ async function getJson(url, fetchImpl) {
   try { return JSON.parse(text); } catch { throw new Error(`${url.split('/').pop()} is not valid JSON`); }
 }
 
-/** Book code -> readable name, from the source's own book and adventure lists. */
-const bookNames = fetchImpl => sourceBookNames(getJson, fetchImpl);
-
-/** The books on offer: [{ code, name, file }], core books first. */
+/** The books on offer: [{ code, name, file, published }], core books first (published YYYY-MM-DD or ''). */
 export async function listBestiaryBooks(fetchImpl = fetch) {
-  const [index, names] = await Promise.all([getJson(`${bookDataBase()}/bestiary/index.json`, fetchImpl), bookNames(fetchImpl)]);
+  const [index, facts] = await Promise.all([getJson(`${bookDataBase()}/bestiary/index.json`, fetchImpl), sourceBookFacts(getJson, fetchImpl)]);
   const books = [];
   for (const [code, file] of Object.entries(index || {})) {
     if (typeof file !== 'string' || !BOOK_FILE.test(file)) continue;
-    books.push({ code, name: names[code] || code, file });
+    books.push({ code, name: (facts[code] && facts[code].name) || code, file, published: (facts[code] && facts[code].published) || '' });
   }
   const rank = b => { const i = FIRST.indexOf(b.code); return i < 0 ? FIRST.length : i; };
   return books.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
+/** The playtest documents holding creatures: [{ code, name, file, kind: 'ua', published, date }]. */
+export async function listUa(fetchImpl = fetch) {
+  return listUaDocs('monster', getJson, fetchImpl);
+}
+
+/** Every playtest document for the import list; those without creatures carry a note. */
+export async function listUaOffered(fetchImpl = fetch) {
+  return listUaOffer('monster', 'creatures', getJson, fetchImpl);
+}
+
 /**
  * Every monster in the chosen books, whole: { monsters: [{ name, source, cr,
  * type, data }], books: [{ code, name, count }], unresolved: [names] }.
- * Unknown codes are refused rather than guessed at.
+ * A code may name a playtest document (listUa). Unknown codes are refused
+ * rather than guessed at. An empty `codes` means every book, never the
+ * playtest documents.
  */
 export async function fetchBestiaryBooks(codes, fetchImpl = fetch) {
   const all = await listBestiaryBooks(fetchImpl);
   const want = Array.isArray(codes) && codes.length ? codes.map(String) : all.map(b => b.code);
   const chosen = [];
+  let ua = null;          // read only when a code is not a book
   for (const code of want) {
-    const b = all.find(x => x.code === code);
+    let b = all.find(x => x.code === code);
+    if (!b) {
+      if (!ua) {
+        try { ua = await listUa(fetchImpl); }
+        catch (err) { throw new Error(`Could not read Unearthed Arcana: ${err.message}`); }
+      }
+      b = ua.find(x => x.code === code);
+    }
     if (!b) throw new Error(`Unknown book: ${code}`);
     if (!chosen.includes(b)) chosen.push(b);
   }
   const loaded = new Map();   // code -> monster list
   const load = async b => {
     if (loaded.has(b.code)) return loaded.get(b.code);
-    const d = await getJson(`${bookDataBase()}/bestiary/${b.file}`, fetchImpl);
+    const d = b.kind === 'ua' ? await fetchUaDoc(b, getJson, fetchImpl) : await getJson(`${bookDataBase()}/bestiary/${b.file}`, fetchImpl);
     const list = d && Array.isArray(d.monster) ? d.monster.filter(m => m && typeof m === 'object' && m.name) : [];
     loaded.set(b.code, list);
     return list;
@@ -96,7 +117,7 @@ export async function fetchBestiaryBooks(codes, fetchImpl = fetch) {
       monsters.push(toRow(m, b.code));
       count++;
     }
-    books.push({ code: b.code, name: b.name, count });
+    books.push({ code: b.code, name: b.name, count, ...(b.kind === 'ua' ? { kind: 'ua' } : {}) });
   }
   return { monsters, books, unresolved };
 }
