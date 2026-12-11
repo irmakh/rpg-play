@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:20
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -302,6 +302,16 @@ describe('class rules (v325): rituals, Warlock, Sorcerer', () => {
       { key: 'quickened', name: 'Quickened Spell', cost: 2 }, { key: 'twinned', name: 'Twinned Spell', cost: 1 }]);
     expect(S.spellKnownMetamagic({ ...d, class: 'Wizard' })).toEqual([]);
     expect(S.spellMetamagicList()).toHaveLength(10);
+  });
+
+  it('Alert adds to initiative from Feats, Features or Traits', () => {
+    expect(S.featInitiativeBonus({ feats: 'Alert' }, 3)).toEqual({ bonus: 3, from: ['Alert (+3)'] });
+    expect(S.featInitiativeBonus({ features: 'Rage\n- Alert (Origin)' }, 2).bonus).toBe(2);
+    expect(S.featInitiativeBonus({ feats: 'Alert (PHB) +5 to initiative' }, 3).bonus).toBe(5);
+    expect(S.featInitiativeBonus({ feats: 'Alert (XPHB)' }, 4).bonus).toBe(4);
+    // "alert" inside a sentence, or a longer word, is not the feat.
+    expect(S.featInitiativeBonus({ features: 'You remain alert', feats: 'Alertness' }, 3).bonus).toBe(0);
+    expect(S.featInitiativeBonus({}, 3)).toEqual({ bonus: 0, from: [] });
   });
 
   it('Sorcerer: Metamagic named in Features or Feats is known without ticking', () => {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -75,13 +75,21 @@ function recalcAll() {
 
   recalcPreparedCount();
 
-  // Auto-calc Initiative: DEX mod + equipped item bonuses (init-bonus is additive, stored separately)
+  // Auto-calc Initiative: DEX mod + equipped item bonuses + feats such as Alert
+  // (featInitiativeBonus in spell-data.js; init-bonus is additive, stored separately)
   {
     const dexMod = getMod('dex');
     const itemBonus = items.filter(i => i.equipped).reduce((s, i) => s + (parseInt(i.initBonus) || 0), 0);
-    const base = dexMod + itemBonus;
+    const txt = k => document.querySelector(`[data-key="${k}"]`)?.value || '';
+    const feat = typeof featInitiativeBonus === 'function'
+      ? featInitiativeBonus({ feats: txt('feats'), features: txt('features'), traits: txt('traits') }, prof)
+      : { bonus: 0, from: [] };
+    const base = dexMod + itemBonus + feat.bonus;
     const initEl = document.querySelector('[data-key="init"]');
-    if (initEl) initEl.value = (base >= 0 ? '+' : '') + base;
+    if (initEl) {
+      initEl.value = (base >= 0 ? '+' : '') + base;
+      initEl.title = 'Click to roll Initiative — auto-calculated' + (feat.from.length ? ` (includes ${feat.from.join(', ')})` : '');
+    }
   }
 
   // Auto-calc Speed: base speed + equipped item speed bonuses + manual bonus

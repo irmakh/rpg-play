@@ -21,6 +21,13 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [404] — 2026-12-11 — Alert counts toward initiative
+
+- The **Alert** feat now adds to **Initiative** by itself when the sheet lists it in Feats,
+  Features or Traits ("Alert", "Alert (Origin)"): your Proficiency Bonus, as in the 2024 rules,
+  or +5 when the line says 2014, PHB or +5. Hovering over Initiative shows what it includes. The
+  saved value updates too, so the map screen, console and initiative tracker roll with it.
+
 ## [403] — 2026-12-11 — Metamagic from Features; players add mundane items from books
 
 - **Players can add mundane items from the books** your DM imported: in **+ Add Item / Armor**,

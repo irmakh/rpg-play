@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:20
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -443,6 +443,39 @@ function spellKnownMetamagic(data) {
   if (!spellCasterFlags(data).sorcerer) return [];
   const listed = spellMetamagicInText(data);
   return SPELL_METAMAGIC.filter(([k]) => _spTruthy(data['mm-' + k]) || listed.has(k)).map(([key, name, cost]) => ({ key, name, cost }));
+}
+
+// ── Feats that change initiative (v404) ───────────────────────────────────────
+// Read from the sheet's Feats, Features and Traits text, so a character with the
+// feat gets it without switching anything on. Lives here because this file is
+// already shared by the sheet (index-calc.js) and the server's recalculation
+// (server/routes/characters.js), which must give the same initiative.
+//
+// Alert: the 2024 feat adds the Proficiency Bonus to initiative; the 2014 feat
+// adds +5. A line naming Alert counts when Alert is the first word ("Alert",
+// "Alert (Origin)", "- Alert: ..."), so "remain alert" in a description does
+// not. The 2014 rule is used when the line says +5, 2014 or PHB (not XPHB).
+
+/** The Alert feat's line on the sheet, or ''. */
+function _featAlertLine(data) {
+  const d = data || {};
+  const text = [d.feats, d.features, d.traits].map(v => String(v || '')).join('\n');
+  for (const line of text.split(/\r?\n/)) {
+    if (/^[\s\-•*·]*alert\b(?![\w'-])/i.test(line)) return line;
+  }
+  return '';
+}
+
+/**
+ * What feats add to initiative: { bonus, from: ['Alert (+3)'] }. `prof` is the
+ * character's Proficiency Bonus.
+ */
+function featInitiativeBonus(data, prof) {
+  const line = _featAlertLine(data);
+  if (!line) return { bonus: 0, from: [] };
+  const old = /\+\s*5\b|2014|\bPHB\b/i.test(line);
+  const bonus = old ? 5 : Math.max(0, parseInt(prof, 10) || 0);
+  return { bonus, from: bonus ? [`Alert (+${bonus})`] : [] };
 }
 
 // ── Slots from level (v326) ───────────────────────────────────────────────────

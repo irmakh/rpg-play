@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 16:30
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -345,6 +345,18 @@ describe('PATCH /api/characters/:id', () => {
     expect(ldb.getTableToken('tok-1').ac).toBe(13);
     const keys = broadcasts.find(b => b.channel === 'characters').payload.keys;
     expect(keys).toEqual(expect.arrayContaining(['dex', 'ac', 'init', 'save-dex', 'sk-15']));
+  });
+
+  it('adds the Alert feat to initiative: Proficiency Bonus (2024), or +5 when the line says 2014', async () => {
+    const { app, ldb } = makeApp();
+    ldb.createCharacter('c1', { name: 'Scout', createdAt: new Date().toISOString(),
+      dataJson: JSON.stringify({ name: 'Scout', dex: '14', profbonus: '3', init: '+2' }) });
+    await request(app).patch('/api/characters/c1').send({ patch: { feats: 'Tough\nAlert (Origin)' } });
+    expect(JSON.parse(ldb.getCharacter('c1').dataJson).init).toBe('+5');     // DEX +2, Alert +3
+    await request(app).patch('/api/characters/c1').send({ patch: { feats: 'Alert (PHB 2014)' } });
+    expect(JSON.parse(ldb.getCharacter('c1').dataJson).init).toBe('+7');     // DEX +2, Alert +5
+    await request(app).patch('/api/characters/c1').send({ patch: { feats: 'Tough' } });
+    expect(JSON.parse(ldb.getCharacter('c1').dataJson).init).toBe('+2');
   });
 
   it('works out AC again when armor is equipped through an _items patch', async () => {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 16:30
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -232,9 +232,11 @@ export default function register(app, ctx) {
     const dexMod = _abilMod(data.dex);
     const prof = parseInt(data.profbonus) || 0;
 
-    // Initiative = DEX mod + equipped item init bonuses
+    // Initiative = DEX mod + equipped item init bonuses + feats such as Alert
+    // (featInitiativeBonus, shared with the sheet through spell-data.js)
     const initItem = equipped.reduce((s, i) => s + (parseInt(i.initBonus) || 0), 0);
-    data.init = _signed(dexMod + initItem);
+    const initFeat = SD.featInitiativeBonus(data, prof).bonus;
+    data.init = _signed(dexMod + initItem + initFeat);
 
     // Speed = base + equipped item speed bonuses + manual bonus
     const spdItem = equipped.reduce((s, i) => s + (parseInt(i.speedBonus) || 0), 0);

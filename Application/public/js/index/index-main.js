@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-11 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -11,6 +11,8 @@ document.querySelector('[data-key="sp-ability"]')?.addEventListener('input', rec
 document.querySelector('[data-key="init-bonus"]')?.addEventListener('input', recalcAll);
 document.querySelector('[data-key="ac-bonus"]')?.addEventListener('input', recalcAll);
 document.querySelector('[data-key="speed-bonus"]')?.addEventListener('input', recalcAll);
+// Feats such as Alert change initiative (featInitiativeBonus in spell-data.js).
+['feats', 'features', 'traits'].forEach(k => document.querySelector(`[data-key="${k}"]`)?.addEventListener('input', recalcAll));
 document.querySelector('[data-key="level"]')?.addEventListener('input', () => { recalcProfBonus(); recalcAll(); recalcPreparedCount(); });
 
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
