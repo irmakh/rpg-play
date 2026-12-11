@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-11 19:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -252,6 +252,21 @@ function spellClasses(raw) {
  * markers turned into plain emphasis. Nothing here can produce a link, a
  * script or an attribute.
  */
+/**
+ * Where a 5etools reference tag keeps its optional display text. Most are
+ * name|source|display (index 2), but some carry more parts first:
+ * {@classFeature Innate Sorcery|Sorcerer|XPHB|1} has "XPHB" at index 2,
+ * which is the source, not words to show.
+ */
+const SPELL_TAG_DISPLAY = { classFeature: 5, subclassFeature: 7, subclass: 4, card: 3, deity: 3, quickref: 4,
+  chance: 1, filter: 0, book: 0, adventure: 0, area: 0, link: 0, '5etools': 0, footnote: 0, homebrew: 0 };
+
+/** A reference tag's words: its display text when it has one, else its name. */
+function spellTagLabel(tag, p) {
+  const i = Object.prototype.hasOwnProperty.call(SPELL_TAG_DISPLAY, tag) ? SPELL_TAG_DISPLAY[tag] : 2;
+  return (i && p[i]) || p[0];
+}
+
 function spellInlineHTML(s) {
   const escaped = _spEsc(s);
   return escaped.replace(/\{@(\w+)\s([^}]*)\}/g, (_, tag, content) => {
@@ -265,8 +280,9 @@ function spellInlineHTML(s) {
       case 'dc': return 'DC ' + p[0];
       case 'spell': case 'condition': case 'creature': case 'item': case 'status': case 'sense':
       case 'skill': case 'action': case 'variantrule': case 'hazard': case 'disease': case 'feat':
-        return '<em>' + (p[2] || p[0]) + '</em>';
-      default: return p[2] || p[0] || content;
+      case 'classFeature': case 'subclassFeature': case 'optfeature': case 'class': case 'subclass':
+        return '<em>' + spellTagLabel(tag, p) + '</em>';
+      default: return spellTagLabel(tag, p) || content;
     }
   }).replace(/\{@\w+\}/g, '');
 }
@@ -277,7 +293,8 @@ function spellInlineText(s) {
     const p = content.split('|');
     if (tag === 'scaledamage' || tag === 'scaledice') return p[2] || p[0];
     if (tag === 'dc') return 'DC ' + p[0];
-    return p[2] && /^(spell|condition|creature|item|status|sense|skill|action|variantrule|feat)$/.test(tag) ? p[2] : p[0];
+    if (/^(b|bold|i|italic|damage|dice|d20|hit)$/.test(tag)) return p[0];
+    return spellTagLabel(tag, p);
   }).replace(/\{@\w+\}/g, '');
 }
 

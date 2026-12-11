@@ -21,6 +21,12 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [407] — 2026-12-11 — Feature names instead of book codes in book text
+
+- Book text that points at a class or subclass feature now shows the feature's name. It used
+  to show the book code instead, for example "When you use XPHB" where it should say
+  "When you use Innate Sorcery". This affects feature cards, spell text and imported items.
+
 ## [406] — 2026-12-11 — End Innate Sorcery early, anywhere
 
 - **Innate Sorcery** can be ended before its minute is up from every screen, at no cost: the

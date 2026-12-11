@@ -7,6 +7,9 @@ import { describe, it, expect } from 'vitest';
 import { plainText, entriesText, toTreasuryFields, itemHeader, itemKind, isMagic } from '../../lib/item-source.js';
 
 describe('plainText', () => {
+  it('shows feature names, not their source', () => {
+    expect(plainText('Use {@classFeature Innate Sorcery|Sorcerer|XPHB|1} or {@subclassFeature Abyssal Rupture|Sorcerer|XPHB|Demonic|XUA|3}')).toBe('Use Innate Sorcery or Abyssal Rupture');
+  });
   it('turns 5etools tags into words', () => {
     expect(plainText('Cast {@spell fireball} ({@dc 15}), {@hit 5} to hit, {@damage 2d6} fire.')).toBe('Cast fireball (DC 15), +5 to hit, 2d6 fire.');
     expect(plainText('{@item Bag of Holding|XDMG|the bag} and {@condition Prone|XPHB}')).toBe('the bag and Prone');

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 11:59
+// Written by Irmak Hakman — 2026-12-11 19:38
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -294,6 +294,13 @@ function tagText(tag, body) {
     case 'quickref': return p[4] || p[0];
     case 'filter': case 'b': case 'bold': case 'i': case 'italic': case 'u': case 'underline':
     case 's': case 'strike': case 'note': case 'sup': case 'sub': case 'code': return p[0];
+    // Display text sits at index 2 for most tags (name|source|display), but
+    // later for those with more parts: {@classFeature Name|Class|XPHB|1}.
+    case 'classFeature': return p[5] || p[0];
+    case 'subclassFeature': return p[7] || p[0];
+    case 'subclass': return p[4] || p[0];
+    case 'card': case 'deity': return p[3] || p[0];
+    case 'book': case 'adventure': case 'area': case 'link': case '5etools': case 'footnote': case 'homebrew': return p[0];
     default: return p[2] || p[0];
   }
 }

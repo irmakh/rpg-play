@@ -547,3 +547,17 @@ describe('labels', () => {
     expect(['V', 'Abjuration', 'necro', 'Trans', ''].map(S.spellSchoolCode)).toEqual(['Evoc', 'Abj', 'Necro', 'Trans', '']);
   });
 });
+
+describe('spellInlineHTML / spellInlineText: tags with more parts', () => {
+  it('shows the feature name, not its source', () => {
+    const s = 'When you use {@classFeature Innate Sorcery|Sorcerer|XPHB|1}, and {@subclassFeature Abyssal Rupture|Sorcerer|XPHB|Demonic|XUA|3}';
+    expect(S.spellInlineHTML(s)).toBe('When you use <em>Innate Sorcery</em>, and <em>Abyssal Rupture</em>');
+    expect(S.spellInlineText(s)).toBe('When you use Innate Sorcery, and Abyssal Rupture');
+  });
+  it('keeps display text at its own place per tag', () => {
+    expect(S.spellInlineText('{@classFeature Rage|Barbarian|XPHB|1|XPHB|raging}')).toBe('raging');
+    expect(S.spellInlineText('{@variantrule Sphere [Area of Effect]|XPHB|Sphere}')).toBe('Sphere');
+    expect(S.spellInlineText('{@condition Prone|XPHB}')).toBe('Prone');
+    expect(S.spellInlineText('{@filter spells|spells|level=1}')).toBe('spells');
+  });
+});

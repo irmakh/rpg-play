@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:16
+// Written by Irmak Hakman — 2026-12-11 19:39
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -526,7 +526,7 @@ const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 // Bump this number whenever frontend JS or CSS files change.
 // Also bump CACHE in public/sw.js to the same value.
 // Both must always match. See deployment notes in CLAUDE.md.
-const FRONTEND_VERSION = 406;
+const FRONTEND_VERSION = 407;
 
 // ── Express app ───────────────────────────────────────────────────────────────
 const app = express();
