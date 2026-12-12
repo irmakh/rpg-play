@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 18:40
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -20,6 +20,7 @@ import { createCaptchaStore } from './lib/captcha.js';
 import { createLoginGuard, clientIp } from './lib/login-guard.js';
 import { createSessionStore, createSetupTickets } from './lib/sessions.js';
 import { createAuth } from './lib/auth.js';
+import { payFromWallet } from './lib/currency.js';
 import { securityHeaders, jsonBody, bodyErrors, sessionGate } from './lib/security-middleware.js';
 import { compress } from './lib/compress.js';
 import {
@@ -503,14 +504,7 @@ function shopObjFromRecord(r) {
   };
 }
 
-function deductCurrency(wallet, amountCp) {
-  let remaining = wallet.cp + wallet.sp * 10 + wallet.ep * 50 + wallet.gp * 100 + wallet.pp * 1000 - amountCp;
-  const pp = Math.floor(remaining / 1000); remaining -= pp * 1000;
-  const gp = Math.floor(remaining / 100);  remaining -= gp * 100;
-  const ep = Math.floor(remaining / 50);   remaining -= ep * 50;
-  const sp = Math.floor(remaining / 10);   remaining -= sp * 10;
-  return { pp, gp, ep, sp, cp: remaining };
-}
+const deductCurrency = payFromWallet;
 
 function cpToGpString(valueCp) {
   if (valueCp === 0) return '0 gp';
@@ -526,7 +520,7 @@ const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
 // Bump this number whenever frontend JS or CSS files change.
 // Also bump CACHE in public/sw.js to the same value.
 // Both must always match. See deployment notes in CLAUDE.md.
-const FRONTEND_VERSION = 417;
+const FRONTEND_VERSION = 418;
 
 // ── Express app ───────────────────────────────────────────────────────────────
 const app = express();

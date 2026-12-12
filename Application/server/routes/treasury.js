@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-20 17:40
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -139,8 +139,12 @@ function sanitizeFields(body, { partial }) {
   if (body.itemType !== undefined) out.itemType = ITEM_TYPES.has(body.itemType) ? body.itemType : 'other';
   if (body.armorType !== undefined) out.armorType = ARMOR_TYPES.has(body.armorType) ? body.armorType : 'light';
   set('acBase', num(body.acBase));
-  set('valueCp', num(body.valueCp));
-  set('quantity', num(body.quantity));
+  // A price is never below zero, and stock is a count or -1 for unlimited.
+  // A negative price used to pay the buyer for taking the item.
+  const vcp = num(body.valueCp);
+  set('valueCp', vcp === undefined ? undefined : Math.max(0, Math.trunc(vcp)));
+  const qn = num(body.quantity);
+  set('quantity', qn === undefined ? undefined : (qn < 0 ? -1 : Math.trunc(qn)));
   set('acBonus', num(body.acBonus));
   set('initBonus', num(body.initBonus));
   set('speedBonus', num(body.speedBonus));
@@ -150,7 +154,7 @@ function sanitizeFields(body, { partial }) {
   if (body.weaponAtk !== undefined) out.weaponAtk = String(body.weaponAtk);
   if (body.weaponDmg !== undefined) out.weaponDmg = String(body.weaponDmg);
   if (body.weaponProperties !== undefined) {
-    out.weaponPropertiesJson = JSON.stringify(Array.isArray(body.weaponProperties) ? body.weaponProperties.slice(0, 3) : []);
+    out.weaponPropertiesJson = JSON.stringify(Array.isArray(body.weaponProperties) ? body.weaponProperties.map(String).slice(0, 20) : []);
   }
   if (body.imageUrl !== undefined) out.imageUrl = String(body.imageUrl);
   if (body.imageThumb !== undefined) out.imageThumb = String(body.imageThumb);
@@ -1114,7 +1118,9 @@ export default function register(app, ctx) {
         if (other.charId === reqRow.charId || other.decidedAt !== now) continue;
         ctx.notify?.({
           to: other.charId, kind: 'loot-declined', priority: 'alert',
-          title: shownName + ' went to someone else',
+          // The item's name as this player knows it (v418: the function itself
+          // was printed, "function shownName(item) {…} went to someone else").
+          title: given.charAt(0).toUpperCase() + given.slice(1) + ' went to someone else',
           body: 'The DM handed it to ' + charName + '.',
           data: { href: '/index.html' },
         });
@@ -1161,18 +1167,26 @@ export default function register(app, ctx) {
       let charData = {};
       try { charData = JSON.parse(charRecord.dataJson || '{}'); } catch {}
 
-      let totalCp = 0;
-      const resolved = [];
+      // The same item on several cart lines counts as one line: stock is
+      // checked, and taken, for the total.
+      const wanted = new Map();
       for (const { itemId, qty: rawQty = 1 } of cart) {
         // A whole number of copies, 1–1000. Anything else — text, a fraction, zero
         // or a negative count, which would turn the price negative — is refused.
         const qty = Number(rawQty);
         if (!Number.isInteger(qty) || qty < 1 || qty > 1000) return res.status(400).json({ error: 'Invalid quantity' });
+        wanted.set(itemId, (wanted.get(itemId) || 0) + qty);
+      }
+
+      let totalCp = 0;
+      const resolved = [];
+      for (const [itemId, qty] of wanted) {
+        if (qty > 1000) return res.status(400).json({ error: 'Invalid quantity' });
         const item = await getOne(itemId);
         if (!item) return res.status(400).json({ error: `Item ${itemId} not found` });
         if (item.mode !== 'shop') return res.status(400).json({ error: `"${shownName(item)}" is not for sale` });
         if (item.quantity !== -1 && item.quantity < qty) return res.status(400).json({ error: `Not enough stock for "${shownName(item)}"` });
-        totalCp += (item.valueCp ?? 0) * qty;
+        totalCp += Math.max(0, item.valueCp ?? 0) * qty;
         resolved.push({ item, qty });
       }
 
@@ -1198,7 +1212,7 @@ export default function register(app, ctx) {
 
       for (const { item, qty } of resolved) {
         if (item.quantity !== -1) ldb.updateTreasuryItem(item.id, { quantity: item.quantity - qty });
-        ldb.createPurchaseLog(genId(), { charId, charName, itemName: item.name, itemId: item.id, qty, totalCp: (item.valueCp ?? 0) * qty, purchasedAt: now });
+        ldb.createPurchaseLog(genId(), { charId, charName, itemName: item.name, itemId: item.id, qty, totalCp: Math.max(0, item.valueCp ?? 0) * qty, purchasedAt: now });
       }
       ldb.updateCharacter(charId, { dataJson: JSON.stringify(charData), name: charRecord.name });
 

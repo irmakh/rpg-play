@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 21:00
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -333,13 +333,22 @@ export default function register(app, ctx) {
     } else {
       if (!sender || !dice || !Array.isArray(results) || results.length === 0)
         return res.status(400).json({ error: 'sender, dice, and results[] required' });
+      // Every die is a number and the total is one too. A roll with no total
+      // gets the sum; text or nothing used to be stored as NaN.
+      const nums = results.slice(0, 100).map(Number);
+      if (!nums.every(Number.isFinite)) return res.status(400).json({ error: 'Invalid results' });
+      const mod = parseInt(modifier) || 0;
+      const sum = (total === undefined || total === null || total === '')
+        ? nums.reduce((a, b) => a + b, 0) + mod
+        : Number(total);
+      if (!Number.isFinite(sum)) return res.status(400).json({ error: 'Invalid total' });
       entry = {
         id: genId(),
         sender: String(sender).slice(0, 40),
         dice: String(dice).slice(0, 20),
-        results: results.map(Number),
-        modifier: parseInt(modifier) || 0,
-        total: parseInt(total),
+        results: nums,
+        modifier: mod,
+        total: Math.trunc(sum),
         label: label ? String(label).slice(0, 60) : null,
         // Full damage/roll descriptions post intact (was truncated at 200); 4000
         // matches the large HTML-message cap and stays a sane bound against abuse.

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -77,6 +77,13 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const s = req.body;
       if (!s || typeof s.frYear !== 'number') return res.status(400).json({ error: 'Invalid body' });
+      // 12 months of 30 days, or a festival day with no month and day. Month 99
+      // day 77 used to be stored and rolled weather for a day that cannot exist.
+      const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+      const onFestival = !!s.frFestival && s.frMonth == null && s.frDay == null;
+      if (!Number.isInteger(s.frYear) || (!onFestival && !(whole(s.frMonth, 1, 12) && whole(s.frDay, 1, 30)))) {
+        return res.status(400).json({ error: 'Invalid date' });
+      }
       const before = ldb.getCalendarState();
       ldb.saveCalendarState(s);
       const moved = weatherDateKey(before) !== weatherDateKey(s);

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 02:20
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -997,7 +997,7 @@ export default function register(app, ctx) {
   // largest seen was ~80 MB of media and a ~33 MB characters.json) — they exist
   // to stop a crafted archive exhausting memory or disk, not to limit a DM.
   const RESTORE_MAX_JSON  = 256 * 1024 * 1024;        // one records part, parsed in memory
-  const RESTORE_MAX_FILE  = 200 * 1024 * 1024;        // one image/audio file
+  const RESTORE_MAX_FILE  = 256 * 1024 * 1024;        // one image/audio file — above the 250 MB sound upload limit
   const RESTORE_MAX_TOTAL = 5 * 1024 * 1024 * 1024;   // the whole archive, uncompressed
 
   app.post('/api/admin/restore-archive', async (req, res) => {

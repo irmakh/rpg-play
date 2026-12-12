@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:30
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -42,6 +42,7 @@ import { createSessionStore, createSetupTickets } from '../../lib/sessions.js';
 import { createCaptchaStore } from '../../lib/captcha.js';
 import { createLoginGuard }   from '../../lib/login-guard.js';
 import { createAuth }         from '../../lib/auth.js';
+import { payFromWallet }      from '../../lib/currency.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = path.dirname(__filename);
@@ -51,14 +52,7 @@ export const TEST_SUPER_PW  = 'test-super-admin-pw-456';
 const SHOP_CONFIG_ID = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
 
 // ── Shop/treasury helpers (mirror server.js implementations) ──────────────────
-function deductCurrency(wallet, amountCp) {
-  let remaining = wallet.cp + wallet.sp * 10 + wallet.ep * 50 + wallet.gp * 100 + wallet.pp * 1000 - amountCp;
-  const pp = Math.floor(remaining / 1000); remaining -= pp * 1000;
-  const gp = Math.floor(remaining / 100);  remaining -= gp * 100;
-  const ep = Math.floor(remaining / 50);   remaining -= ep * 50;
-  const sp = Math.floor(remaining / 10);   remaining -= sp * 10;
-  return { pp, gp, ep, sp, cp: remaining };
-}
+const deductCurrency = payFromWallet;
 function cpToGpString(valueCp) {
   if (valueCp === 0) return '0 gp';
   if (valueCp % 100 === 0) return `${valueCp / 100} gp`;

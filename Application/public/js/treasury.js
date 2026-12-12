@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:16
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1094,14 +1094,12 @@ function setSelectedProps(props) {
   updatePropsLimit();
 }
 function onPropChange() {
-  const sel = getSelectedProps();
-  if (sel.length > 3) $(propId(sel[sel.length - 1])).checked = false;
   updatePropsLimit();
   if (curId) queueSave(curId, { weaponProperties: getSelectedProps() }, { now: true, label: 'weapon properties' });
 }
+// A weapon may have any number of properties (a heavy crossbow has four).
 function updatePropsLimit() {
-  const atMax = getSelectedProps().length >= 3;
-  WEAPON_PROPS.forEach(p => { const el = $(propId(p)); if (el) el.disabled = atMax && !el.checked; });
+  WEAPON_PROPS.forEach(p => { const el = $(propId(p)); if (el) el.disabled = false; });
 }
 
 // ── Add, duplicate, delete, give ─────────────────────────────────────────────

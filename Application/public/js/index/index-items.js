@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:43
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -221,21 +221,17 @@ function setSelectedItemProps(props) {
 }
 
 function onItemPropChange() {
-  const selected = getSelectedItemProps();
-  if (selected.length > 3) {
-    document.getElementById('iw-prop-' + selected[selected.length - 1].replace(/[^a-zA-Z]/g,'').toLowerCase()).checked = false;
-  }
   updateItemPropsLimit();
 }
 
 function updateItemPropsLimit() {
+  // A weapon may have any number of properties (a heavy crossbow has four).
   const selected = getSelectedItemProps();
-  const atMax = selected.length >= 3;
   const counter = document.getElementById('im-props-count');
-  if (counter) counter.textContent = `(${selected.length}/3)`;
+  if (counter) counter.textContent = selected.length ? `(${selected.length})` : '';
   ITEM_WEAPON_PROPS.forEach(p => {
     const el = document.getElementById('iw-prop-' + p.replace(/[^a-zA-Z]/g,'').toLowerCase());
-    if (el) el.disabled = atMax && !el.checked;
+    if (el) el.disabled = false;
   });
 }
 

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -296,6 +296,27 @@ describe('treasury CRUD', () => {
     expect(deletedFiles).toContain('/uploads/treasury/old_thumb.webp');
   });
 
+  // A negative price paid the buyer to take the item. Stock below zero means
+  // unlimited (-1); a price below zero is free.
+  it('refuses a negative price and treats negative stock as unlimited', async () => {
+    const { app, ldb } = setup();
+    const res = await asDM(request(app).post('/api/treasury')).send({ name: 'Cursed Coin', valueCp: -5000, quantity: -7 });
+    const row = ldb.getTreasuryItem(res.body.id);
+    expect(row.valueCp).toBe(0);
+    expect(row.quantity).toBe(-1);
+    await asDM(request(app).put(`/api/treasury/${res.body.id}`)).send({ valueCp: -1, quantity: 2.6 });
+    expect(ldb.getTreasuryItem(res.body.id).valueCp).toBe(0);
+    expect(ldb.getTreasuryItem(res.body.id).quantity).toBe(2);
+  });
+
+  // A heavy crossbow has four properties; only three used to be kept.
+  it('keeps every weapon property', async () => {
+    const { app, ldb } = setup();
+    const props = ['Ammunition', 'Heavy', 'Loading', 'Two-Handed'];
+    const res = await asDM(request(app).post('/api/treasury')).send({ name: 'Heavy Crossbow', itemType: 'weapon', weaponProperties: props });
+    expect(JSON.parse(ldb.getTreasuryItem(res.body.id).weaponPropertiesJson)).toEqual(props);
+  });
+
   it('leaves image files alone on an unrelated edit', async () => {
     const { app, ldb, deletedFiles } = setup();
     const id = seed(ldb, { imageUrl: '/uploads/treasury/keep.jpg' });
@@ -538,19 +559,59 @@ describe('POST /api/treasury/purchase', () => {
     const id = seed(ldb, { name: 'Potion', mode: 'shop', valueCp: 5000, quantity: 3 });
     const res = await buy(app, id);
     expect(res.status).toBe(200);
-    // 10000cp − 5000cp; change is normalised up into the largest denominations.
-    expect(res.body.newCurrency).toEqual({ pp: 5, gp: 0, ep: 0, sp: 0, cp: 0 });
+    // The buyer hands over 50 of their gold; the rest of the purse is untouched.
+    // It used to be converted up into the largest coins (5 pp).
+    expect(res.body.newCurrency).toEqual({ pp: 0, gp: 50, ep: 0, sp: 0, cp: 0 });
     expect(ldb.getTreasuryItem(id).quantity).toBe(2);
     expect(charItems(ldb)[0].name).toBe('Potion');
   });
 
-  it('makes change across denominations', async () => {
+  it('makes change in gold, silver and copper', async () => {
     const { app, ldb } = setup({ gp: '1', sp: '0', cp: '0' }); // 100 cp
     const id = seed(ldb, { name: 'Rope', mode: 'shop', valueCp: 45 });
     await buy(app, id);
     const d = charData(ldb);
-    // 55cp left → 1 ep (50) + 5 cp
-    expect({ gp: d.gp, ep: d.ep, sp: d.sp, cp: d.cp }).toEqual({ gp: '0', ep: '1', sp: '0', cp: '5' });
+    // One gold coin paid, 55 cp change → 5 sp + 5 cp (no electrum).
+    expect({ gp: d.gp, ep: d.ep, sp: d.sp, cp: d.cp }).toEqual({ gp: '0', ep: '0', sp: '5', cp: '5' });
+  });
+
+  it('pays with small coins first and leaves the rest of the purse alone', async () => {
+    const { app, ldb } = setup({ pp2: '3', gp: '500', ep: '2', sp: '4', cp: '7' });
+    const id = seed(ldb, { name: 'Torch', mode: 'shop', valueCp: 200 });   // 2 gp
+    await buy(app, id);
+    const d = charData(ldb);
+    // 7 cp + 4 sp + 2 ep = 147 cp; the last 53 cp come from one gold coin,
+    // with 47 cp back as 4 sp + 7 cp.
+    expect({ pp: d.pp2, gp: d.gp, ep: d.ep, sp: d.sp, cp: d.cp }).toEqual({ pp: '3', gp: '499', ep: '0', sp: '4', cp: '7' });
+  });
+
+  // Two cart lines of the last rope used to pass the stock check one by one.
+  it('checks stock against the total of all lines for the same item', async () => {
+    const { app, ldb } = setup();
+    const id = seed(ldb, { name: 'Rope', mode: 'shop', valueCp: 10, quantity: 1 });
+    const res = await asA(request(app).post('/api/treasury/purchase'))
+      .send({ charId: 'char-a', items: [{ itemId: id, qty: 1 }, { itemId: id, qty: 1 }] });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/stock/i);
+    expect(ldb.getTreasuryItem(id).quantity).toBe(1);
+    expect(charItems(ldb)).toHaveLength(0);
+  });
+
+  it('sells two lines of the same item as one, taking both from stock', async () => {
+    const { app, ldb } = setup();
+    const id = seed(ldb, { name: 'Rope', mode: 'shop', valueCp: 10, quantity: 5 });
+    const res = await asA(request(app).post('/api/treasury/purchase'))
+      .send({ charId: 'char-a', items: [{ itemId: id, qty: 1 }, { itemId: id, qty: 2 }] });
+    expect(res.status).toBe(200);
+    expect(ldb.getTreasuryItem(id).quantity).toBe(2);
+    expect(charItems(ldb)).toHaveLength(3);
+  });
+
+  it('never pays the buyer for an item stored with a negative price', async () => {
+    const { app, ldb } = setup();
+    const id = seed(ldb, { name: 'Odd', mode: 'shop', valueCp: -5000, quantity: 1 });
+    await buy(app, id);
+    expect(charData(ldb).gp).toBe('100');
   });
 
   it('refuses when funds are short and changes nothing', async () => {

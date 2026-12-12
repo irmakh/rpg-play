@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 13:54
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -154,6 +154,19 @@ describe('sound playback state is per campaign', () => {
     expect(west.volume).toBe(1);
     expect(west.currentPosition).toBeGreaterThanOrEqual(42);
     expect(highmoor.currentPosition).toBeLessThan(42);
+  });
+
+  // A volume of 0 is silence. `parseFloat(v) || 1` used to store it as full volume.
+  it('keeps a volume of 0, and a bad value leaves the volume alone', async () => {
+    const { app } = setup();
+    await play(app, HIGHMOOR, 'pl-highmoor', 0);
+    const vol = v => asDM(request(app).post('/api/sound/control'), HIGHMOOR).send({ action: 'volume', volume: v });
+    await vol(0.4);
+    await vol(0);
+    expect((await state(app, HIGHMOOR)).body.volume).toBe(0);
+    await vol(0.3);
+    await vol('loud');
+    expect((await state(app, HIGHMOOR)).body.volume).toBe(0.3);
   });
 
   it('sends every sound event only to the campaign it belongs to', async () => {

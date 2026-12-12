@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -65,12 +65,12 @@ export default function register(app, ctx) {
       const newId = genId();
       const fields = {
         name: String(name).trim(), itemType, armorType,
-        acBase: +acBase, valueCp: +valueCp, quantity: +quantity,
+        acBase: +acBase, valueCp: Math.max(0, Math.trunc(+valueCp || 0)), quantity: +quantity < 0 ? -1 : Math.trunc(+quantity || 0),
         acBonus: +acBonus, initBonus: +initBonus, speedBonus: +speedBonus,
         spellAtkBonus: +spellAtkBonus, spellDcBonus: +spellDcBonus,
         requiresAttunement: !!requiresAttunement, notes: String(notes),
         weaponAtk: String(weaponAtk), weaponDmg: String(weaponDmg),
-        weaponPropertiesJson: JSON.stringify(Array.isArray(weaponProperties) ? weaponProperties.slice(0, 3) : []),
+        weaponPropertiesJson: JSON.stringify(Array.isArray(weaponProperties) ? weaponProperties.map(String).slice(0, 20) : []),
         tag: String(tag).trim().slice(0, 40),
         createdAt: new Date().toISOString()
       };
@@ -91,8 +91,8 @@ export default function register(app, ctx) {
       if (itemType !== undefined)           update.itemType = itemType;
       if (armorType !== undefined)          update.armorType = armorType;
       if (acBase !== undefined)             update.acBase = +acBase;
-      if (valueCp !== undefined)            update.valueCp = +valueCp;
-      if (quantity !== undefined)           update.quantity = +quantity;
+      if (valueCp !== undefined)            update.valueCp = Math.max(0, Math.trunc(+valueCp || 0));
+      if (quantity !== undefined)           update.quantity = +quantity < 0 ? -1 : Math.trunc(+quantity || 0);
       if (acBonus !== undefined)            update.acBonus = +acBonus;
       if (initBonus !== undefined)          update.initBonus = +initBonus;
       if (speedBonus !== undefined)         update.speedBonus = +speedBonus;
@@ -102,7 +102,7 @@ export default function register(app, ctx) {
       if (notes !== undefined)              update.notes = String(notes);
       if (weaponAtk !== undefined)          update.weaponAtk = String(weaponAtk);
       if (weaponDmg !== undefined)          update.weaponDmg = String(weaponDmg);
-      if (weaponProperties !== undefined)   update.weaponPropertiesJson = JSON.stringify(Array.isArray(weaponProperties) ? weaponProperties.slice(0, 3) : []);
+      if (weaponProperties !== undefined)   update.weaponPropertiesJson = JSON.stringify(Array.isArray(weaponProperties) ? weaponProperties.map(String).slice(0, 20) : []);
       if (tag !== undefined)                update.tag = String(tag).trim().slice(0, 40);
       if (Object.keys(update).length === 0) return res.status(400).json({ error: 'Nothing to update' });
       ldb.updateShopItem(req.params.id, update);

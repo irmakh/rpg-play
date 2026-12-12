@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 18:30
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -616,14 +616,14 @@ export default function register(app, ctx) {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const { name, char_type, password } = req.body;
-      if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
+      if (name == null || typeof name === 'object' || !String(name).trim()) return res.status(400).json({ error: 'Name required' });
       const type = char_type === 'npc' ? 'npc' : 'pc';
       const hash = password ? await hashPasswordAsync(password) : '';
       const newId = genId();
-      const fields = { name: name.trim(), dataJson: '{}', charType: type, passwordHash: hash, createdAt: new Date().toISOString() };
+      const fields = { name: String(name).trim(), dataJson: '{}', charType: type, passwordHash: hash, createdAt: new Date().toISOString() };
       ldb.createCharacter(newId, fields);
       broadcast('characters', { action: 'created', id: newId });
-      res.json({ id: newId, name: name.trim(), char_type: type, has_password: !!password });
+      res.json({ id: newId, name: String(name).trim(), char_type: type, has_password: !!password });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 
@@ -632,9 +632,11 @@ export default function register(app, ctx) {
       const char = await getCharacter(req.params.id);
       if (!char) return res.status(404).json({ error: 'Not found' });
       if ((await charAuth(char.id, req)) !== 200) return res.status(401).json({ error: 'Wrong password' });
-      const { data } = req.body;
-      if (!data) return res.status(400).json({ error: 'Data required' });
-      const name = (data.name || '').trim() || 'Unnamed';
+      const { data } = req.body || {};
+      // The sheet is an object of fields. Text or a list here used to replace
+      // the whole sheet, renaming the character "Unnamed".
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return res.status(400).json({ error: 'Data required' });
+      const name = String(data.name ?? '').trim() || char.name || 'Unnamed';
       let prev = {};
       try { prev = JSON.parse(char.dataJson || '{}'); } catch {}
       applyDerived(data, [], prev);
@@ -668,7 +670,7 @@ export default function register(app, ctx) {
       const keys = [...new Set([...sent, ...applyDerived(data, sent, prev)])];
       // A character made blank (no template) has its name only in the column, not
       // in the data, so the first autosave of anything renamed it "Unnamed".
-      const name = (data.name || '').trim() || char.name || 'Unnamed';
+      const name = String(data.name ?? '').trim() || char.name || 'Unnamed';
       ldb.updateCharacter(charId, { name, dataJson: JSON.stringify(data) });
       broadcast('characters', { action: 'updated', id: charId, keys });
 

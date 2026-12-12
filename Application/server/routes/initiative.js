@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 15:30
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -70,6 +70,15 @@ export default function register(app, ctx) {
     return `Creature ${i >= 0 ? i + 1 : 1}`;
   };
 
+  // An initiative roll is a whole number in a sane range; a name is non-blank
+  // text. Text, nothing or a fraction for a roll was stored as NaN before.
+  const rollOf = v => {
+    if (v === null || v === '' || typeof v === 'boolean' || Array.isArray(v)) return null;
+    const n = Number(v);
+    return Number.isInteger(n) && n >= -99 && n <= 999 ? n : null;
+  };
+  const nameOf = v => (typeof v === 'string' || typeof v === 'number') ? String(v).trim().slice(0, 80) : '';
+
   // POST /api/initiative/entries — add or upsert an initiative entry
   // - monsters: require DM auth
   // - players (charId, no monsterId): DM or matching character auth
@@ -77,7 +86,8 @@ export default function register(app, ctx) {
   app.post('/api/initiative/entries', async (req, res) => {
     try {
       const { name, roll, charId, monsterId } = req.body || {};
-      if (!name || roll === undefined) return res.status(400).json({ error: 'name and roll required' });
+      if (!nameOf(name) || roll === undefined) return res.status(400).json({ error: 'name and roll required' });
+      if (rollOf(roll) === null) return res.status(400).json({ error: 'Invalid roll' });
 
       const isMaster = masterAuth(req);
 
@@ -99,13 +109,13 @@ export default function register(app, ctx) {
       }
 
       if (entryId) {
-        ldb.updateInitEntry(entryId, { roll: parseInt(roll), name: String(name).trim() });
+        ldb.updateInitEntry(entryId, { roll: rollOf(roll), name: nameOf(name) });
         if (charId) _linkTokenToInitEntry(entryId, String(charId));
       } else {
         entryId = genId();
         const fields = {
-          name: String(name).trim(),
-          roll: parseInt(roll),
+          name: nameOf(name),
+          roll: rollOf(roll),
           charId: charId || '',
           monsterId: monsterId || '',
           createdAt: new Date().toISOString()
@@ -125,8 +135,14 @@ export default function register(app, ctx) {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
       const { name, roll } = req.body || {};
       const update = {};
-      if (name !== undefined) update.name = String(name).trim();
-      if (roll !== undefined) update.roll = parseInt(roll);
+      if (name !== undefined) {
+        if (!nameOf(name)) return res.status(400).json({ error: 'Invalid name' });
+        update.name = nameOf(name);
+      }
+      if (roll !== undefined) {
+        if (rollOf(roll) === null) return res.status(400).json({ error: 'Invalid roll' });
+        update.roll = rollOf(roll);
+      }
       if (Object.keys(update).length === 0) return res.status(400).json({ error: 'No fields to update' });
       ldb.updateInitEntry(req.params.id, update);
       broadcast('initiative', { action: 'updated' });
@@ -139,6 +155,7 @@ export default function register(app, ctx) {
     try {
       const { roll } = req.body || {};
       if (roll === undefined) return res.status(400).json({ error: 'roll required' });
+      if (rollOf(roll) === null) return res.status(400).json({ error: 'Invalid roll' });
 
       const entry = ldb.getInitEntry(req.params.id);
       if (!entry) return res.status(404).json({ error: 'Not found' });
@@ -147,7 +164,7 @@ export default function register(app, ctx) {
       const isMaster = masterAuth(req);
       if (!isMaster && entry.monsterId) return res.status(401).json({ error: 'Unauthorized' });
 
-      ldb.updateInitEntry(req.params.id, { roll: parseInt(roll) });
+      ldb.updateInitEntry(req.params.id, { roll: rollOf(roll) });
       broadcast('initiative', { action: 'updated' });
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }

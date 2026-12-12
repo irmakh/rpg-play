@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 17:40
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -706,6 +706,19 @@ export default function register(app, ctx) {
   });
 
   // ── Tokens ────────────────────────────────────────────────────────────────────
+  // Conditions are a list of names, sent as a list or as its JSON text. Anything
+  // else (a broken JSON string, an object, numbers) is refused: it used to be
+  // stored as is and broke every screen that read the token.
+  const condsOf = (v) => {
+    let list = v;
+    if (typeof v === 'string') { try { list = JSON.parse(v || '[]'); } catch { return null; } }
+    if (!Array.isArray(list) || list.length > 40) return null;
+    if (!list.every(c => typeof c === 'string' && c.length <= 60)) return null;
+    return JSON.stringify(list);
+  };
+  // Current HP never above the maximum, when the token has one.
+  const capHp = (cur, max) => (max > 0 ? Math.min(cur, max) : cur);
+
   app.post('/api/table/tokens', async (req, res) => {
     try {
       if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
@@ -715,6 +728,8 @@ export default function register(app, ctx) {
               ac = null } = req.body || {};
       if (!name || !String(name).trim()) return res.status(400).json({ error: 'Name required' });
       if (!['character','monster','npc','custom'].includes(type)) return res.status(400).json({ error: 'Invalid type' });
+      const condJson = condsOf(conditions);
+      if (condJson === null) return res.status(400).json({ error: 'Invalid conditions' });
 
       const resolvedInitId = String(initiativeId);
 
@@ -732,14 +747,14 @@ export default function register(app, ctx) {
       const token = {
         name: tokName, type, linkedId: String(linkedId), assignedCharId: String(assignedCharId),
         x: parseInt(x) || 0, y: parseInt(y) || 0,
-        color: String(color), hpCurrent: parseInt(hpCurrent) || 0,
-        hpMax: parseInt(hpMax) || 0, hpTemp: Math.max(0, parseInt(hpTemp) || 0), speed: speedFt(speed),
+        color: String(color), hpCurrent: capHp(Math.max(0, parseInt(hpCurrent) || 0), Math.max(0, parseInt(hpMax) || 0)),
+        hpMax: Math.max(0, parseInt(hpMax) || 0), hpTemp: Math.max(0, parseInt(hpTemp) || 0), speed: speedFt(speed),
         initiativeId: resolvedInitId, movedFt: 0, visible: true,
         tokenSize: Math.max(1, Math.min(4, parseInt(tokenSize) || 1)),
         portrait: typeof portrait === 'string' && (portrait.startsWith('data:image/') || portrait.startsWith('/uploads/')) ? portrait : null,
         portraitThumb: typeof portraitThumb === 'string' && portraitThumb.startsWith('/uploads/') ? portraitThumb : null,
         label: tokLabel.slice(0, LABEL_MAX),
-        conditions: Array.isArray(conditions) ? JSON.stringify(conditions) : String(conditions || '[]'),
+        conditions: condJson,
         ac: ac != null ? (parseInt(ac) || null) : null,
         createdAt: new Date().toISOString()
       };
@@ -775,6 +790,8 @@ export default function register(app, ctx) {
 
         const { name, label, x, y, color, hpCurrent, hpMax, hpTemp, speed, initiativeId, visible, movedFt, tokenSize, conditions, linkedId, assignedCharId } = body;
         const update = {};
+        if (name !== undefined && !String(name ?? '').trim()) return res.status(400).json({ error: 'Name required' });
+        if (conditions !== undefined && condsOf(conditions) === null) return res.status(400).json({ error: 'Invalid conditions' });
         if (name !== undefined)          update.name = String(name).trim();
         if (label !== undefined)         update.label = String(label).trim();
         if (x !== undefined)             update.x = parseInt(x) || 0;
@@ -788,7 +805,12 @@ export default function register(app, ctx) {
         if (visible !== undefined)       update.visible = !!visible;
         if (movedFt !== undefined)       update.movedFt = Math.max(0, parseInt(movedFt) || 0);
         if (tokenSize !== undefined)     update.tokenSize = Math.max(1, Math.min(4, parseInt(tokenSize) || 1));
-        if (conditions !== undefined)    update.conditions = Array.isArray(conditions) ? JSON.stringify(conditions) : String(conditions);
+        if (conditions !== undefined)    update.conditions = condsOf(conditions);
+        if (update.hpCurrent !== undefined || update.hpMax !== undefined) {
+          const max = update.hpMax ?? tok.hpMax ?? 0;
+          const cur = update.hpCurrent ?? tok.hpCurrent ?? 0;
+          if (max > 0 && cur > max) update.hpCurrent = max;
+        }
         if (linkedId !== undefined)      update.linkedId = String(linkedId);
         if (assignedCharId !== undefined) update.assignedCharId = String(assignedCharId);
         // Timers of removed conditions go; damage queues a concentration save (combat.js).
@@ -830,7 +852,7 @@ export default function register(app, ctx) {
             if (char) {
               let cdata = {};
               try { cdata = JSON.parse(char.dataJson || '{}'); } catch {}
-              if (hpCurrent !== undefined) cdata.hpcur  = String(update.hpCurrent);
+              if (update.hpCurrent !== undefined) cdata.hpcur = String(update.hpCurrent);
               if (hpMax !== undefined)     cdata.hpmax  = String(update.hpMax);
               if (hpTemp !== undefined)    cdata.hptemp = String(update.hpTemp);
               ldb.updateCharacter(tok.linkedId, { dataJson: JSON.stringify(cdata) });
@@ -872,7 +894,14 @@ export default function register(app, ctx) {
           if (body.hpMax !== undefined)      update.hpMax     = Math.max(0, parseInt(body.hpMax) || 0);
           if (body.hpTemp !== undefined)     update.hpTemp    = Math.max(0, parseInt(body.hpTemp) || 0);
           if (body.visible !== undefined)    update.visible   = !!body.visible;
-          if (body.conditions !== undefined) update.conditions = Array.isArray(body.conditions) ? JSON.stringify(body.conditions) : String(body.conditions);
+          if (body.conditions !== undefined) {
+            update.conditions = condsOf(body.conditions);
+            if (update.conditions === null) return res.status(400).json({ error: 'Invalid conditions' });
+          }
+          if (update.hpCurrent !== undefined || update.hpMax !== undefined) {
+            const max = update.hpMax ?? tok.hpMax ?? 0;
+            update.hpCurrent = capHp(update.hpCurrent ?? tok.hpCurrent ?? 0, max);
+          }
           if (!Object.keys(update).length) return res.status(400).json({ error: 'Nothing to update' });
           Object.assign(update, ctx.combatFieldsFor?.(tok, update) || {});
           ldb.updateTableToken(req.params.id, update);
@@ -889,7 +918,8 @@ export default function register(app, ctx) {
           return res.json({ ok: true });
         }
         if (body.conditions !== undefined && Object.keys(body).length === 1) {
-          const condVal = Array.isArray(body.conditions) ? JSON.stringify(body.conditions) : String(body.conditions);
+          const condVal = condsOf(body.conditions);
+          if (condVal === null) return res.status(400).json({ error: 'Invalid conditions' });
           const condUpdate = { conditions: condVal };
           Object.assign(condUpdate, ctx.combatFieldsFor?.(tok, condUpdate) || {});
           ldb.updateTableToken(req.params.id, condUpdate);
@@ -898,7 +928,7 @@ export default function register(app, ctx) {
         }
         if ((body.hpCurrent !== undefined || body.hpTemp !== undefined) && (tok.type === 'character' || tok.type === 'npc')) {
           const update = {};
-          if (body.hpCurrent !== undefined) update.hpCurrent = Math.max(0, parseInt(body.hpCurrent) || 0);
+          if (body.hpCurrent !== undefined) update.hpCurrent = capHp(Math.max(0, parseInt(body.hpCurrent) || 0), tok.hpMax || 0);
           if (body.hpTemp !== undefined)    update.hpTemp    = Math.max(0, parseInt(body.hpTemp) || 0);
           Object.assign(update, ctx.combatFieldsFor?.(tok, update) || {});
           ldb.updateTableToken(req.params.id, update);

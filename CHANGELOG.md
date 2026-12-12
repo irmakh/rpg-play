@@ -21,6 +21,28 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [418] — 2026-12-12 — Shop, treasury, music and checks on what the server stores
+
+- **Buying keeps your coins as they are.** You pay with your smallest coins first, and
+  change comes back in gold, silver and copper. Your whole purse used to be swapped for
+  the largest coins after every purchase: 500 gp minus 2 gp became 49 pp and 8 gp.
+- **The shop cannot sell more than it has.** The same item on two lines of a cart is
+  counted together against the stock.
+- **No item can have a negative price.** A price below zero is saved as free, and stock
+  below zero means unlimited.
+- **Weapons keep all their properties.** The three-property limit is gone from the
+  treasury, the merchant page and the sheet's item editor, and from book imports, so a
+  heavy crossbow keeps Two-Handed.
+- **Music volume 0 is silent.** Dragging the shared volume to 0 used to set it to full.
+- **The "went to someone else" loot notice has a proper title.**
+- *(no frontend bump)* A restore now takes sound files up to 256 MB, above the 250 MB
+  upload limit; larger ones were skipped.
+- *(no frontend bump)* The server refuses values that make no sense: an initiative roll
+  that is not a whole number, a blank token or initiative name, broken condition data, a
+  date outside 12 months of 30 days, and a dice roll whose numbers are not numbers (a
+  missing total is worked out). Token HP stays at or below its maximum. A character sheet
+  sent as anything but a sheet is refused, and a numeric character name no longer fails.
+
 ## [417] — 2026-12-12 — Character sheet: saves, live updates, derived values, delete, XML
 
 - **No edit is lost when the DM opens another character.** A change still waiting to be

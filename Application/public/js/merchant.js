@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -407,24 +407,16 @@ function setSelectedProps(props) {
 }
 
 function onPropChange() {
-  const selected = getSelectedProps();
-  if (selected.length > 3) {
-    // Uncheck the one just clicked by finding the newly-checked box
-    const all = WEAPON_PROPS.filter(p => { const el = document.getElementById(propId(p)); return el && el.checked; });
-    // Disable the overflow — find last checked and uncheck it
-    document.getElementById(propId(selected[selected.length - 1])).checked = false;
-  }
   updatePropsLimit();
 }
 
 function updatePropsLimit() {
-  const selected = getSelectedProps();
-  const atMax = selected.length >= 3;
+  // A weapon may have any number of properties (a heavy crossbow has four).
   WEAPON_PROPS.forEach(p => {
     const el = document.getElementById(propId(p));
-    if (el) el.disabled = atMax && !el.checked;
+    if (el) el.disabled = false;
   });
-  document.getElementById('f-props-err').textContent = atMax ? 'Maximum 3 properties selected.' : '';
+  document.getElementById('f-props-err').textContent = '';
 }
 
 function onTypeChange() {

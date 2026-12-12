@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:20
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -264,7 +264,10 @@ export default function register(app, ctx) {
       setPlaybackState({ ...state, trackIndex: newIdx, url: track.url, name: track.name, isPlaying: true, position: 0, positionSetAt: Date.now(), duration: 0 });
       broadcast('sound', { action: 'play', url: track.url, name: track.name, playlistId: state.playlistId, trackIndex: newIdx, volume: state.volume, position: 0, duration: 0 });
     } else if (action === 'volume') {
-      const vol = Math.max(0, Math.min(1, parseFloat(volume) || 1));
+      // 0 is a real volume (silent). Only a missing or unreadable value keeps
+      // the current one; `|| 1` used to turn 0 into full volume.
+      const asked = parseFloat(volume);
+      const vol = Number.isFinite(asked) ? Math.max(0, Math.min(1, asked)) : (state.volume ?? 1);
       state.volume = vol;
       broadcast('sound', { action: 'volume', volume: vol });
     } else if (action === 'seek') {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 21:10
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -159,6 +159,10 @@ describe('notifications — emitted by the events themselves', () => {
     const declined = loser.body.items.find(i => i.kind === 'loot-declined');
     expect(declined).toBeTruthy();
     expect(declined.body).toContain('Aliyr');
+    // The title names the item kind; it once printed a function's source code.
+    expect(declined.title).not.toMatch(/function|=>/);
+    expect(declined.title).toMatch(/went to someone else$/);
+    expect(declined.title.charAt(0)).toBe(declined.title.charAt(0).toUpperCase());
     // …and the winner is told they got it, not that they lost it.
     expect((await inbox(app, asAliyr)).body.items.some(i => i.kind === 'loot-declined')).toBe(false);
   });

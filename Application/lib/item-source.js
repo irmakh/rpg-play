@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 19:38
+// Written by Irmak Hakman — 2026-12-12 14:33
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -465,7 +465,7 @@ export function toTreasuryFields(d) {
     if (d.dmg1) f.weaponDmg = `${d.dmg1}${DMG_TYPE[d.dmgType] ? ' ' + DMG_TYPE[d.dmgType] : ''}`;
     const props = new Set(arr(d.property).map(p => PROP[code(typeof p === 'object' ? p.uid : p)]).filter(Boolean));
     if (t === 'R' || d.range) props.add('Range');
-    f.weaponProperties = PROP_ORDER.filter(p => props.has(p)).slice(0, 3);
+    f.weaponProperties = PROP_ORDER.filter(p => props.has(p));
   }
   const ms = d.modifySpeed && d.modifySpeed.bonus;
   if (ms && typeof ms === 'object') f.speedBonus = int(ms['*'] ?? ms.walk);
