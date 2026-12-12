@@ -221,6 +221,12 @@ must leave array rows alone (see `action-rest` in `routes/characters.js`).
 - **extToMime(fileUrl)** - Infers MIME type from a file URL's extension; used during backup restore
 - **broadcast(channel, data)** - Sends a JSON event to all SSE/WebSocket clients subscribed to a named channel
 
+## Application — Small shared helpers (v415–v418)
+
+- **`Application/lib/speed.js`** — `speedFt(v, dflt = 30)`: a speed in feet from a number or text ("30 ft."); never below 0, `dflt` when unreadable. Used by the character routes (derived values, token sync, equip) and the token routes.
+- **`Application/lib/currency.js`** — `payFromWallet(wallet, amountCp)` and `walletTotal(wallet)`: pays with the buyer's smallest coins first and gives change as the fewest gold/silver/copper coins (never electrum); the rest of the purse is untouched. `server.js` exports it as `deductCurrency` for the treasury and shop purchase routes.
+- **`Application/public/js/lib/monster-name.js`** — `monsterTokenName(base, identifier)` and `undoubleMonsterName(name, label)`: a monster token's name with its identifier added once. Loaded by table.html and prepare-map.html; `Application/lib/monster-name-node.js` loads the same file on the server (vm sandbox) for the one-time clean-up in `db/localdb.js`.
+
 ## Application — Shared Frontend Lib (`Application/public/js/lib/`)
 
 - **dnd-data.js** — 5e SRD constants (SKILL_NAMES/SKILL_AB/SAVE_KEYS/CONDITIONS, etc.) shared by index + table. Also exposes the item-bonus helpers: `ITEM_BONUS_GROUPS` (picker option groups), `itemBonusTargetLabel(target)` (encoded target → label), and `aggregateItemBonuses(items)` which sums EQUIPPED items' `bonuses` (`{target,value}` where target is `save-*`/`skill-*`/`check-*`, plus `*-all`) into `{saves, skills, checks}` totals. recalcAll bakes these into the displayed save/skill/mod fields; table-panel applies check totals to ability mods.
