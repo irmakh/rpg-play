@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 15:55
+// Written by Irmak Hakman — 2026-12-12 18:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -8,6 +8,7 @@ import { moveItem, moveCoins, coinsLabel, GiveError } from '../../lib/give.js';
 import { weaponRowFor } from './treasury.js';
 import { profBonusForLevel, refreshWeaponRows } from '../../lib/weapon-attack.js';
 import { UndoError } from '../../lib/undo.js';
+import { speedFt } from '../../lib/speed.js';
 
 export default function register(app, ctx) {
   const {
@@ -275,9 +276,10 @@ export default function register(app, ctx) {
     // makes unequip not subtract the bonus and re-equip accumulate it. Default to
     // 30 when speed-base is missing/empty, mirroring index-calc.js recalcAll().
     const spdBase = (data['speed-base'] !== undefined && data['speed-base'] !== '')
-      ? (parseInt(String(data['speed-base']).replace(/[^0-9]/g, '')) || 30)
+      ? speedFt(data['speed-base'])
       : 30;
-    data.speed = (spdBase + spdItem + spdManual) + ' ft';
+    // A base of 0 stays 0, and the total never goes below 0 (v417).
+    data.speed = Math.max(0, spdBase + spdItem + spdManual) + ' ft';
 
     // AC = equipped armor (by type) + DEX mod + flat item bonuses + manual bonus
     const armor = equipped.find(i => i.itemType === 'armor');
@@ -330,7 +332,8 @@ export default function register(app, ctx) {
       const mult = truthy(data['sk-exp-' + i]) ? 2 : (truthy(data['sk-prof-' + i]) ? 1 : 0);
       data['sk-' + i] = _signed(_abilMod(data[SKILL_AB[i]]) + prof * mult + (skillBon[i] || 0));
     }
-    data.pp = 10 + _abilMod(data.wis) + (truthy(data['sk-prof-11']) ? prof : 0) + (skillBon[11] || 0);
+    // 10 + the whole Perception bonus, Expertise included (v417).
+    data.pp = 10 + _abilMod(data.wis) + prof * (truthy(data['sk-exp-11']) ? 2 : (truthy(data['sk-prof-11']) ? 1 : 0)) + (skillBon[11] || 0);
 
     return data;
   }
@@ -370,29 +373,35 @@ export default function register(app, ctx) {
     try {
       const linkedTokens = ldb.getLinkedTokens(charId);
       if (linkedTokens.length === 0) return;
-      const newHpMax = parseInt(data.hpmax) || 0;
-      const newHpCur = Math.min(parseInt(data.hpcur) || 0, newHpMax);
+      // A blank Max HP leaves each token's maximum as it is (v417: it set the
+      // token to 0/0). Current HP is capped by whichever maximum applies.
+      const maxRaw = parseInt(data.hpmax);
+      const hasMax = Number.isFinite(maxRaw);
+      const newHpCurRaw = Math.max(0, parseInt(data.hpcur) || 0);
       // Prefer the already-computed data.speed (index recalcAll() bakes in
       // base + item + manual bonuses). Only when it's absent, derive it from
       // speed-base + equipped item bonuses + manual bonus (base defaults 30).
       let newSpeed;
       if (data.speed !== undefined && data.speed !== '') {
-        newSpeed = parseInt(String(data.speed).replace(/[^0-9]/g, '')) || 30;
+        newSpeed = speedFt(data.speed);
       } else {
         let charItems = [];
         try { charItems = JSON.parse(data['_items'] || '[]'); } catch {}
         const itemSpeedBonus = charItems.filter(i => i.equipped).reduce((s, i) => s + (parseInt(i.speedBonus) || 0), 0);
         const base = (data['speed-base'] !== undefined && data['speed-base'] !== '')
-          ? (parseInt(String(data['speed-base']).replace(/[^0-9]/g, '')) || 30) : 30;
-        newSpeed = base + itemSpeedBonus + (parseInt(data['speed-bonus']) || 0);
+          ? speedFt(data['speed-base']) : 30;
+        newSpeed = Math.max(0, base + itemSpeedBonus + (parseInt(data['speed-bonus']) || 0));
       }
       const newHpTemp = Math.max(0, parseInt(data.hptemp) || 0);
       // data.ac holds the computed total (base + items + bonus). Sync it to the
       // token so the table HP panel / initiative tracker reflect AC live over SSE.
       const newAc = data.ac != null && data.ac !== '' ? (parseInt(data.ac) || null) : null;
-      const updFields = { hpCurrent: newHpCur, hpMax: newHpMax, hpTemp: newHpTemp, speed: newSpeed };
-      if (newAc != null) updFields.ac = newAc;
+      const baseFields = { hpTemp: newHpTemp, speed: newSpeed };
+      if (newAc != null) baseFields.ac = newAc;
       for (const t of linkedTokens) {
+        const max = hasMax ? Math.max(0, maxRaw) : (parseInt(t.hpMax) || 0);
+        const updFields = { ...baseFields, hpCurrent: max > 0 || hasMax ? Math.min(newHpCurRaw, max) : newHpCurRaw };
+        if (hasMax) updFields.hpMax = max;
         // Damage taken on the sheet asks a concentrating token for its save too.
         const fields = { ...updFields, ...(ctx.combatFieldsFor?.(t, updFields) || {}) };
         ldb.updateTableToken(t.id, fields);
@@ -432,7 +441,7 @@ export default function register(app, ctx) {
         if (linkedTokens.length > 0) {
           const updFields = {};
           const acN = parseInt(data.ac); if (!isNaN(acN)) updFields.ac = acN;
-          const spN = parseInt(String(data.speed).replace(/[^0-9]/g, '')); if (!isNaN(spN)) updFields.speed = spN;
+          if (data.speed !== undefined && data.speed !== '') updFields.speed = speedFt(data.speed);
           if (Object.keys(updFields).length) {
             for (const t of linkedTokens) { ldb.updateTableToken(t.id, updFields); broadcast('table', { action: 'token-updated', token: { ...t, ...updFields } }); }
           }
@@ -748,9 +757,73 @@ export default function register(app, ctx) {
       const char = await getCharacter(req.params.id);
       if (!char) return res.status(404).json({ error: 'Not found' });
       if ((await charAuth(char.id, req)) !== 200) return res.status(401).json({ error: 'Wrong password' });
-      ldb.deleteCharacter(req.params.id);
-      broadcast('characters', { action: 'deleted', id: req.params.id });
-      res.json({ ok: true });
+      const id = String(req.params.id);
+      const isDm = masterAuth(req);
+
+      // Everything that belongs to the character goes with it (v417): its
+      // tokens and the companions assigned to it, their initiative entries
+      // and its own, and its pictures. Kept for Undo; the picture files are
+      // deleted only when the undo runs out.
+      const toks = ldb.listTableTokens().filter(t =>
+        ((t.type === 'character' || t.type === 'npc') && String(t.linkedId || '') === id)
+        || (t.type === 'companion' && String(t.assignedCharId || '') === id));
+      const entryIds = new Set(ldb.listInitEntries().filter(e => String(e.charId || '') === id).map(e => e.id));
+      for (const t of toks) if (t.initiativeId) entryIds.add(t.initiativeId);
+      const media = ldb.listMedia(id);
+      const snap = {
+        characters: ldb.snapshotRows('characters', [id]),
+        table_tokens: ldb.snapshotRows('table_tokens', toks.map(t => t.id)),
+        initiative_entries: ldb.snapshotRows('initiative_entries', [...entryIds]),
+      };
+
+      // The turn moves on if it was one of theirs, as removing an entry does.
+      const before = ldb.getInitState().currentId || '';
+      let nextId = '';
+      if (before && entryIds.has(before)) {
+        const entries = ldb.listInitEntries();
+        const idx = entries.findIndex(e => e.id === before);
+        const remaining = entries.filter(e => !entryIds.has(e.id));
+        if (remaining.length) {
+          for (let k = 1; k <= entries.length; k++) {
+            const e = entries[(idx + k) % entries.length];
+            if (!entryIds.has(e.id)) { nextId = e.id; break; }
+          }
+        }
+      }
+
+      for (const t of toks) { ldb.deleteTableToken(t.id); broadcast('table', { action: 'token-removed', id: t.id }); }
+      for (const eid of entryIds) ldb.deleteInitEntry(eid);
+      for (const m of media) ldb.deleteMedia(m.id);
+      ldb.deleteCharacter(id);
+      if (before && entryIds.has(before)) {
+        ldb.setInitState(nextId);
+        if (nextId) ctx.beginTurn?.(before, nextId);
+      }
+      if (entryIds.size) broadcast('initiative', { action: 'updated' });
+      broadcast('characters', { action: 'deleted', id });
+
+      const dropFiles = () => {
+        for (const m of media) { deleteUploadFile(m.dataUrl); deleteUploadFile(m.thumbUrl); deleteUploadFile(m.mediumUrl); }
+      };
+      const undoInfo = ctx.undo ? ctx.undo.register({
+        campaignId: ctx.currentCampaignId ? ctx.currentCampaignId() : '',
+        ownerCharId: isDm ? '' : id,
+        label: `Deleted ${char.name || 'a character'}`,
+        onExpire: dropFiles,
+        run: async () => {
+          for (const table of ['characters', 'initiative_entries', 'table_tokens']) ldb.restoreRows(table, snap[table]);
+          for (const m of media) if (!ldb.getMediaById(m.id)) ldb.createMedia(m.id, { ...m, isPortrait: m.isPortrait ? 1 : 0 });
+          if (before && entryIds.has(before) && (ldb.getInitState().currentId || '') === nextId) ldb.setInitState(before);
+          for (const t of snap.table_tokens) {
+            const back = ldb.getTableToken(t.id);
+            if (back) ctx.broadcastToken ? ctx.broadcastToken(back, { action: 'token-added', token: back }) : broadcast('table', { action: 'token-added', token: back });
+          }
+          if (snap.initiative_entries.length) broadcast('initiative', { action: 'updated' });
+          broadcast('characters', { action: 'created', id });
+        },
+      }) : null;
+      if (!undoInfo) dropFiles();
+      res.json({ ok: true, ...(undoInfo || {}) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

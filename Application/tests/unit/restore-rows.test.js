@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-12 18:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -31,7 +31,7 @@ describe('snapshotRows / restoreRows', () => {
 
   it('refuses any other table', () => {
     const ldb = openCampaignDb(':memory:');
-    expect(() => ldb.snapshotRows('characters', ['x'])).toThrow(/not an undoable table/);
-    expect(() => ldb.restoreRows('characters', [{ id: 'x' }])).toThrow(/not an undoable table/);
+    expect(() => ldb.snapshotRows('chat_log', ['x'])).toThrow(/not an undoable table/);
+    expect(() => ldb.restoreRows('chat_log', [{ id: 'x' }])).toThrow(/not an undoable table/);
   });
 });

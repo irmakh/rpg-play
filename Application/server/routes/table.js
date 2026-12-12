@@ -1,7 +1,8 @@
-// Written by Irmak Hakman — 2026-12-12 15:55
+// Written by Irmak Hakman — 2026-12-12 17:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
+import { speedFt } from '../../lib/speed.js';
 
 import express from 'express';
 
@@ -732,7 +733,7 @@ export default function register(app, ctx) {
         name: tokName, type, linkedId: String(linkedId), assignedCharId: String(assignedCharId),
         x: parseInt(x) || 0, y: parseInt(y) || 0,
         color: String(color), hpCurrent: parseInt(hpCurrent) || 0,
-        hpMax: parseInt(hpMax) || 0, hpTemp: Math.max(0, parseInt(hpTemp) || 0), speed: parseInt(speed) || 30,
+        hpMax: parseInt(hpMax) || 0, hpTemp: Math.max(0, parseInt(hpTemp) || 0), speed: speedFt(speed),
         initiativeId: resolvedInitId, movedFt: 0, visible: true,
         tokenSize: Math.max(1, Math.min(4, parseInt(tokenSize) || 1)),
         portrait: typeof portrait === 'string' && (portrait.startsWith('data:image/') || portrait.startsWith('/uploads/')) ? portrait : null,
@@ -782,7 +783,7 @@ export default function register(app, ctx) {
         if (hpCurrent !== undefined)     update.hpCurrent = Math.max(0, parseInt(hpCurrent) || 0);
         if (hpMax !== undefined)         update.hpMax = Math.max(0, parseInt(hpMax) || 0);
         if (hpTemp !== undefined)        update.hpTemp = Math.max(0, parseInt(hpTemp) || 0);
-        if (speed !== undefined)         update.speed = Math.max(0, parseInt(speed) || 30);
+        if (speed !== undefined)         update.speed = speedFt(speed);
         if (initiativeId !== undefined)  update.initiativeId = String(initiativeId);
         if (visible !== undefined)       update.visible = !!visible;
         if (movedFt !== undefined)       update.movedFt = Math.max(0, parseInt(movedFt) || 0);
@@ -1374,7 +1375,7 @@ export default function register(app, ctx) {
         hpCurrent: parseInt(pt.hpMax) || 0,
         hpMax: parseInt(pt.hpMax) || 0,
         hpTemp: 0,
-        speed: parseInt(pt.speed) || 30,
+        speed: speedFt(pt.speed),
         initiativeId: '',
         movedFt: 0,
         visible: pt.visibleToPlayers !== false,

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 02:15
+// Written by Irmak Hakman — 2026-12-12 18:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -39,7 +39,9 @@ function extractFunction(src, name) {
   return src.slice(m.index, i + 1);
 }
 
-const FN_SRC = extractFunction(CHAR_SRC, 'characterToXML');
+// The item-attribute and list-key sets characterToXML reads (v417).
+const XML_CONSTS = (CHAR_SRC.match(/const XML_LIST_KEYS[\s\S]*?const XML_ITEM_ATTRS[\s\S]*?\]\);/) || [''])[0];
+const FN_SRC = XML_CONSTS + '\n' + extractFunction(CHAR_SRC, 'characterToXML');
 
 function load({ items = [], itemIdCounter = 0 } = {}) {
   const ctx = createContext({
@@ -228,5 +230,95 @@ describe('parseCreatorFormat — full-caster spell slots', () => {
 
   it('gives a non-caster no slots at any level', () => {
     expect(slots(parse({ className: 'Fighter', level1: 20 }))).toEqual(['0','0','0','0','0','0','0','0','0']);
+  });
+});
+
+// ── Bug 24 (2026-12-12): parts of the character were not exported ─────────────
+// Companions, pact slots, sorcery points, Innate Sorcery, Metamagic, item
+// pictures, the unidentified mark and the weapon-to-attack link were lost by an
+// export and an "Update it" import.
+describe('characterToXML — every part of the character (v417)', () => {
+  const data = {
+    name: 'Vex', class: 'Sorcerer',
+    'pact-slots-total': '2', 'pact-slots-used': '1', 'pact-slot-level': '3',
+    'sorc-points': '5', 'sorc-used': '2', 'mm-quickened': true, 'innate-rounds': '7',
+    _companions: JSON.stringify([{ id: 'c1', name: 'Imp' }]),
+    _weapons: JSON.stringify([['Dagger', '+5', '1d4+3', '', 7]]),
+  };
+  const xml = load({ items: [{ id: 7, name: 'Dagger', itemType: 'weapon', imageUrl: '/uploads/dagger.png', unidentified: true, unidName: 'Odd blade' }] })(data);
+  const extra = JSON.parse(/<rpgplay_data><!\[CDATA\[([\s\S]*?)\]\]><\/rpgplay_data>/.exec(xml)[1]);
+
+  it('carries every other field of the sheet in <rpgplay_data>', () => {
+    expect(extra).toMatchObject({
+      'pact-slots-total': '2', 'pact-slots-used': '1', 'sorc-points': '5', 'sorc-used': '2',
+      'mm-quickened': true, 'innate-rounds': '7', _companions: data._companions,
+    });
+    // The lists with tags of their own are not written twice.
+    expect(extra._weapons).toBeUndefined();
+  });
+
+  it('keeps an item\'s picture and unidentified mark', () => {
+    const m = /<item extra="([^"]*)"/.exec(xml);
+    const fields = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    expect(fields).toEqual({ imageUrl: '/uploads/dagger.png', unidentified: true, unidName: 'Odd blade' });
+  });
+
+  it('keeps the link between an attack row and its weapon', () => {
+    expect(xml).toContain('<weapon item="7"><name>Dagger</name>');
+  });
+});
+
+// The importer needs DOMParser, which node lacks: a tiny stand-in document
+// answers only the selectors these tests reach.
+describe('xmlToCharacterData — reads them back (v417)', () => {
+  function fakeEl({ attrs = {}, kids = {}, text = '' } = {}) {
+    return {
+      textContent: text,
+      getAttribute: (a) => (a in attrs ? String(attrs[a]) : null),
+      hasAttribute: (a) => a in attrs,
+      querySelector: (s) => (kids[s] ? { textContent: kids[s] } : null),
+    };
+  }
+  function importWith({ name = 'Vex', extra, items = [], weapons = [] }) {
+    const doc = {
+      querySelector: (s) => {
+        if (s === 'info > name') return { textContent: name };
+        if (s === 'character > rpgplay_data') return extra ? { textContent: JSON.stringify(extra) } : null;
+        return null;
+      },
+      querySelectorAll: (s) => (s === 'items > item' ? items : s === 'weapons > weapon' ? weapons : []),
+    };
+    const IMPORT_SRC = extractFunction(CHAR_SRC, 'xmlToCharacterData');
+    const ctx = createContext({
+      DOMParser: function () { this.parseFromString = () => doc; },
+      parseCreatorFormat: () => ({}),
+      JSON, String, Object, Array, Number, Math, Date, parseInt,
+    });
+    runInContext(ESC_SRC, ctx);
+    runInContext(SPELL_SRC, ctx);
+    runInContext(IMPORT_SRC, ctx);
+    return ctx.xmlToCharacterData('<character/>');
+  }
+
+  it('fills the fields the tags do not carry, and the tags win', () => {
+    const d = importWith({ name: 'Vex the Bold', extra: { name: 'Vex', 'sorc-points': '5', _companions: '[{"id":"c1"}]' } });
+    expect(d['sorc-points']).toBe('5');
+    expect(d._companions).toBe('[{"id":"c1"}]');
+    expect(d.name).toBe('Vex the Bold');
+  });
+
+  it('reads an item\'s extra fields, and the weapon link', () => {
+    const d = importWith({
+      items: [fakeEl({ attrs: { id: 7, type: 'weapon', extra: JSON.stringify({ imageUrl: '/u/d.png', unidentified: true, name: 'ignored' }) }, kids: { name: 'Dagger' } })],
+      weapons: [fakeEl({ attrs: { item: 7 }, kids: { name: 'Dagger', attack: '+5', damage: '1d4', notes: '' } })],
+    });
+    const item = JSON.parse(d._items)[0];
+    expect(item).toMatchObject({ id: 7, name: 'Dagger', imageUrl: '/u/d.png', unidentified: true });
+    expect(JSON.parse(d._weapons)).toEqual([['Dagger', '+5', '1d4', '', 7]]);
+  });
+
+  it('reads an older file without <rpgplay_data> as before', () => {
+    const d = importWith({});
+    expect(d['sorc-points']).toBeUndefined();
   });
 });

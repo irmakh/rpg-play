@@ -1,6 +1,47 @@
-// Written by Irmak Hakman — 2026-12-08 17:20
+// Written by Irmak Hakman — 2026-12-12 17:12
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
+
+// ── The open sheet, refreshed from the server ────────────────────────────────
+/**
+ * Fetch the open character and apply what changed. Field-level when the
+ * broadcast names the changed keys: only those fields update, and any field
+ * being edited or not yet saved is left alone. `all` (a dropped connection, or
+ * updates held during a save) does every field the same careful way; an older
+ * broadcast with neither applies the whole sheet.
+ */
+async function refreshOpenSheet(payload) {
+  const id = currentCharId;
+  if (!id) return;
+  try {
+    // The DM's login too (v417): a password-protected character answered 401.
+    const res = await fetch(`/api/characters/${id}`, { headers: charAuthHeaders(id) });
+    if (!res.ok || id !== currentCharId) return;
+    const char = await res.json();
+    if (Array.isArray(payload.keys) && payload.keys.length) applyPartial(payload.keys, char.data);
+    else if (payload.all) applyPartial(Object.keys(char.data || {}), char.data || {});
+    else applyData(char.data);
+    document.getElementById('char-title').textContent = char.name || 'Character Sheet';
+    renderShopWallet();
+  } catch {}
+}
+
+// Updates for the open sheet that arrived while it was saving (v417).
+let _queuedSheetRefresh = null;
+function _queueSheetRefresh(payload) {
+  const q = _queuedSheetRefresh && _queuedSheetRefresh.id === payload.id
+    ? _queuedSheetRefresh : { id: payload.id, keys: new Set(), all: false };
+  if (Array.isArray(payload.keys) && payload.keys.length) payload.keys.forEach(k => q.keys.add(k));
+  else q.all = true;
+  _queuedSheetRefresh = q;
+}
+/** Called when a save's quiet period ends (index-char.js). */
+function flushQueuedSheetRefresh() {
+  const q = _queuedSheetRefresh;
+  _queuedSheetRefresh = null;
+  if (!q || q.id !== currentCharId) return;
+  refreshOpenSheet(q.all ? { all: true } : { keys: [...q.keys] });
+}
 
 // ── Real-time updates (connectRealtime in js/lib/realtime.js) ─────────────────
 window.addEventListener('load', function startRealtime() {
@@ -12,26 +53,12 @@ window.addEventListener('load', function startRealtime() {
       // wiping in-progress edits. The open sheet is refreshed only by the
       // id-matched block below.
       loadCharacterList(true, true);
-      if (currentCharId && payload.id === currentCharId && !_suppressSSEReload) {
-        try {
-          const headers = {};
-          if (charPasswords[currentCharId]) headers['X-Character-Password'] = charPasswords[currentCharId];
-          const res = await fetch(`/api/characters/${currentCharId}`, { headers });
-          if (res.ok) {
-            const char = await res.json();
-            // Field-level apply when the broadcast names the changed keys — only
-            // those fields update, and any field you're editing is left alone.
-            // Fall back to a full apply for full saves / older broadcasts.
-            if (Array.isArray(payload.keys) && payload.keys.length) applyPartial(payload.keys, char.data);
-            // After a dropped connection: every field, but still skipping the
-            // ones being edited, so a reconnect never wipes what you typed.
-            else if (payload.all) applyPartial(Object.keys(char.data || {}), char.data || {});
-            else applyData(char.data);
-            document.getElementById('char-title').textContent = char.name || 'Character Sheet';
-            renderShopWallet();
-          }
-        } catch {}
-      }
+      if (!currentCharId || payload.id !== currentCharId) return;
+      // During a save the sheet's own echo is expected; anything else that
+      // comes in then is held and fetched once the save is done (v417: it
+      // was dropped, so a given item never showed and could be saved over).
+      if (_suppressSSEReload) { _queueSheetRefresh(payload); return; }
+      await refreshOpenSheet(payload);
     },
     notification: (payload) => { typeof handleNotification === 'function' && handleNotification(payload); },
     treasury: () => {

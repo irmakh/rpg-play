@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 16:30
+// Written by Irmak Hakman — 2026-12-12 17:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -215,6 +215,13 @@ describe('recalcAll — skills', () => {
     expect(text['pp']).toBe('14');     // 10 + 2 + 2
   });
 
+  // Bug 19 (2026-12-12): Expertise was left out — Perception +9 gave 16, not 19.
+  it('passive perception counts Expertise: 10 + the whole Perception bonus', () => {
+    const text = runSkills({ profbonus: '3', wis: '16' }, { 'sk-prof-11': true, 'sk-exp-11': true });
+    expect(text['sk-11']).toBe('+9');  // +3 + 3×2
+    expect(text['pp']).toBe('19');
+  });
+
   it('passive perception without Perception prof = 10 + WIS mod', () => {
     const text = runSkills({ profbonus: '3', wis: '10' }, {});
     expect(text['pp']).toBe('10');  // 10 + 0
@@ -393,5 +400,11 @@ describe('recalcAll — speed', () => {
   it('unequipped item speedBonus is ignored', () => {
     const boots = { equipped: false, speedBonus: 10 };
     expect(runSpeed({ 'speed-base': '30' }, [boots])).toBe('30 ft');
+  });
+
+  // Bug 20 (2026-12-12): 0 became 30; a negative total showed as -10 ft.
+  it('a base of 0 stays 0, and the total never goes below 0', () => {
+    expect(runSpeed({ 'speed-base': '0' })).toBe('0 ft');
+    expect(runSpeed({ 'speed-base': '30', 'speed-bonus': '-40' })).toBe('0 ft');
   });
 });

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 14:30
+// Written by Irmak Hakman — 2026-12-12 18:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1232,7 +1232,8 @@ function clearDrawings() {
 // ── Undo of deletes (v384) ───────────────────────────────────────────────────
 // A delete keeps the raw rows it removes; its undo puts them back exactly, same
 // id and every column, so whatever pointed at them points at them again.
-const UNDO_TABLES = new Set(['loot_items', 'shop_items', 'monsters', 'initiative_entries', 'spells',
+// characters and table_tokens: a deleted character comes back whole (v417).
+const UNDO_TABLES = new Set(['loot_items', 'shop_items', 'monsters', 'initiative_entries', 'spells', 'characters', 'table_tokens',
   'prepared_maps', 'waiting_screens', 'calendar_events', 'handouts', 'handout_recipients', 'scenes']);
 // Rows may also be picked by these columns: a handout's recipients go with it.
 const UNDO_BY = { handout_recipients: new Set(['handoutId']) };

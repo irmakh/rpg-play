@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 17:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1033,6 +1033,16 @@ describe('PATCH /api/characters/:id/equip', () => {
     expect(stored(ldb)['sk-0']).toBe('+4');
     await dm(request(app).patch('/api/characters/c1/equip')).send({ itemId: 1, equipped: false });
     expect(stored(ldb)['sk-0']).toBe('+3');
+  });
+
+  // Bug 19 (2026-12-12): the server's passive Perception left Expertise out.
+  it('works passive Perception out with Expertise', async () => {
+    const { app, ldb } = makeApp();
+    seedEquip(ldb, [{ id: 1, name: 'Charm', itemType: 'wondrous', equipped: false }],
+      { wis: '16', profbonus: '3', 'sk-prof-11': true, 'sk-exp-11': true });
+    await dm(request(app).patch('/api/characters/c1/equip')).send({ itemId: 1, equipped: true });
+    expect(stored(ldb)['sk-11']).toBe('+9');
+    expect(Number(stored(ldb).pp)).toBe(19);
   });
 
   it('equipping a speed-bonus item adds it to base speed; unequipping reverts (speed-base set)', async () => {

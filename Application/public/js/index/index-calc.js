@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:24
+// Written by Irmak Hakman — 2026-12-12 17:50
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -49,10 +49,12 @@ function recalcAll() {
     if (el) el.value = fmt(getMod(ab) + prof * mult + (itemBonuses.skills[i] || 0));
   });
 
-  // Passive Perception = 10 + Perception modifier (skill index 11, WIS) + item bonus
+  // Passive Perception = 10 + the whole Perception bonus (skill index 11, WIS):
+  // proficiency doubled by Expertise (v417: Expertise was left out) + item bonus.
   const percProf = document.querySelector('[data-key="sk-prof-11"]')?.checked;
+  const percExp  = document.querySelector('[data-key="sk-exp-11"]')?.checked;
   const ppEl = document.querySelector('[data-key="pp"]');
-  if (ppEl) ppEl.value = 10 + getMod('wis') + (percProf ? prof : 0) + (itemBonuses.skills[11] || 0);
+  if (ppEl) ppEl.value = 10 + getMod('wis') + prof * (percExp ? 2 : (percProf ? 1 : 0)) + (itemBonuses.skills[11] || 0);
 
   // Spellcasting: DC = 8 + prof + mod, Atk = prof + mod, Modifier = mod
   const ABILITY_MAP = {
@@ -98,8 +100,10 @@ function recalcAll() {
     const manualSpeedBonus = parseInt(document.querySelector('[data-key="speed-bonus"]')?.value) || 0;
     const baseEl = document.querySelector('[data-key="speed-base"]');
     const speedEl = document.querySelector('[data-key="speed"]');
-    const base = parseInt(baseEl?.value) || 30;
-    if (speedEl) speedEl.value = (base + itemSpeedBonus + manualSpeedBonus) + ' ft';
+    // A base of 0 stays 0 (only a blank base means 30); the total never goes below 0 (v417).
+    const rawBase = parseInt(baseEl?.value);
+    const base = Number.isFinite(rawBase) ? Math.max(0, rawBase) : 30;
+    if (speedEl) speedEl.value = Math.max(0, base + itemSpeedBonus + manualSpeedBonus) + ' ft';
   }
 
   // Auto-calc AC: equipped armor + DEX mod + item bonuses + manual bonus

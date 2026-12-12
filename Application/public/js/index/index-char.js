@@ -1,8 +1,34 @@
-// Written by Irmak Hakman — 2026-12-12 04:43
+// Written by Irmak Hakman — 2026-12-12 18:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 let _applyingData = false;
+
+/**
+ * The login a request about character `id` carries: the character's own
+ * session, or the DM's (v417: the live refresh and the NPC template fetch sent
+ * none, so a password-protected character answered 401 to the DM).
+ */
+function charAuthHeaders(id, extra = {}) {
+  const h = { ...extra };
+  if (charPasswords[id]) h['X-Character-Password'] = charPasswords[id];
+  else if (indexMasterPw()) h['X-Character-Password'] = indexMasterPw();
+  return h;
+}
+
+/**
+ * Save an edit that is still waiting for its autosave now — before another
+ * character is opened (v417: it was dropped without a word). `keepalive` lets
+ * it finish while the page is closing.
+ */
+async function flushAutoSave(opts = {}) {
+  clearTimeout(_autoSaveTimer);
+  if (!currentCharId) return true;
+  return autoSaveCharacter(opts);
+}
+
+// Closing or leaving the page saves a waiting edit too (v417).
+window.addEventListener('pagehide', () => { if (currentCharId) flushAutoSave({ keepalive: true }); });
 
 function scheduleAutoSave() {
   if (!currentCharId || _applyingData) return;
@@ -439,13 +465,17 @@ async function loadCharacter(id) {
   if (!id) return;
   // Character session: can only load their own character
   if (indexCharId() && id !== indexCharId()) return;
+  // The open character's waiting edit is saved first (v417).
+  if (currentCharId && currentCharId !== id && !(await flushAutoSave())) {
+    // Not saved: stay on this character so the edit is not lost.
+    const sel = document.getElementById('char-select');
+    if (sel) sel.value = currentCharId;
+    return;
+  }
   hideUnlockScreen();
   showLoading('Loading character…');
   try {
-    const headers = {};
-    if (charPasswords[id]) headers['X-Character-Password'] = charPasswords[id];
-    else if (indexMasterPw()) headers['X-Character-Password'] = indexMasterPw();
-    const res = await fetch(`/api/characters/${id}`, { headers });
+    const res = await fetch(`/api/characters/${id}`, { headers: charAuthHeaders(id) });
 
     if (res.status === 401) {
       hideLoading();
@@ -496,7 +526,7 @@ async function saveCharacter(silent = false) {
     setStatus('Save failed', true);
   } finally {
     if (!silent) hideLoading();
-    setTimeout(() => { _suppressSSEReload = false; }, 1500);
+    setTimeout(() => { _suppressSSEReload = false; if (typeof flushQueuedSheetRefresh === 'function') flushQueuedSheetRefresh(); }, 1500);
   }
 }
 
@@ -505,26 +535,25 @@ async function saveCharacter(silent = false) {
 // each other (the full-document PUT did). The server merges the patch into the
 // stored data and broadcasts the changed keys so other open sheets apply just
 // those fields via applyPartial().
-async function autoSaveCharacter() {
+async function autoSaveCharacter(opts = {}) {
   if (!currentCharId) return;
+  const charId = currentCharId;   // the character this edit belongs to, even if another opens meanwhile
   const data = collectData();
   const patch = {};
   for (const k in data) {
     if (data[k] !== _lastSavedData[k]) patch[k] = data[k];
   }
   const keys = Object.keys(patch);
-  if (keys.length === 0) { setStatus('Saved!', false); return; }
+  if (keys.length === 0) { if (!opts.keepalive) setStatus('Saved!', false); return true; }
   _suppressSSEReload = true;
   const sEl = document.getElementById('save-status');
   if (sEl) { clearTimeout(statusTimer); sEl.textContent = 'Saving…'; sEl.className = 'info'; }
-  const headers = { 'Content-Type': 'application/json' };
-  if (charPasswords[currentCharId]) headers['X-Character-Password'] = charPasswords[currentCharId];
-  else if (indexMasterPw()) headers['X-Character-Password'] = indexMasterPw();
+  const headers = charAuthHeaders(charId, { 'Content-Type': 'application/json' });
   try {
-    const res = await fetch(`/api/characters/${currentCharId}`, {
-      method: 'PATCH', headers, body: JSON.stringify({ patch })
+    const res = await fetch(`/api/characters/${charId}`, {
+      method: 'PATCH', headers, body: JSON.stringify({ patch }), ...(opts.keepalive ? { keepalive: true } : {})
     });
-    if (!res.ok) { _showSaveFailed(); return; }
+    if (!res.ok) { _showSaveFailed(); return false; }
     const result = await res.json();
     _saveFailed = false;
     clearTimeout(_saveRetryTimer);
@@ -537,10 +566,13 @@ async function autoSaveCharacter() {
       document.getElementById('char-title').textContent = result.name;
     }
     setStatus('Saved!', false);
+    return true;
   } catch(e) {
     _showSaveFailed();
+    return false;
   } finally {
-    setTimeout(() => { _suppressSSEReload = false; }, 1500);
+    // Updates from others that arrived meanwhile were held, not dropped (v417).
+    setTimeout(() => { _suppressSSEReload = false; if (typeof flushQueuedSheetRefresh === 'function') flushQueuedSheetRefresh(); }, 1500);
   }
 }
 
@@ -721,9 +753,7 @@ async function ncConfirm() {
     // Creating characters is a DM action, and the DM's session opens this one.
 
     if (!dataToApply && templateId) {
-      const tplHeaders = {};
-      if (charPasswords[templateId]) tplHeaders['X-Character-Password'] = charPasswords[templateId];
-      const tplRes = await fetch(`/api/characters/${templateId}`, { headers: tplHeaders });
+      const tplRes = await fetch(`/api/characters/${templateId}`, { headers: charAuthHeaders(templateId) });
       if (tplRes.ok) {
         const tplChar = await tplRes.json();
         dataToApply = { ...tplChar.data, name, hpcur: tplChar.data.hpmax || tplChar.data.hpcur || '', conditions: '' };
@@ -759,18 +789,30 @@ function deleteCharacter() {
   if (!currentCharId) return;
   const sel = document.getElementById('char-select');
   const rawName = sel.options[sel.selectedIndex]?.textContent?.replace(/^🔒\s*/, '').replace(/^\[NPC\]\s*/, '') || 'this character';
-  showConfirm(`Delete "${rawName}"?\nThis cannot be undone.`, async () => {
+  showConfirm(`Delete "${rawName}"?\nIts tokens, initiative entries and pictures go with it. You can undo this for 10 minutes.`, async () => {
+    const id = currentCharId;
     try {
-      const headers = {};
-      if (charPasswords[currentCharId]) headers['X-Character-Password'] = charPasswords[currentCharId];
-      else if (indexMasterPw()) headers['X-Character-Password'] = indexMasterPw();
-      await fetch(`/api/characters/${currentCharId}`, { method: 'DELETE', headers });
-      delete charPasswords[currentCharId];
-      delete charHasPassword[currentCharId];
+      const res = await fetch(`/api/characters/${id}`, { method: 'DELETE', headers: charAuthHeaders(id) });
+      // Only a delete the server confirmed clears the sheet (v417: a refused
+      // delete looked like it had worked).
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setStatus(body.error ? `Not deleted: ${body.error}` : 'Failed to delete character', true);
+        return;
+      }
+      const info = await res.json().catch(() => ({}));
+      delete charPasswords[id];
+      delete charHasPassword[id];
       currentCharId = null;
       clearSheet();
       showNoCharScreen();
       await loadCharacterList(true);
+      if (typeof notifUndoToast === 'function') {
+        notifUndoToast({ kind: 'info', title: `Deleted ${rawName}` }, info, {
+          headers: indexMasterPw() ? { 'X-Master-Password': indexMasterPw() } : undefined,
+          onUndone: () => loadCharacterList(true),
+        });
+      }
     } catch(e) {
       setStatus('Failed to delete character', true);
     }
@@ -923,7 +965,8 @@ function characterToXML(d) {
   let weapons = []; try { weapons = JSON.parse(d._weapons||'[]'); } catch {}
   p('  <weapons>');
   weapons.forEach(w => {
-    p(`    <weapon><name>${xe(w[0])}</name><attack>${xe(w[1])}</attack><damage>${xe(w[2])}</damage><notes>${xe(w[3])}</notes></weapon>`);
+    // item: the inventory weapon this attack row belongs to (v417).
+    p(`    <weapon${w[4] != null && w[4] !== '' ? ` item="${xe(w[4])}"` : ''}><name>${xe(w[0])}</name><attack>${xe(w[1])}</attack><damage>${xe(w[2])}</damage><notes>${xe(w[3])}</notes></weapon>`);
   });
   p('  </weapons>');
 
@@ -973,7 +1016,12 @@ function characterToXML(d) {
   p('  </attunement>');
   p('  <items>');
   items.forEach(item => {
-    p(`    <item id="${item.id}" type="${xe(item.itemType)}" value="${xe(item.value||'')}" armorType="${xe(item.armorType||'')}" acBase="${item.acBase||0}" equipped="${item.equipped}" requiresAttunement="${item.requiresAttunement}" attuned="${item.attuned}" acBonus="${item.acBonus||0}" initBonus="${item.initBonus||0}" speedBonus="${item.speedBonus||0}" spellAtkBonus="${item.spellAtkBonus||0}" spellDcBonus="${item.spellDcBonus||0}" weaponAtk="${xe(item.weaponAtk||'')}" weaponDmg="${xe(item.weaponDmg||'')}" weaponProperties="${xe(JSON.stringify(item.weaponProperties||[]))}" bonuses="${xe(JSON.stringify(item.bonuses||[]))}"${parseInt(item.charges) ? ` charges="${parseInt(item.charges)}" chargesUsed="${parseInt(item.chargesUsed)||0}" chargesRecharge="${xe(item.chargesRecharge||'')}"` : ''}>`);
+    // Fields without an attribute of their own (a picture, the unidentified
+    // mark, …) travel as JSON in `extra` (v417).
+    const extraFields = {};
+    for (const k of Object.keys(item || {})) if (!XML_ITEM_ATTRS.has(k)) extraFields[k] = item[k];
+    const extraAttr = Object.keys(extraFields).length ? ` extra="${xe(JSON.stringify(extraFields))}"` : '';
+    p(`    <item${extraAttr} id="${item.id}"type="${xe(item.itemType)}" value="${xe(item.value||'')}" armorType="${xe(item.armorType||'')}" acBase="${item.acBase||0}" equipped="${item.equipped}" requiresAttunement="${item.requiresAttunement}" attuned="${item.attuned}" acBonus="${item.acBonus||0}" initBonus="${item.initBonus||0}" speedBonus="${item.speedBonus||0}" spellAtkBonus="${item.spellAtkBonus||0}" spellDcBonus="${item.spellDcBonus||0}" weaponAtk="${xe(item.weaponAtk||'')}" weaponDmg="${xe(item.weaponDmg||'')}" weaponProperties="${xe(JSON.stringify(item.weaponProperties||[]))}" bonuses="${xe(JSON.stringify(item.bonuses||[]))}"${parseInt(item.charges) ? ` charges="${parseInt(item.charges)}" chargesUsed="${parseInt(item.chargesUsed)||0}" chargesRecharge="${xe(item.chargesRecharge||'')}"` : ''}>`);
     p(`      <name>${xe(item.name)}</name><notes>${xe(item.notes)}</notes>`);
     p(`    </item>`);
   });
@@ -991,9 +1039,22 @@ function characterToXML(d) {
   p(`    <session>${cd(d.session)}</session>`);
   p(`    <conditions>${cd(d.conditions)}</conditions>`);
   p('  </notes>');
+  // Every other field of the sheet, as JSON (v417): companions, pact slots,
+  // sorcery points, Innate Sorcery, Metamagic and whatever the sheet grows next.
+  // An import takes from here only what the tags above did not set.
+  const extra = {};
+  for (const k of Object.keys(d || {})) if (!XML_LIST_KEYS.has(k)) extra[k] = d[k];
+  p(`  <rpgplay_data>${cd(JSON.stringify(extra))}</rpgplay_data>`);
   p('</character>');
   return L.join('\n');
 }
+
+// Sheet lists the XML writes in tags of their own; <rpgplay_data> leaves them out.
+const XML_LIST_KEYS = new Set(['_weapons', '_spells', '_actions', '_actionIdCounter', '_items', '_itemIdCounter', '_loots']);
+// Item fields written as <item> attributes or children; the rest go in `extra`.
+const XML_ITEM_ATTRS = new Set(['id', 'name', 'notes', 'itemType', 'value', 'armorType', 'acBase', 'equipped',
+  'requiresAttunement', 'attuned', 'acBonus', 'initBonus', 'speedBonus', 'spellAtkBonus', 'spellDcBonus',
+  'weaponAtk', 'weaponDmg', 'weaponProperties', 'bonuses', 'charges', 'chargesUsed', 'chargesRecharge']);
 
 // Parse <creator> format (./gaston.xml template)
 function parseCreatorFormat(doc) {
@@ -1157,12 +1218,18 @@ function xmlToCharacterData(xmlText) {
   d.df0=df[0]==='1'; d.df1=df[1]==='1'; d.df2=df[2]==='1';
 
   const weapons = [];
-  doc.querySelectorAll('weapons > weapon').forEach(w => weapons.push([
-    w.querySelector('name')?.textContent?.trim()||'',
-    w.querySelector('attack')?.textContent?.trim()||'',
-    w.querySelector('damage')?.textContent?.trim()||'',
-    w.querySelector('notes')?.textContent?.trim()||''
-  ]));
+  doc.querySelectorAll('weapons > weapon').forEach(w => {
+    const row = [
+      w.querySelector('name')?.textContent?.trim()||'',
+      w.querySelector('attack')?.textContent?.trim()||'',
+      w.querySelector('damage')?.textContent?.trim()||'',
+      w.querySelector('notes')?.textContent?.trim()||''
+    ];
+    // The inventory weapon it belongs to (v417).
+    const itemId = parseInt(w.getAttribute('item'));
+    if (Number.isFinite(itemId)) row.push(itemId);
+    weapons.push(row);
+  });
   d._weapons = JSON.stringify(weapons);
 
   d['sp-ability']=get('spellcasting > ability');
@@ -1221,7 +1288,11 @@ function xmlToCharacterData(xmlText) {
   const itemEls = doc.querySelectorAll('items > item');
   const parsedItems = [];
   itemEls.forEach(el => {
+    // Fields carried in `extra` first, so the attributes below win (v417).
+    let extra = {};
+    try { const x = JSON.parse(el.getAttribute('extra') || '{}'); if (x && typeof x === 'object' && !Array.isArray(x)) extra = x; } catch {}
     parsedItems.push({
+      ...extra,
       id: parseInt(el.getAttribute('id')) || 0,
       name: el.querySelector('name')?.textContent?.trim() || '',
       itemType: el.getAttribute('type') || 'item',
@@ -1283,6 +1354,18 @@ function xmlToCharacterData(xmlText) {
   d._actions = JSON.stringify(parsedActions);
   const actIdCtr = doc.querySelector('actions')?.getAttribute('idCounter');
   d._actionIdCounter = actIdCtr || (parsedActions.length ? String(Math.max(...parsedActions.map(a => a.id || 0))) : '0');
+
+  // Every other field of the sheet (v417): taken only where the tags above set
+  // nothing, so a tag edited by hand still wins. Older files have none.
+  const extraText = doc.querySelector('character > rpgplay_data')?.textContent || '';
+  if (extraText.trim()) {
+    try {
+      const extra = JSON.parse(extraText);
+      if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+        for (const k of Object.keys(extra)) if (!(k in d)) d[k] = extra[k];
+      }
+    } catch {}
+  }
 
   return d;
 }

@@ -21,6 +21,28 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [417] — 2026-12-12 — Character sheet: saves, live updates, derived values, delete, XML
+
+- **No edit is lost when the DM opens another character.** A change still waiting to be
+  saved is saved first; if that save fails, the sheet stays where it is. Closing the page
+  saves it too.
+- **Changes made by others while the sheet was saving now arrive.** They used to be
+  dropped for about a second and a half, so an item the DM gave could go missing and be
+  saved over.
+- **The DM's view of a password-protected character updates live**, and such a character
+  can be used as an NPC template.
+- **Passive Perception counts Expertise** (Perception +9 gives 19, not 16), on the sheet
+  and on the server.
+- **Speed:** a base speed of 0 stays 0 instead of becoming 30. A total below 0 counts as 0
+  everywhere, on the sheet and on the token.
+- **A blank Max HP no longer sets the token to 0/0.**
+- **Deleting a character takes its tokens, companions, initiative entries and pictures
+  with it, and can be undone for 10 minutes.** A delete the server refuses no longer
+  clears the sheet as if it had worked.
+- **XML export keeps the whole character**: companions, Warlock pact slots, sorcery
+  points, Innate Sorcery, Metamagic choices, item pictures, the unidentified mark and the
+  link between a weapon and its attack row. Older files still import as before.
+
 ## [416] — 2026-12-12 — Combat turns, concentration and monster names
 
 - **Removing the creature whose turn it is starts the next turn properly.** Deleting its
