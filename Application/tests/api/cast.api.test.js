@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 15:45
+// Written by Irmak Hakman — 2026-12-12 14:36
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -325,17 +325,44 @@ describe('summon spells', () => {
     return q;
   };
 
+  // Bug 37 (2026-12-12): a pick is taken only after the spell was cast.
+  const castFF = () => cast({ spellId: 'sp-ff', mode: 'ritual' });
+
   it('the pick adds that creature, and picking it again updates it instead of adding a second', async () => {
+    await castFF();
     const r = await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-owl'] });
     expect(r.status).toBe(200);
     expect(r.body.summon.added).toEqual({ name: 'Owl', updated: false });
     expect(JSON.parse(r.body.data._companions)[0]).toMatchObject({ name: 'Owl', monsterId: ids['m-owl'] });
+    await castFF();
     const again = await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-owl'] });
     expect(again.body.summon.added.updated).toBe(true);
     expect(companions()).toHaveLength(1);
   });
 
+  it('refuses a pick without a cast, and a second pick from one cast', async () => {
+    const none = await pick({ spellId: 'sp-ff', castLevel: 9, monsterId: ids['m-owl'] });
+    expect(none.status).toBe(409);
+    expect(companions()).toEqual([]);
+    await castFF();
+    expect((await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-owl'] })).status).toBe(200);
+    expect((await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-cat'] })).status).toBe(409);
+    expect(companions().map(c => c.name)).toEqual(['Owl']);
+  });
+
+  it('uses the level the spell was cast at, not the one the pick names', async () => {
+    await castFF();
+    const r = await pick({ spellId: 'sp-ff', castLevel: 9, monsterId: ids['m-owl'] });
+    expect(r.status).toBe(200);
+    expect(r.body.summon.castLevel).toBe(1);
+  });
+
+  it('the DM may add one without a cast', async () => {
+    expect((await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-owl'] }, 'dm')).status).toBe(200);
+  });
+
   it('refuses a monster the spell may not summon', async () => {
+    await castFF();
     const r = await pick({ spellId: 'sp-ff', castLevel: 1, monsterId: ids['m-lich'] });
     expect(r.status).toBe(400);
     expect(companions()).toEqual([]);

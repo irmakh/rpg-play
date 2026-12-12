@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 14:33
+// Written by Irmak Hakman — 2026-12-12 14:36
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -405,7 +405,11 @@ export default function register(app, ctx) {
         // Damage taken on the sheet asks a concentrating token for its save too.
         const fields = { ...updFields, ...(ctx.combatFieldsFor?.(t, updFields) || {}) };
         ldb.updateTableToken(t.id, fields);
-        broadcast('table', { action: 'token-updated', token: { ...t, ...fields }, ...(ctx.concEndedNote?.(t, fields) || {}) });
+        // A hidden token goes to the DM (and its owner) only, like every other
+        // token change; this sent a hidden NPC's whole token to the players.
+        const payload = { action: 'token-updated', token: { ...t, ...fields }, ...(ctx.concEndedNote?.(t, fields) || {}) };
+        if (typeof ctx.broadcastToken === 'function') ctx.broadcastToken({ ...t, ...fields }, payload);
+        else broadcast('table', payload);
       }
     } catch (syncErr) { console.error('token sync:', syncErr); }
   }
@@ -443,7 +447,7 @@ export default function register(app, ctx) {
           const acN = parseInt(data.ac); if (!isNaN(acN)) updFields.ac = acN;
           if (data.speed !== undefined && data.speed !== '') updFields.speed = speedFt(data.speed);
           if (Object.keys(updFields).length) {
-            for (const t of linkedTokens) { ldb.updateTableToken(t.id, updFields); broadcast('table', { action: 'token-updated', token: { ...t, ...updFields } }); }
+            for (const t of linkedTokens) { ldb.updateTableToken(t.id, updFields); { const p = { action: 'token-updated', token: { ...t, ...updFields } }; if (typeof ctx.broadcastToken === 'function') ctx.broadcastToken(p.token, p); else broadcast('table', p); } }
           }
         }
       } catch (syncErr) { console.error('equip token sync:', syncErr); }

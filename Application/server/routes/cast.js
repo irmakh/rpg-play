@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 15:40
+// Written by Irmak Hakman — 2026-12-12 14:36
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -117,7 +117,22 @@ export default function register(app, ctx) {
     const base = { spell: sp.name, spellId: sp.id, castLevel };
     if (!cands.length) return { ...base, none: true };
     if (cands.length === 1) return { ...base, added: addSummoned(charId, data, cands[0], sp, castLevel) };
+    pendingSummons.set(`${charId}|${sp.id}`, { castLevel, at: Date.now() });
     return { ...base, candidates: cands.slice(0, 60).map(candidateSummary) };
+  }
+
+  // A player's pick is only taken for a summon spell they have just cast
+  // (paid for by POST /cast), at the level it was cast. The pick route used to
+  // add a creature from any summon spell on the sheet, with no slot, at any
+  // level up to 9. One cast, one pick; the DM may add one without a cast.
+  const pendingSummons = new Map();
+  const PICK_WINDOW_MS = 30 * 60 * 1000;
+  function takePendingSummon(charId, spellId) {
+    const key = `${charId}|${spellId}`;
+    const p = pendingSummons.get(key);
+    for (const [k, v] of pendingSummons) if (Date.now() - v.at > PICK_WINDOW_MS) pendingSummons.delete(k);
+    if (!p || Date.now() - p.at > PICK_WINDOW_MS) return null;
+    return { ...p, use: () => pendingSummons.delete(key) };
   }
 
   // POST /api/characters/:id/summon { spellId, castLevel, monsterId } — the
@@ -138,12 +153,17 @@ export default function register(app, ctx) {
       try { data = JSON.parse(char.dataJson || '{}'); } catch {}
       const sp = SD.parseSpellList(data._spells).find(s => s.id === String(b.spellId || ''));
       if (!sp || !isSummonSpell(sp)) return res.status(404).json({ error: 'That summon spell is not on this sheet.' });
-      const castLevel = Math.max(sp.level, Math.min(9, parseInt(b.castLevel, 10) || sp.level));
+      const isDm = masterAuth(req);
+      const pending = isDm ? null : takePendingSummon(charId, sp.id);
+      if (!isDm && !pending) return res.status(409).json({ error: `Cast ${sp.name} first.`, code: 'NOT_CAST' });
+      const castLevel = pending ? pending.castLevel
+        : Math.max(sp.level, Math.min(9, parseInt(b.castLevel, 10) || sp.level));
       const lib = sp.libId ? ldb.getSpell(sp.libId) : null;
       const m = summonCandidates(sp, lib ? lib.data : null, castLevel, campaignMonsters())
         .find(x => x.id === String(b.monsterId || ''));
       if (!m) return res.status(400).json({ error: `${sp.name} cannot summon that creature.` });
       const added = addSummoned(charId, data, m, sp, castLevel);
+      if (pending) pending.use();
       res.json({ ok: true, keys: ['_companions'], data: { _companions: data._companions },
                  summon: { spell: sp.name, spellId: sp.id, castLevel, added } });
     } catch (err) { console.error('POST /api/characters/:id/summon:', err); res.status(500).json({ error: 'Server error' }); }

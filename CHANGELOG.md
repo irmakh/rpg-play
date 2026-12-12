@@ -42,6 +42,11 @@ went out with, marked *(no frontend bump)*.
   date outside 12 months of 30 days, and a dice roll whose numbers are not numbers (a
   missing total is worked out). Token HP stays at or below its maximum. A character sheet
   sent as anything but a sheet is refused, and a numeric character name no longer fails.
+- *(no frontend bump)* **A hidden NPC stays hidden.** Changing its sheet, rolling its
+  initiative or starting its turn sent its token to every player. Players are also no
+  longer listed the initiative entry of a creature whose token is hidden.
+- *(no frontend bump)* **Picking a summoned creature needs the spell to have been cast**,
+  at the level it was cast. One cast gives one pick; the DM can still add one directly.
 
 ## [417] — 2026-12-12 — Character sheet: saves, live updates, derived values, delete, XML
 

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 14:33
+// Written by Irmak Hakman — 2026-12-12 14:36
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -25,15 +25,17 @@ export default function register(app, ctx) {
           .filter(t => t.initiativeId && t.assignedCharId).map(t => t.initiativeId));
         entries = entries.filter(e => !e.monsterId || assigned.has(e.id));
       }
-      // A companion its player has hidden (a familiar scouting unseen) is left
-      // off the map for the others, so its row in the tracker is too. Only its
-      // owner, proven by their login, and the DM still get it.
+      // A hidden token is left off the map for the others — a companion its
+      // player hid, or an NPC or monster the DM has not revealed — so its row in
+      // the tracker is too. An entry is kept while any of its tokens is shown.
+      // Only a token's owner, proven by their login, and the DM still get it.
       if (!masterAuth(req)) {
         const cid = String(req.headers['x-character-id'] || '');
         const me = cid && (await charAuth(cid, req)) === 200 ? cid : '';
-        const secret = new Set(ldb.listTableTokens()
-          .filter(t => t.type === 'companion' && !t.visible && t.initiativeId && t.assignedCharId !== me)
-          .map(t => t.initiativeId));
+        const owner = t => t.assignedCharId || (t.type !== 'monster' ? t.linkedId : '') || '';
+        const toks = ldb.listTableTokens().filter(t => t.initiativeId);
+        const shown = new Set(toks.filter(t => t.visible || (me && owner(t) === me)).map(t => t.initiativeId));
+        const secret = new Set(toks.filter(t => !shown.has(t.initiativeId)).map(t => t.initiativeId));
         if (secret.size) entries = entries.filter(e => !secret.has(e.id));
       }
       // Players never get a monster's real name (v416): its token's identifier,
@@ -326,6 +328,14 @@ export default function register(app, ctx) {
 
   // ── Private helpers ───────────────────────────────────────────────────────────
 
+  // A token change goes out through table.js's broadcastToken, which keeps a
+  // hidden token to the DM and its owner. A plain broadcast sent it to everyone.
+  function _sendToken(tok, payload) {
+    if (typeof ctx.broadcastToken === 'function') ctx.broadcastToken(tok, payload);
+    else if (tok && tok.visible) broadcast('table', payload);
+    else broadcast('table', payload, undefined, { dmOnly: true });
+  }
+
   // Link map tokens for a character to the given initiative entry
   function _linkTokenToInitEntry(entryId, charId) {
     if (!charId || !entryId) return;
@@ -333,7 +343,7 @@ export default function register(app, ctx) {
       const toks = ldb.listTableTokens().filter(t => t.linkedId === charId && t.type !== 'monster');
       for (const tok of toks) {
         ldb.updateTableToken(tok.id, { initiativeId: entryId });
-        broadcast('table', { action: 'token-updated', token: { ...tok, initiativeId: entryId } });
+        _sendToken(tok, { action: 'token-updated', token: { ...tok, initiativeId: entryId } });
       }
     } catch {}
   }
@@ -371,7 +381,7 @@ export default function register(app, ctx) {
       for (const t of ldb.listTableTokens()) {
         if (!t.movedFt) continue;
         ldb.updateTableToken(t.id, { movedFt: 0 });
-        if (typeof ctx.broadcastToken === 'function') ctx.broadcastToken(t, { action: 'token-updated', token: { ...t, movedFt: 0 } });
+        _sendToken(t, { action: 'token-updated', token: { ...t, movedFt: 0 } });
       }
     } catch {}
   }
@@ -381,7 +391,7 @@ export default function register(app, ctx) {
     try {
       for (const t of ldb.getTableTokensByInitId(entryId)) {
         ldb.updateTableToken(t.id, { movedFt: 0 });
-        broadcast('table', { action: 'token-updated', token: { ...t, movedFt: 0 } });
+        _sendToken(t, { action: 'token-updated', token: { ...t, movedFt: 0 } });
       }
     } catch {}
   }
