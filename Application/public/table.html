@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-08 17:50 -->
+<!-- Written by Irmak Hakman — 2026-12-12 05:30 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tactical Map</title>
+<title>Table</title>
 <script>(function(){try{var s=JSON.parse(sessionStorage.getItem('rpgSession')||'null');if(!s||!s.role){var next=encodeURIComponent(location.pathname+location.search);location.replace('/login.html?next='+next);}}catch(e){location.replace('/login.html');}})();</script>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#080C15">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
@@ -30,17 +31,17 @@
 
 <div id="toolbar">
   <a href="/dm.html" class="btn" style="text-decoration:none"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> Back</a>
-  <span id="dm-badge" style="display:none;background:var(--bone);color:var(--ink);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));font-weight:bold">DM</span>
-  <span id="campaign-badge" style="display:none;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--ash);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));cursor:pointer"></span>
-  <span id="user-badge" style="display:none;background:var(--rule-hi);border:1px solid var(--rule-hi);color:var(--bone);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));font-weight:bold"></span>
+  <span id="dm-badge" style="display:none;background:var(--bone);color:var(--ink);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));font-weight:bold">DM</span>
+  <span id="campaign-badge" style="display:none;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--ash);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));cursor:pointer"></span>
+  <span id="user-badge" style="display:none;background:var(--rule-hi);border:1px solid var(--rule-hi);color:var(--bone);padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));font-weight:bold"></span>
   <button class="btn" id="btn-dm-unlock" style="display:none" onclick="unlockDM()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-key"></use></svg> DM</button>
 
   <div class="dm-controls" style="display:none;display:contents">
     <button class="btn primary" id="btn-add-token" onclick="openAddTokenModal()">+ Token</button>
-    <button class="btn" id="btn-music" onclick="openMusicModal()" title="Music Player"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-music"></use></svg> </button>
-    <button class="btn" id="btn-handouts" onclick="openHandoutModal()" title="Hand out a handout to one or more characters"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> </button>
-    <button class="btn" id="btn-waiting" onclick="openWaitingPicker()" title="Park the table on a waiting screen — players stop seeing the map"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> </button>
-    <button class="btn" id="btn-scenes" onclick="openScenesMenu(this)" title="Switch scene: map, music and waiting screen in one go"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg> </button>
+    <button class="btn" id="btn-music" onclick="openMusicModal()" title="Music Player"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-music"></use></svg><span class="tb-name"> Music</span></button>
+    <button class="btn" id="btn-handouts" onclick="openHandoutModal()" title="Hand out a handout to one or more characters"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg><span class="tb-name"> Handouts</span></button>
+    <button class="btn" id="btn-waiting" onclick="openWaitingPicker()" title="Park the table on a waiting screen — players stop seeing the map"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg><span class="tb-name"> Waiting</span></button>
+    <button class="btn" id="btn-scenes" onclick="openScenesMenu(this)" title="Switch scene: map, music and waiting screen in one go"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg><span class="tb-name"> Scenes</span></button>
   </div>
   <!-- The bell is everyone's: players get their rolls, loot and handouts here too. -->
   <button class="btn" data-notif-bell title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
@@ -67,7 +68,7 @@
     <button class="btn tool-btn" id="btn-tool-note" onclick="setTool('note')" title="DM notes: pins on the map only you see"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> Notes</button>
   </div>
 
-  <button class="btn tool-btn" id="btn-dice" onclick="openDiceRollerModal()" title="Dice Roller" style="margin-left:calc(4px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> </button>
+  <button class="btn tool-btn" id="btn-dice" onclick="openDiceRollerModal()" title="Dice Roller" style="margin-left:calc(4px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg><span class="tb-name"> Dice</span></button>
   <!-- Dice settings: the button shows the roll mode in force; the mode switch
        and the animation switch live in its pop-over (js/table/table-ux.js). -->
   <div class="ux-anchor">
@@ -102,6 +103,7 @@
       <button type="button" id="btn-pop-chat" onclick="togglePopout('chat-bar')" data-label="Pop out chat" data-label-on="Dock chat"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-popout"></use></svg></button>
       <div class="ux-pop-sep"></div>
       <button type="button" id="ux-follow" role="menuitemcheckbox" aria-checked="true" onclick="uxToggleFollow()" title="When the turn changes, bring that token into view">Follow the turn</button>
+      <button type="button" id="ux-chat-bottom" role="menuitemcheckbox" aria-checked="false" onclick="uxToggleChatBottom()" title="Keep the chat along the bottom instead of on the right">Chat at the bottom</button>
       <button type="button" id="ux-hints" role="menuitemcheckbox" aria-checked="true" onclick="uxToggleHints()" title="The line over the map that says what the current tool does">Tool hints</button>
       <button type="button" onclick="uxShowHelp()">Keyboard shortcuts <kbd>?</kbd></button>
     </div>
@@ -113,16 +115,16 @@
 
 <!-- Now Playing bar — visible to all clients when music is playing -->
 <div id="now-playing-bar" style="display:none;background:var(--slate);border-bottom:1px solid var(--rule-hi);padding:calc(4px*var(--fs, 1)) calc(10px*var(--fs, 1));align-items:center;gap:calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
-  <span id="now-playing-state" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap">Now playing:</span>
+  <span id="now-playing-state" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap">Now playing:</span>
   <span style="color:var(--bone)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-music"></use></svg> </span>
   <span id="now-playing-name" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-  <span id="now-playing-pos" style="font-size:calc(10px * var(--fs, 1));color:var(--bone);white-space:nowrap;min-width:calc(26px*var(--fs, 1));text-align:right">0:00</span>
+  <span id="now-playing-pos" style="font-size:calc(12px * var(--fs, 1));color:var(--bone);white-space:nowrap;min-width:calc(26px*var(--fs, 1));text-align:right">0:00</span>
   <input type="range" id="now-playing-seek" min="0" max="100" value="0" step="0.5" aria-label="Position in the track" style="width:calc(110px*var(--fs, 1))" oninput="musicSeekInput(this.value)" onchange="musicSeekSend(this.value)">
-  <span id="now-playing-dur" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap;min-width:calc(26px*var(--fs, 1))">0:00</span>
-  <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap">Vol</span>
+  <span id="now-playing-dur" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap;min-width:calc(26px*var(--fs, 1))">0:00</span>
+  <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap">Vol</span>
   <input type="range" id="local-vol-slider" min="0" max="100" value="100" aria-label="Volume on this device" style="width:calc(90px*var(--fs, 1))" oninput="setLocalVolume(this.value)" onchange="setLocalVolume(this.value)">
-  <span id="local-vol-pct" style="font-size:calc(11px * var(--fs, 1));color:var(--bone);min-width:calc(28px*var(--fs, 1));text-align:right">100%</span>
-  <button onclick="openMusicPopup()" title="Pop out player to separate window" style="background:none;border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:1px calc(6px*var(--fs, 1));cursor:pointer;font-size:calc(11px * var(--fs, 1));flex-shrink:0;line-height:1.6"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg> </button>
+  <span id="local-vol-pct" style="font-size:calc(13px * var(--fs, 1));color:var(--bone);min-width:calc(28px*var(--fs, 1));text-align:right">100%</span>
+  <button onclick="openMusicPopup()" title="Pop out player to separate window" style="background:none;border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:1px calc(6px*var(--fs, 1));cursor:pointer;font-size:calc(13px * var(--fs, 1));flex-shrink:0;line-height:1.6"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg> </button>
 </div>
 
 <!-- Draw sub-toolbar (shown when draw tool active) -->
@@ -231,8 +233,8 @@
         <div class="rp-flat-hdr">Group roll</div>
         <div class="rp-blk-body">
           <div class="rp-btn-row">
-            <button class="btn sm" onclick="openGroupCheckModal('check')" style="font-size:calc(11px * var(--fs, 1))" title="All selected tokens roll an ability check individually"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Ability Check</button>
-            <button class="btn sm" onclick="openGroupCheckModal('save')" style="font-size:calc(11px * var(--fs, 1))" title="All selected tokens roll a saving throw individually"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> Saving Throw</button>
+            <button class="btn sm" onclick="openGroupCheckModal('check')" style="font-size:calc(13px * var(--fs, 1))" title="All selected tokens roll an ability check individually"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Ability Check</button>
+            <button class="btn sm" onclick="openGroupCheckModal('save')" style="font-size:calc(13px * var(--fs, 1))" title="All selected tokens roll a saving throw individually"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> Saving Throw</button>
           </div>
         </div>
         <!-- Initiative (DM only, monster tokens) -->
@@ -306,14 +308,17 @@
   </div>
   <div class="resize-handle-v" id="rh-right"></div>
 
+  <!-- v409: on a computer the chat sits in this column under Details
+       (chatDockSync, js/table/table-chat.js); elsewhere the wrapper does nothing. -->
+  <div id="right-col">
   <!-- ── Right Panel — Token Details ───────────────────────────────────────── -->
   <div id="side-panel">
 
     <!-- Folds the panel to a strip down the map's right edge, like the left
          panel's Initiative header (rightPanelFold, js/table/table-chat.js). -->
     <div class="lp-section-hdr" id="rp-hdr" role="button" tabindex="0" aria-expanded="true"
-         title="Collapse the details panel" onclick="rightPanelFold(true)"
-         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rightPanelFold(true)}">
+         title="Collapse the details panel" onclick="rightPanelHdr()"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rightPanelHdr()}">
       <span><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> Details</span>
       <svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
     </div>
@@ -327,137 +332,119 @@
     <!-- Token details — shown when a token is selected -->
     <div id="rp-token-details" style="display:none">
 
-      <!-- Portrait + name / subtitle -->
-      <div class="rp-portrait-area">
-        <div id="rp-portrait-wrap">
-          <img id="rp-portrait-img" style="width:calc(56px*var(--fs, 1));height:calc(56px*var(--fs, 1));border-radius:50%;object-fit:cover;border:2px solid var(--bone);display:none" alt="">
-          <div id="rp-portrait-ph" style="width:calc(56px*var(--fs, 1));height:calc(56px*var(--fs, 1));border-radius:50%;background:var(--slate-hi);border:2px solid var(--rule-hi);display:flex;align-items:center;justify-content:center;font-size:calc(22px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-swords"></use></svg> </div>
+      <!-- v412: pinned on top. Who it is, hit points, turn marks, conditions. -->
+      <div id="rp-top">
+        <div class="rp-portrait-area">
+          <div id="rp-portrait-wrap">
+            <img id="rp-portrait-img" style="display:none" alt="">
+            <div id="rp-portrait-ph"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-swords"></use></svg></div>
+          </div>
+          <div class="rp-who">
+            <div id="hp-panel-name"></div>
+            <div id="rp-subtitle"></div>
+          </div>
+          <div class="rp-st"><b id="hp-ac-display">—</b><small>AC</small></div>
+          <div class="rp-st"><b id="rp-speed-val">30</b><small>Speed</small></div>
         </div>
-        <div style="min-width:0;flex:1">
-          <div id="hp-panel-name" style="font-weight:bold;font-size:calc(13px * var(--fs, 1));color:var(--bone)"></div>
-          <div id="rp-subtitle" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));line-height:1.4"></div>
-        </div>
-        <!-- DM only: rename the token's label and delete the token. They sat in a
-             row of their own above, with a close button the Details header has
-             replaced (v291). -->
-        <div class="rp-name-actions">
-          <button id="hp-edit-label-btn" class="btn sm" onclick="openEditLabel()" style="display:none" title="Edit identifier"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> </button>
-          <button id="hp-del-btn" class="btn sm danger" onclick="deleteSelectedToken()" style="display:none" title="Delete token"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> </button>
-        </div>
-      </div>
 
-      <!-- Big stats: HP / AC / Speed -->
-      <div class="rp-stats-row">
-        <div class="rp-stat-block">
-          <div class="rp-stat-nums">
-            <span id="hp-cur-display" class="rp-stat-cur" style="color:var(--verdigris)">0</span><span class="rp-stat-sep">/</span><span id="hp-max-display" class="rp-stat-max">0</span>
+        <div class="rp-hp">
+          <div class="rp-hp-l"><span><b id="hp-cur-display">0</b> of <span id="hp-max-display">0</span> HP<span id="hp-temp-display-wrap" style="display:none">, +<span id="hp-temp-display">0</span> temporary</span></span>
+            <!-- What this token has used this turn -->
+            <span id="hp-turn-row" role="group" aria-label="Used this turn" hidden></span></div>
+          <div class="rp-hp-bar" aria-hidden="true"><i id="hp-bar-fill"></i></div>
+          <!-- Damage / Heal / Temp (own token or DM only). The note under the box
+               shows while typing: 5 and 10 fill it, and it says what Enter does. -->
+          <div id="hp-edit-area">
+            <div class="rp-hp-line">
+              <input type="text" id="hp-amount" value="" class="rp-hp-entry" aria-label="HP change: -7 damage, +5 heal, 20 sets" aria-describedby="hp-preview" placeholder="0" autocomplete="off" spellcheck="false" inputmode="text">
+              <button type="button" class="rp-b dmg" onclick="applyHpChange('dmg')">Damage</button>
+              <button type="button" class="rp-b heal" onclick="applyHpChange('heal')">Heal</button>
+              <button type="button" class="rp-b" onclick="applyHpTemp()" title="Make this number the temporary hit points; 0 clears them">Temp</button>
+              <div class="rp-hp-pop" onmousedown="event.preventDefault()">
+                <button type="button" class="rp-b" tabindex="-1" onclick="setHpAmount(5)">5</button>
+                <button type="button" class="rp-b" tabindex="-1" onclick="setHpAmount(10)">10</button>
+                <div id="hp-preview" class="rp-hp-preview" aria-live="polite">Type −7 for damage, +5 to heal, 20 to set HP, then Enter.</div>
+              </div>
+            </div>
           </div>
-          <div id="hp-temp-display-wrap" style="display:none;font-size:calc(9px * var(--fs, 1));color:var(--arc);text-align:center;margin-bottom:1px">+<span id="hp-temp-display">0</span> temp</div>
-          <div class="rp-stat-lbl">HIT POINTS</div>
         </div>
-        <div class="rp-stat-divider"></div>
-        <div class="rp-stat-block">
-          <div class="rp-stat-nums">
-            <span id="hp-ac-display" class="rp-stat-cur">—</span>
-          </div>
-          <div class="rp-stat-lbl">AC</div>
-        </div>
-        <div class="rp-stat-divider" id="rp-speed-div"></div>
-        <div class="rp-stat-block" id="rp-speed-block">
-          <div class="rp-stat-nums">
-            <span id="rp-speed-val" class="rp-stat-cur">30</span><span class="rp-stat-sep" style="font-size:calc(10px * var(--fs, 1))">ft</span>
-          </div>
-          <div class="rp-stat-lbl">SPEED</div>
-        </div>
-      </div>
 
-      <!-- Conditions -->
-      <div id="hp-conditions-row">
-        <div class="rp-flat-hdr">Conditions</div>
-        <div class="rp-blk-body">
-          <div id="hp-conditions-grid" class="rp-cond-grid"></div>
+        <!-- Active conditions as chips (renderCombatPanel, table-combat.js) and the list
+             to add from. -->
+        <div id="hp-conditions-row">
           <div id="hp-cond-timers" class="cbt-panel" hidden></div>
+          <button type="button" id="hp-cond-add" onclick="toggleCondPicker()" aria-expanded="false" aria-controls="hp-conditions-grid">+ Condition</button>
+          <div id="hp-conditions-grid" class="rp-cond-grid rp-cond-names" hidden></div>
         </div>
       </div>
 
-      <!-- Damage / Heal / Temp HP (own token or DM only) -->
-      <div id="hp-edit-area">
-        <div class="rp-flat-hdr">Adjust HP</div>
-        <div class="rp-blk-body">
-          <div class="rp-hp-main">
-            <input type="text" id="hp-amount" value="" class="rp-num-input rp-hp-entry" aria-label="HP change: -7 damage, +5 heal, 20 sets" aria-describedby="hp-preview" placeholder="−7 / +5" autocomplete="off" spellcheck="false" inputmode="text">
-            <button class="btn sm" onclick="setHpAmount(5)">5</button>
-            <button class="btn sm" onclick="setHpAmount(10)">10</button>
-            <button class="btn danger sm" onclick="applyHpChange('dmg')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Dmg</button>
-            <button class="btn success sm" onclick="applyHpChange('heal')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-heart"></use></svg> Heal</button>
+      <!-- One section at a time, picked on the strip (js/table/table-details.js). -->
+      <div class="rp-split">
+        <nav id="rp-rail" aria-label="Sections" hidden></nav>
+        <div id="rp-body">
+          <!-- Character / Monster / Companion sections -->
+          <div id="side-qroll-content"></div>
+
+          <!-- Token: the DM, and the owner of a companion (_refreshHpPanel) -->
+          <div id="rp-tab-token" class="rp-tab-pane" hidden>
+            <div id="hp-vis-row" class="rp-row">
+              <div class="rp-row-n"><b id="hp-vis-lbl">Players can see it</b><small>On the map and in the turn order</small></div>
+              <div class="rp-row-b"><button type="button" id="hp-vis-btn" class="rp-b" onclick="toggleTokenVisibility()"></button></div>
+            </div>
+            <div id="hp-label-row" class="rp-row">
+              <div class="rp-row-n"><b>Name on the map</b><small>What the players read</small></div>
+              <div class="rp-row-b rp-row-w">
+                <input aria-label="Name on the map" id="hp-label-input" type="text" placeholder="e.g. A3" autocomplete="off" onkeydown="if(event.key==='Enter')saveEditLabel();else if(event.key==='Escape'){event.stopPropagation();cancelEditLabel();}">
+                <button type="button" class="rp-b" onclick="saveEditLabel()">Save</button>
+              </div>
+            </div>
+            <div id="hp-portrait-row" class="rp-row">
+              <img id="hp-portrait-preview" style="display:none" alt="">
+              <div class="rp-row-n"><b>Picture</b></div>
+              <div class="rp-row-b">
+                <button type="button" id="hp-portrait-reset-btn" class="rp-b" onclick="removeTokenCustomPortrait()" style="display:none" title="Back to the default picture">Reset</button>
+                <button type="button" class="rp-b" onclick="openTokenPortraitUpload()">Upload</button>
+              </div>
+              <input type="file" id="hp-portrait-input" accept="image/*" style="display:none" onchange="onTokenPortraitChosen(this)">
+            </div>
+            <div id="hp-assign-row" class="rp-row">
+              <div class="rp-row-n"><b>Controlled by</b></div>
+              <div class="rp-row-b rp-row-w"><select aria-label="Controlled by" id="hp-assign-sel" onchange="saveTokenAssignment()"></select></div>
+            </div>
+            <div id="hp-init-row" class="rp-row">
+              <div class="rp-row-n"><b>Initiative</b><small id="hp-init-sub"></small></div>
+              <div class="rp-row-b"><button type="button" id="hp-init-btn" class="rp-b" onclick="rollTokenInitiative()">Roll</button></div>
+            </div>
+            <div id="hp-stat-row" class="rp-row">
+              <div class="rp-row-n"><b>Full stat block</b><small><a href="/monsters.html" target="_blank">Monsters page</a></small></div>
+              <div class="rp-row-b"><button type="button" class="rp-b" onclick="openSelectedStatBlock()">Open</button></div>
+            </div>
+            <div class="rp-row">
+              <div class="rp-row-n"><b>Take it off the map</b><small>Asks first</small></div>
+              <div class="rp-row-b"><button type="button" id="hp-del-btn" class="rp-b dmg" onclick="deleteSelectedToken()">Remove</button></div>
+            </div>
           </div>
-          <div id="hp-preview" class="rp-hp-preview" aria-live="polite">Type −7 for damage, +5 to heal, 20 to set HP, then Enter.</div>
-        </div>
-        <div class="rp-flat-hdr">Temp HP</div>
-        <div class="rp-blk-body rp-temp-body">
-          <input type="number" id="hp-temp-input" value="0" min="0" class="rp-num-input" aria-label="Temporary HP">
-          <button class="btn sm" onclick="applyTempHp()">Set</button>
-        </div>
-      </div>
-
-      <!-- Initiative roll + edit label (DM only) — directly below Temp HP -->
-      <div id="hp-init-row" style="display:none;border-top:1px solid var(--rule-hi);padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1))">
-        <button id="hp-init-btn" class="btn sm" onclick="rollTokenInitiative()" style="width:100%;font-size:calc(12px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Roll Initiative</button>
-        <button id="hp-init-label-btn" class="btn sm" onclick="openEditLabel()" style="width:100%;font-size:calc(12px * var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Edit Identifier</button>
-      </div>
-
-      <!-- Character / Monster sheet content -->
-      <div id="side-qroll-content"></div>
-
-      <!-- Visibility toggle (DM only) -->
-      <div id="hp-vis-row" style="display:none;border-top:1px solid var(--rule-hi);padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1))">
-        <button id="hp-vis-btn" class="btn sm" onclick="toggleTokenVisibility()" style="width:100%;font-size:calc(12px * var(--fs, 1))"></button>
-      </div>
-
-      <!-- Token portrait upload (DM only, monster tokens) -->
-      <div id="hp-portrait-row" style="display:none;border-top:1px solid var(--rule-hi);padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1))">
-        <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(6px*var(--fs, 1))">Token Portrait</div>
-        <div style="display:flex;align-items:center;gap:calc(8px*var(--fs, 1))">
-          <img id="hp-portrait-preview" style="width:calc(36px*var(--fs, 1));height:calc(36px*var(--fs, 1));border-radius:50%;object-fit:cover;border:1px solid var(--rule-hi);display:none" alt="">
-          <div style="display:flex;flex-direction:column;gap:calc(4px*var(--fs, 1));flex:1">
-            <button class="btn sm" onclick="openTokenPortraitUpload()" style="font-size:calc(11px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg> Upload Portrait</button>
-            <button id="hp-portrait-reset-btn" class="btn sm" onclick="removeTokenCustomPortrait()" style="font-size:calc(11px * var(--fs, 1));display:none"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg> Reset to Default</button>
-          </div>
-        </div>
-        <input type="file" id="hp-portrait-input" accept="image/*" style="display:none" onchange="onTokenPortraitChosen(this)">
-      </div>
-
-      <!-- Edit label inline -->
-      <div id="hp-label-row" style="display:none;border-top:1px solid var(--rule-hi);padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1))">
-        <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Identifier (shown to players)</div>
-        <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-          <input id="hp-label-input" type="text" style="flex:1;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))" placeholder="e.g. A3" onkeydown="if(event.key==='Enter')saveEditLabel();else if(event.key==='Escape')cancelEditLabel();">
-          <button class="btn sm success" onclick="saveEditLabel()">Save</button>
-          <button class="btn sm" onclick="cancelEditLabel()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> </button>
-        </div>
-      </div>
-
-      <!-- Token assignment (DM only) -->
-      <div id="hp-assign-row" style="display:none;border-top:1px solid var(--rule-hi);padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1))">
-        <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Assign to character</div>
-        <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-          <select id="hp-assign-sel" style="flex:1;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))"></select>
-          <button class="btn sm success" onclick="saveTokenAssignment()">Assign</button>
-          <button id="hp-unassign-btn" class="btn sm" onclick="unassignToken()" style="display:none">Unassign</button>
         </div>
       </div>
 
     </div><!-- /#rp-token-details -->
 
   </div><!-- /#side-panel -->
+  </div><!-- /#right-col -->
 
   <!-- Floating zoom widget — bottom-right of map -->
   <!-- Shown instead of the right panel while it is folded. A player opening it
        gets their own sheet. -->
+  <div id="right-strips">
   <button type="button" id="right-strip" onclick="rightPanelOpen()" aria-label="Show the details panel" title="Show the details panel">
     <svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg>
     <span class="ls-label">Details</span>
   </button>
+  <button type="button" id="chat-strip" onclick="chatToggle()" aria-label="Open the chat" title="Open the chat">
+    <span class="ls-label">Chat</span>
+    <span id="chat-strip-badge" class="chat-new-badge" style="display:none">0</span>
+  </button>
+  </div><!-- /#right-strips -->
 
   <!-- Map zoom, floating over the map's bottom-right corner. Pinned to the map
        area itself (js/table/table-main.js), so panels opening or popping out do
@@ -479,7 +466,8 @@
 <!-- Chat Bar -->
 <div id="chat-bar">
   <div class="resize-handle-h" id="rh-chat"></div>
-  <div id="chat-bar-hdr" onclick="chatToggle()">
+  <div id="chat-bar-hdr" role="button" tabindex="0" onclick="chatToggle()"
+       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();chatToggle()}">
     <span><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg> Chat <span id="chat-badge" class="chat-new-badge" style="display:none">0</span></span>
     <span id="chat-chevron"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg> </span>
   </div>
@@ -495,8 +483,8 @@
       <div class="chat-upload-track"><div class="chat-upload-fill"></div></div>
     </div>
     <div class="chat-input-row">
-      <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
-      <input type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
+      <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
+      <input aria-label="Chat message" type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
       <label class="dice-btn chat-img-btn" id="chat-img-label" title="Share image" style="cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 calc(7px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-paperclip"></use></svg> <input type="file" id="chat-img-input" accept="image/*" style="display:none" onchange="handleChatImageFile(this.files[0])"></label>
       <button class="dice-btn chat-send-btn" id="chat-send-btn" onclick="sendChatInput()">Send</button>
     </div>
@@ -530,14 +518,14 @@
   <div style="background:var(--slate);border:1px solid var(--rule-hi);border-radius:calc(8px*var(--fs, 1));padding:calc(16px*var(--fs, 1)) calc(20px*var(--fs, 1));min-width:calc(220px*var(--fs, 1));max-width:calc(280px*var(--fs, 1))" onclick="event.stopPropagation()">
     <div class="lt-modal-title" style="margin-bottom:var(--s3)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Roll Initiative</div>
     <div style="margin-bottom:calc(8px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(3px*var(--fs, 1))">Name</div>
-      <input id="init-roll-name" type="text" style="width:100%;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));box-sizing:border-box" placeholder="Your name">
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(3px*var(--fs, 1))">Name</div>
+      <input aria-label="Name" id="init-roll-name" type="text" style="width:100%;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));box-sizing:border-box" placeholder="Your name">
     </div>
     <div style="margin-bottom:calc(10px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(3px*var(--fs, 1))">Initiative Bonus</div>
-      <input id="init-roll-bonus" type="number" value="0" style="width:calc(80px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))" oninput="_updateInitRollPreview()">
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(3px*var(--fs, 1))">Initiative Bonus</div>
+      <input aria-label="Initiative bonus" id="init-roll-bonus" type="number" value="0" style="width:calc(80px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))" oninput="_updateInitRollPreview()">
     </div>
-    <div id="init-roll-preview" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(12px*var(--fs, 1));text-align:center">1d20 + 0</div>
+    <div id="init-roll-preview" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(12px*var(--fs, 1));text-align:center">1d20 + 0</div>
     <div style="display:flex;gap:calc(6px*var(--fs, 1))">
       <button class="btn sm" onclick="confirmInitRoll()" style="flex:1;font-weight:bold">Roll</button>
       <button class="btn sm" onclick="closeInitRollModal()" style="flex:1">Cancel</button>
@@ -549,20 +537,20 @@
 <div id="group-init-modal" style="position:fixed;inset:0;background:var(--scrim);display:none;align-items:center;justify-content:center;z-index:2500" onclick="closeMonsterGroupInitModal()">
   <div style="background:var(--slate);border:1px solid var(--rule-hi);border-radius:calc(8px*var(--fs, 1));padding:calc(16px*var(--fs, 1)) calc(20px*var(--fs, 1));min-width:calc(240px*var(--fs, 1));max-width:calc(300px*var(--fs, 1))" onclick="event.stopPropagation()">
     <div class="lt-modal-title" style="margin-bottom:var(--s2)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Roll Monster Initiative</div>
-    <div id="group-init-desc" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))"></div>
+    <div id="group-init-desc" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))"></div>
     <div id="group-init-mode-row" style="margin-bottom:calc(8px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Mode</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Mode</div>
       <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-        <button id="group-init-btn-merged" class="btn sm" onclick="setGroupInitMode('merged')" style="flex:1;font-size:calc(11px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-swords"></use></svg> Merged</button>
-        <button id="group-init-btn-individual" class="btn sm" onclick="setGroupInitMode('individual')" style="flex:1;font-size:calc(11px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Individual</button>
+        <button id="group-init-btn-merged" class="btn sm" onclick="setGroupInitMode('merged')" style="flex:1;font-size:calc(13px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-swords"></use></svg> Merged</button>
+        <button id="group-init-btn-individual" class="btn sm" onclick="setGroupInitMode('individual')" style="flex:1;font-size:calc(13px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Individual</button>
       </div>
     </div>
     <div style="margin-bottom:calc(12px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Roll</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Roll</div>
       <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-        <button id="group-init-btn-normal" class="btn sm" onclick="setGroupInitRollType('normal')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Normal</button>
-        <button id="group-init-btn-adv" class="btn sm" onclick="setGroupInitRollType('adv')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Adv</button>
-        <button id="group-init-btn-dis" class="btn sm" onclick="setGroupInitRollType('dis')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Dis</button>
+        <button id="group-init-btn-normal" class="btn sm" onclick="setGroupInitRollType('normal')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Normal</button>
+        <button id="group-init-btn-adv" class="btn sm" onclick="setGroupInitRollType('adv')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Adv</button>
+        <button id="group-init-btn-dis" class="btn sm" onclick="setGroupInitRollType('dis')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Dis</button>
       </div>
     </div>
     <div style="display:flex;gap:calc(4px*var(--fs, 1))">
@@ -576,24 +564,24 @@
 <div id="group-check-modal" style="position:fixed;inset:0;background:var(--scrim);display:none;align-items:center;justify-content:center;z-index:2500" onclick="closeGroupCheckModal()">
   <div style="background:var(--slate);border:1px solid var(--rule-hi);border-radius:calc(8px*var(--fs, 1));padding:calc(16px*var(--fs, 1)) calc(20px*var(--fs, 1));min-width:calc(260px*var(--fs, 1));max-width:calc(320px*var(--fs, 1))" onclick="event.stopPropagation()">
     <div id="group-check-title" class="lt-modal-title" style="margin-bottom:var(--s2)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Group Ability Check</div>
-    <div id="group-check-desc" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))"></div>
+    <div id="group-check-desc" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))"></div>
     <div style="margin-bottom:calc(8px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Ability</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Ability</div>
       <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:calc(3px*var(--fs, 1))">
-        <button id="group-check-ab-0" class="btn sm" onclick="setGroupCheckAbility(0)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">STR</button>
-        <button id="group-check-ab-1" class="btn sm" onclick="setGroupCheckAbility(1)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">DEX</button>
-        <button id="group-check-ab-2" class="btn sm" onclick="setGroupCheckAbility(2)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">CON</button>
-        <button id="group-check-ab-3" class="btn sm" onclick="setGroupCheckAbility(3)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">INT</button>
-        <button id="group-check-ab-4" class="btn sm" onclick="setGroupCheckAbility(4)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">WIS</button>
-        <button id="group-check-ab-5" class="btn sm" onclick="setGroupCheckAbility(5)" style="font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">CHA</button>
+        <button id="group-check-ab-0" class="btn sm" onclick="setGroupCheckAbility(0)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">STR</button>
+        <button id="group-check-ab-1" class="btn sm" onclick="setGroupCheckAbility(1)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">DEX</button>
+        <button id="group-check-ab-2" class="btn sm" onclick="setGroupCheckAbility(2)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">CON</button>
+        <button id="group-check-ab-3" class="btn sm" onclick="setGroupCheckAbility(3)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">INT</button>
+        <button id="group-check-ab-4" class="btn sm" onclick="setGroupCheckAbility(4)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">WIS</button>
+        <button id="group-check-ab-5" class="btn sm" onclick="setGroupCheckAbility(5)" style="font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">CHA</button>
       </div>
     </div>
     <div style="margin-bottom:calc(12px*var(--fs, 1))">
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Roll</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Roll</div>
       <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-        <button id="group-check-rt-normal" class="btn sm" onclick="setGroupCheckRollType('normal')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Normal</button>
-        <button id="group-check-rt-adv" class="btn sm" onclick="setGroupCheckRollType('adv')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Adv</button>
-        <button id="group-check-rt-dis" class="btn sm" onclick="setGroupCheckRollType('dis')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Dis</button>
+        <button id="group-check-rt-normal" class="btn sm" onclick="setGroupCheckRollType('normal')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Normal</button>
+        <button id="group-check-rt-adv" class="btn sm" onclick="setGroupCheckRollType('adv')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Adv</button>
+        <button id="group-check-rt-dis" class="btn sm" onclick="setGroupCheckRollType('dis')" style="flex:1;font-size:calc(13px * var(--fs, 1))">Dis</button>
       </div>
     </div>
     <div style="display:flex;gap:calc(4px*var(--fs, 1))">
@@ -613,9 +601,9 @@
       <button class="adv-btn dis" onclick="confirmRoll('dis')">Disadvantage</button>
     </div>
     <div style="margin-top:calc(10px*var(--fs, 1));text-align:center">
-      <button class="btn" onclick="advClose()" style="font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(12px*var(--fs, 1))">Cancel</button>
+      <button class="btn" onclick="advClose()" style="font-size:calc(13px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(12px*var(--fs, 1))">Cancel</button>
     </div>
-    <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(8px*var(--fs, 1));text-align:center">A / N / D · Esc to cancel</div>
+    <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(8px*var(--fs, 1));text-align:center">A / N / D · Esc to cancel</div>
   </div>
 </div>
 
@@ -630,7 +618,7 @@
       <button class="tab-btn" id="tabBtn-custom" onclick="switchTokenTab('custom')">Custom</button>
     </div>
     <div id="tok-monster-search-wrap" style="display:none;padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1)) 0">
-      <input type="text" id="tok-monster-search" placeholder="Search monsters…" autocomplete="off"
+      <input aria-label="Search monsters" type="text" id="tok-monster-search" placeholder="Search monsters…" autocomplete="off"
         oninput="filterMonsterList(this.value)"
         style="width:100%;box-sizing:border-box;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));outline:none">
     </div>
@@ -639,15 +627,15 @@
       <div id="tok-tab-monsters" style="display:none"><div id="tok-monsters-list"></div></div>
       <div id="tok-tab-official" style="display:none"><div id="tok-official-list"></div></div>
       <div id="tok-tab-custom" style="display:none">
-        <div class="field"><label class="lbl">Name *</label><input type="text" id="custom-tok-name"></div>
-        <div class="field"><label class="lbl">Max HP</label><input type="number" id="custom-tok-hp" value="10"></div>
-        <div class="field"><label class="lbl">Speed (ft)</label><input type="number" id="custom-tok-speed" value="30"></div>
-        <div class="field"><label class="lbl">Color</label><input type="color" id="custom-tok-color" value="#888888"></div>
+        <div class="field"><label class="lbl">Name *</label><input aria-label="Name" type="text" id="custom-tok-name"></div>
+        <div class="field"><label class="lbl">Max HP</label><input aria-label="Max HP" type="number" id="custom-tok-hp" value="10"></div>
+        <div class="field"><label class="lbl">Speed (ft)</label><input aria-label="Speed (ft)" type="number" id="custom-tok-speed" value="30"></div>
+        <div class="field"><label class="lbl">Color</label><input aria-label="Color" type="color" id="custom-tok-color" value="#888888"></div>
       </div>
     </div>
     <div style="padding:calc(8px*var(--fs, 1)) calc(8px*var(--fs, 1)) 0;border-top:1px solid var(--rule-hi);display:flex;align-items:center;gap:calc(8px*var(--fs, 1))">
-      <label class="lbl" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);white-space:nowrap">Token Size:</label>
-      <select id="tok-size-sel" style="background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
+      <label class="lbl" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);white-space:nowrap">Token Size:</label>
+      <select aria-label="Token Size" id="tok-size-sel" style="background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
         <option value="1">Medium (1×1)</option>
         <option value="2">Large (2×2)</option>
         <option value="3">Huge (3×3)</option>
@@ -655,8 +643,8 @@
       </select>
     </div>
     <div id="tok-identifier-row" style="display:none;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1)) 0;align-items:center;gap:calc(8px*var(--fs, 1))">
-      <label class="lbl" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);white-space:nowrap">Identifier:</label>
-      <input type="text" id="tok-identifier" maxlength="12" placeholder="A, B, #1 … (auto if blank)"
+      <label class="lbl" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);white-space:nowrap">Identifier:</label>
+      <input aria-label="Identifier" type="text" id="tok-identifier" maxlength="12" placeholder="A, B, #1 … (auto if blank)"
         style="background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex:1">
     </div>
     <div class="modal-btns">
@@ -682,7 +670,7 @@
     <div style="overflow-y:auto;padding:calc(12px*var(--fs, 1)) calc(16px*var(--fs, 1))">
       <table style="width:100%;border-collapse:collapse;font-size:calc(13px * var(--fs, 1))">
         <thead>
-          <tr style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">
+          <tr style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">
             <th style="text-align:left;padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-weight:normal"></th>
             <th style="padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));text-align:center;font-weight:normal">1</th>
             <th style="padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));text-align:center;font-weight:normal">2</th>
@@ -697,10 +685,10 @@
       <div style="border-top:1px solid var(--rule-hi);margin-top:calc(10px*var(--fs, 1));padding-top:calc(10px*var(--fs, 1))">
         <div style="color:var(--bone);font-weight:bold;font-size:calc(13px * var(--fs, 1));margin-bottom:calc(8px*var(--fs, 1))">Adv. Roller</div>
         <div style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));margin-bottom:calc(8px*var(--fs, 1))">
-          <span style="font-size:calc(11px * var(--fs, 1));color:var(--ash);white-space:nowrap">Mod:</span>
-          <input type="number" id="dice-roller-mod" value="0" style="width:calc(52px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
-          <span style="font-size:calc(11px * var(--fs, 1));color:var(--ash);white-space:nowrap">Label:</span>
-          <input type="text" id="dice-roller-label" placeholder="d20 roll" style="flex:1;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
+          <span style="font-size:calc(13px * var(--fs, 1));color:var(--ash);white-space:nowrap">Mod:</span>
+          <input aria-label="Modifier" type="number" id="dice-roller-mod" value="0" style="width:calc(52px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
+          <span style="font-size:calc(13px * var(--fs, 1));color:var(--ash);white-space:nowrap">Label:</span>
+          <input aria-label="Roll name" type="text" id="dice-roller-label" placeholder="d20 roll" style="flex:1;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">
         </div>
         <div style="display:flex;gap:calc(6px*var(--fs, 1))">
           <button class="btn sm success" onclick="diceRollerD20('adv')" style="flex:1">Advantage</button>
@@ -779,7 +767,7 @@
       <button class="btn sm" onclick="closeWaitingPicker()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> </button>
     </div>
     <div style="padding:calc(12px*var(--fs, 1)) calc(16px*var(--fs, 1));overflow-y:auto">
-      <div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(9px*var(--fs, 1))">
+      <div style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(9px*var(--fs, 1))">
         Players see the image instead of the map and keep their character panel. You keep the map.
       </div>
       <div id="waiting-picker-body"></div>
@@ -840,6 +828,8 @@
 <script src="/js/table/table-chat.js" defer></script>
 <script src="/js/monster-stat-block.js" defer></script>
 <script src="/js/table/table-monsters.js" defer></script>
+<script src="/js/lib/monster-attack.js" defer></script>
+<script src="/js/table/table-details.js" defer></script>
 <script src="/js/table/table-panel.js" defer></script>
 <script src="/js/table/table-companions.js" defer></script>
 <script src="/js/table/table-hppanel.js" defer></script>

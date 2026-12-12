@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 12:40
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -183,7 +183,7 @@ async function deleteSpells(ids) {
   // Asked first, and still Undo on the notice (v384).
   const names = ids.map(id => library.find(r => r.id === id)?.name).filter(Boolean);
   const what = ids.length === 1 ? `"${names[0] || 'this spell'}"` : `${ids.length} spells`;
-  if (!confirm(`Delete ${what} from the library? Character sheets that already have them keep their copy.`)) return;
+  if (!await confirmDialog({ title: `Delete ${what} from the library?`, message: 'Character sheets that already have them keep their copy.', confirmText: 'Delete', danger: true })) return;
   try {
     const res = await api('/api/spells/delete', { method: 'POST', body: JSON.stringify({ ids }) });
     if (res.status === 401) { handleUnauth(); return; }

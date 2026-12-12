@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 12:40
+// Written by Irmak Hakman — 2026-12-12 05:32
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -116,25 +116,21 @@ describe('renderMonsterStatBlock (monster-stat-block.js)', () => {
 });
 
 describe('renderMonsterFullStats (table-monsters.js)', () => {
-  function load(theme) {
+  function load() {
     const { ctx } = browserContext();
-    run(ctx, 'lib/esc.js', 'monster-stat-block.js', 'lib/spell-data.js', 'lib/spell-cast.js', 'table/table-utils.js', 'table/table-monsters.js');
+    run(ctx, 'lib/esc.js', 'monster-stat-block.js', 'lib/spell-data.js', 'lib/spell-cast.js', 'table/table-utils.js', 'lib/monster-attack.js', 'table/table-details.js', 'table/table-monsters.js');
     runInContext('var masterPw = "";', ctx);
-    ctx.document.body.dataset.theme = theme;
-    ctx._sideOpenSections = new Set();
-    ctx._sideSecArrow = () => '';
-    ctx._sideSecStyle = () => '';
     return ctx;
   }
   const tok = { id: 't1', linkedId: 'm1', hpCurrent: 5, hpMax: 10, label: TAG };
 
-  it('keeps the modern HUD free of markup from the stat block', () => {
-    expectInert(load('modern').renderMonsterFullStats(hostileMonster(), tok));
+  it('keeps the Details panel free of markup from the stat block', () => {
+    expectInert(load().renderMonsterFullStats(hostileMonster(), tok));
   });
 
   // The DM's Spellcasting section (v329): spell names, groups and counts from the stat block.
   it("keeps the DM's monster Spellcasting section free of markup", () => {
-    const ctx = load('modern');
+    const ctx = load();
     runInContext('masterPw = "t";', ctx);
     const mon = { ...hostileMonster(), spellcasting: [{ name: TAG, headerEntries: [TAG + ' {@dc 15}'],
       will: ['{@spell ' + TAG + '|XPHB}'], daily: { '2e': ['{@spell ' + JSOUT + '}'] },
@@ -145,20 +141,16 @@ describe('renderMonsterFullStats (table-monsters.js)', () => {
     expectInert(html);
   });
 
-  it('keeps the classic panel free of markup from the stat block', () => {
-    expectInert(load('classic').renderMonsterFullStats(hostileMonster(), tok));
-  });
-
   it('treats a text initiative bonus as 0', () => {
-    const html = load('classic').renderMonsterFullStats({ ...hostileMonster(), dex: 10 }, tok);
-    expect(html).toContain('Init +0');
+    const html = load().renderMonsterFullStats({ ...hostileMonster(), dex: 10 }, tok);
+    expect(html).toContain('<span>Initiative</span><b>+0</b>');
   });
 });
 
 // ── The table's character panel: items and custom actions from a player's sheet
 describe('table side panel (table-panel.js)', () => {
   const { ctx } = browserContext();
-  run(ctx, 'lib/esc.js', 'table/table-panel.js');
+  run(ctx, 'lib/esc.js', 'table/table-details.js', 'table/table-panel.js');
 
   it('passes an item id to its onclick as a quoted value, never as code', () => {
     const d = { _items: JSON.stringify([{ id: '1);alert(1);(' + DQ, name: TAG, equipped: false }]) };
@@ -216,7 +208,7 @@ describe('console info panel (console/panel-*.js)', () => {
   function panel() {
     const { ctx, els } = browserContext();
     run(ctx, 'lib/esc.js', 'lib/dnd-data.js', 'lib/spell-data.js', 'console/panel-core.js', 'console/panel-nav.js',
-      'console/panel-turn.js', 'console/panel-token.js', 'console/panel-sheet.js', 'console/panel-table.js', 'console/panel-handouts.js');
+      'console/panel-turn.js', 'lib/monster-attack.js', 'console/panel-token.js', 'console/panel-sheet.js', 'console/panel-table.js', 'console/panel-handouts.js');
     runInContext('sessionRole = "dm"; masterPw = "t";', ctx);
     return { ctx, els };
   }

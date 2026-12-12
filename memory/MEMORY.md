@@ -13,6 +13,7 @@
 - Deploy is a PLAIN FILE COPY (pscp) into /home/ubuntu/hdd1/dnd-new/ — there is NO Docker on the production server and no docker-compose.yml. HTTPS on port 443 with Let's Encrypt certs.
 - The USER starts/restarts the server and runs npm install manually. Never probe the server for docker/compose/pm2 and never run server-side commands — upload the files, verify them, then say the upload is complete and stop.
 - END-TO-END BROWSER TESTS ARE THE USER'S (stated 2026-09-11): do NOT drive the app in a browser (Playwright) to test features - the user tests manually on local docker and reports back. Claude's part: unit/API tests (vitest), syntax checks, curl probes, deploying to local docker (restart char_sheet_dev and confirm the ?v=N being served), then stop and report what to try.
+- SCREENSHOTS (user, 2026-12-11): when the user asks for a screenshot, publish it as a private artifact page and reply with the link plus the full local path - SendUserFile cannot deliver files in these sessions (not a project thread).
 
 ## App Feature Inventory
 
@@ -166,5 +167,5 @@
 - 2026-12-06: v392-v399 released and uploaded (commit 026722d): UA spells, crowded-map token names, action economy per turn (public/js/lib/turn-use.js shared with server via lib/turn-use-node.js; table_tokens.turnUse), compact turn banner, auto-select turn token pref, 10 s notifications, legendary actions. User must restart production once; prod .env needs BOOK_UA_URL. Shell lesson: backslashes inside python heredocs from Git Bash get mangled - use the Edit tool for JS containing \n or quotes.
 ---
 
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-11*
 *This file is the source of truth for persistent facts. Edit directly to update.*

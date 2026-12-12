@@ -19,7 +19,7 @@ Vanilla JS, no build step, no framework. Runs on SQLite by default; nothing to p
 
 - [Play it as a desktop app](#play-it-as-a-desktop-app)
 - [Feature Overview](#feature-overview)
-  <br>[Campaigns](#campaigns---the-front-door) · [Character Sheet](#character-sheet-indexhtml) · [Virtual Table](#virtual-table-tablehtml) · [DM Dashboard](#dm-dashboard-dmhtml) · [DM Calendar](#dm-calendar-eventshtml--dm-only) · [Player Calendar](#player-calendar-tab-on-indexhtml) · [Handouts](#handouts-handoutshtml--dm-only) · [Treasury](#treasury-treasuryhtml--dm-only) · [Maintenance](#maintenance-maintenancehtml--dm-only-unlisted) · [Map Prep](#map-prep-prepare-maphtml--dm-only) · [Waiting Screens](#waiting-screens-waiting-screenshtml--dm-only) · [Monster Library](#monster-library-monstershtml--dm-only) · [Spell Library](#spell-library-spellshtml--dm-only) · [Music & Sound Player](#music--sound-player-playlistshtml--dm-only) · [AI Dungeon Master](#ai-dungeon-master--retired) · [Stories](#stories-storieshtml--password-protected) · [Console](#console--two-screen-handheld-mode-console) · [Android App](#android-app-android--two-screen-handhelds-and-phones) · [Desktop App](#desktop-app-desktop--windows)
+  <br>[Campaigns](#campaigns---the-front-door) · [Character Sheet](#character-sheet-indexhtml) · [Virtual Table](#virtual-table-tablehtml) · [DM Dashboard](#dm-dashboard-dmhtml) · [Calendar](#calendar-eventshtml--dm-only) · [Player Calendar](#player-calendar-tab-on-indexhtml) · [Handouts](#handouts-handoutshtml--dm-only) · [Treasury](#treasury-treasuryhtml--dm-only) · [Maintenance](#maintenance-maintenancehtml--dm-only-unlisted) · [Map Prep](#map-prep-prepare-maphtml--dm-only) · [Waiting Screens](#waiting-screens-waiting-screenshtml--dm-only) · [Monster Library](#monster-library-monstershtml--dm-only) · [Spell Library](#spell-library-spellshtml--dm-only) · [Music & Sound Player](#music--sound-player-playlistshtml--dm-only) · [AI Dungeon Master](#ai-dungeon-master--retired) · [Stories](#stories-storieshtml--password-protected) · [Console](#console--two-screen-handheld-mode-console) · [Android App](#android-app-android--two-screen-handhelds-and-phones) · [Desktop App](#desktop-app-desktop--windows)
 - [Authentication & Security](#authentication--security)
   <br>[Who can log in as what](#who-can-log-in-as-what) · [What needs a login](#what-needs-a-login) · [Session tokens](#session-tokens--the-password-is-checked-once) · [A maths problem on every login](#a-maths-problem-on-every-login) · [Lockout, hashing and headers](#lockout-hashing-and-headers)
 - [Pages at a Glance](#pages-at-a-glance)
@@ -103,7 +103,7 @@ Uploaded images and audio are split the same way: new uploads land in `public/up
 ### Character Sheet (`/index.html`)
 
 - Full 5e sheet: ability scores, skills, saving throws, HP, AC, speed, initiative — all auto-calculated
-- Proficiency bonus auto-derived from level; **spell slots fill in from the class and level** (multiclass included), with per-level counters
+- Proficiency bonus auto-derived from level; **spell slots fill in from the class and level** (multiclass included) and show as dots you tap to spend or get back
 - **Actions tab** — aggregates weapon attacks, action-flagged spells, and freeform **custom actions** into one combat panel. Custom actions carry a category (action / bonus / reaction / other), description, dice, and limited-use tracking with short/long-rest recharge
 - Weapon attacks table with custom dice rolls; weapon notes shown in the damage chat message
 - Equipment / magic items panel: equipped items feed AC, initiative, and speed auto-calc; spell-bonus items supported
@@ -111,7 +111,8 @@ Uploaded images and audio are split the same way: new uploads land in `public/up
 - **Class rules** — Warlock Pact Magic slots and Mystic Arcanum, Sorcerer sorcery points, Font of Magic and Metamagic, all read from the Class field; rituals can be cast without being prepared
 - **Cast a Spell** — one button opens a pop-up of the spells you can cast, with their details; pick the slot level (spent levels are greyed out), Metamagic if you have it, and cast. The slot is spent for you and a spell card goes to chat with attack, save and damage buttons, scaled for the slot
 - Portrait upload plus media attachments (images, video) with a fullscreen lightbox; videos autoplay with controls
-- Inventory, features & traits, background, and notes tabs
+- Inventory with search, Equipped and Carried groups, features & traits, background, and notes tabs
+- **On a phone**: one slim bar, a compact hit point strip, and a bottom bar with Main, Spells, Items, Chat and More
 - Dice rolling with full 3D animation, broadcast live to the virtual table; advantage / disadvantage dual-die rolls; per-character roll history
 - **Critical hits (5e rules)** — a natural 20 on an attack makes the next damage roll a crit: the damage dice are rolled twice and the modifiers added once (`1d8+3` → `2d8+3`), marked **(Crit)** in chat and history
 - Import / export character as XML (D&D Beyond–compatible) — round-trips custom actions and spell action/duration fields, and prompts update-vs-new-copy on a same-name import
@@ -130,13 +131,14 @@ Uploaded images and audio are split the same way: new uploads land in `public/up
 - **Open token movement** — anyone can drag any token (no ownership, monster, or turn gating), with a 100 ms hold delay to avoid accidental drags and a single-level **Undo** button to snap the last move back
 - Movement distance is measured **Euclidean** (matching the ruler), reset per turn; dragging a token shows the distance as you go, in and out of combat
 - **Getting around** — the mouse wheel zooms where the pointer is, Space + drag (or the middle button) pans from any tool, pinch zooms on touch screens, and the map glides to the acting token when the turn changes
+- **Reachable by keyboard** (every page) — Tab reaches rows, calendar days and rolls as well as buttons, and Enter or Space does what a click does; every field has a name for screen readers
 - **Keyboard shortcuts** — a key per tool (V H R P D M), N / B for next and previous turn (DM), arrow keys and Ctrl + Z for token moves, `?` for the full list
 - **Token right-click menu** — damage/heal, conditions, hide/show, roll initiative, remove; or select a token and just type a number (`7` damages, `+7` heals). Hovering a token shows a summary card
 - The table remembers your zoom, tool and open panels between visits
 - Token HP panel: damage, heal, temp HP, death saves, and live **AC display**; per-token HP bar overlay (green → yellow → red)
 - **Move tool also selects** — clicking a token selects it (a dedicated Select tool is no longer needed)
 - Monster names hidden from players — shown as an identifier (e.g. "Goblin #2"), editable by the DM from the side panel; per-monster visibility toggle in real time
-- **Token quick-roll side panel** — click a token for full dice rolling: saves, skills, ability checks, damage, initiative. A persistent **dice-mode setting** (Normal / Adv / Dis / Ask, default **Ask**) behind the button beside the dice roller applies to every roll; the button shows the mode in force
+- **Details panel** — click a token: hit points, conditions and turn marks stay on top, and named buttons open Attack, Spells, Rolls, Items, Features, Handouts and (DM) Token. Saves, skills, ability checks, damage and initiative all roll from here. A persistent **dice-mode setting** (Normal / Adv / Dis / Ask, default **Ask**) behind the button beside the dice roller applies to every roll; the button shows the mode in force
 - Right-panel sections use the same section headers as the character sheet (Conditions, HP, Temp HP, etc.), with the Bulk Edit panel mirroring the same controls for multi-token edits
 - **Multi-select (DM)** — shift+click tokens, or drag a box with the **Multi** tool (shift+drag adds to it), to build a selection; the token already selected before the first shift+click is kept in it. Bulk HP, conditions, show/hide, group initiative and group checks/saves act on every selected token
 - **Equipment wear/unwear** in the right panel — toggling items recomputes AC, initiative, speed, and spell DC and syncs to the token
@@ -154,7 +156,7 @@ Uploaded images and audio are split the same way: new uploads land in `public/up
 - Drawing tools (freehand, line, arrow, rectangle, circle with colour/weight), ruler, ping marker, zoom
 - Prepared-map selector loads a preset from Map Prep
 - **DM shared-media reveal** — sending an image opens a draggable reveal card on every client (drag is local-only)
-- Permanent left sidebar (initiative + chat) with a collapse toggle
+- Left sidebar for initiative, with a collapse toggle; on a computer the chat sits on the right under **Details**, with a line to drag between them. It opens and closes only by hand, whether or not a token is selected. View has **Chat at the bottom** for the old place, which windows under 1000 pixels wide also use
 - **Waiting screens** — the DM parks the table on a full-bleed image between scenes (`⏸` in the toolbar). Players get the image over the map and the left sidebar and keep their character panel, so they can still roll; the DM keeps the map and carries on arranging it. See [Waiting Screens](#waiting-screens-waiting-screenshtml--dm-only)
 - **My sheet** — a player can open their own character sheet in the right panel at any time, whether or not their character has a token on the map
 - DM unlock via master password; the DM can also **log in as any character** using the master password
@@ -163,14 +165,14 @@ Uploaded images and audio are split the same way: new uploads land in `public/up
 
 ![The DM dashboard — tools grouped by At the table / Prepare / Manage, over media sharing and the chat](docs/screenshots/dm-dashboard.webp)
 
-- Every DM tool one click away, grouped **At the table** (Tactical Map, Waiting Screens, Music), **Prepare** (Map Prep, Monsters, Spells, Handouts, Events) and **Manage** (Characters, Treasury, Music Library). Initiative is run on the [table](#virtual-table-tablehtml), monsters on the [Monster Library](#monster-library-monstershtml--dm-only)
+- Every DM tool one click away, grouped **At the table** (Table, Waiting Screens, Music), **Prepare** (Map Prep, Monsters, Spells, Handouts, Calendar) and **Manage** (Characters, Treasury, Music Library). Initiative is run on the [table](#virtual-table-tablehtml), monsters on the [Monster Library](#monster-library-monstershtml--dm-only)
 - Media sharing: drag-and-drop image / video → shared instantly to the table
 - DM chat: free text or `/r` rolls (broadcasts the 3D animation to all screens); **per-message delete** removes it from every client live
 - Data backup / restore: per-section JSON export (characters, monsters, treasury, maps, waiting screens, handouts, spells, events, music, chat and its media), non-destructive merge import; treasury backups carry item images, and older `shop` / `loot` backup files still restore
 - **Raw database backup:** one-click download of all SQLite databases (`localdb`, `media`, `stories`, plus any old `aiDM` file) as-is, bundled into a single streamed `.tar.gz` for full off-site backup (uploaded media under `uploads/` is stored separately and not yet included)
 - Display templates and UI size, as on every page
 
-### DM Calendar (`/events.html`) — DM only
+### Calendar (`/events.html`) — DM only
 
 - Full **Calendar of Harptos** (Forgotten Realms): 12 months × 30 days as three tendays × 10 columns
 - Festival rows between months: Midwinter, Greengrass, Midsummer, Shieldmeet (leap years), Highharvestide, The Feast of the Moon
@@ -272,7 +274,7 @@ movement is not broadcast to players while parked.
 
 ### Monster Library (`/monsters.html`) — DM only
 
-- Two tabs: **My Monsters** (yours to edit) and **3rd Party**
+- Two tabs: **My Monsters** (yours to edit, with filters for CR, type and size) and **3rd Party**
 - **3rd Party monsters** — **Books…** imports whole 5etools bestiary books into the campaign (all 114 books are about 4,700 monsters). The files are downloaded, imported and discarded; adventure monsters built from another book's stat block come in whole. A book can be imported again to update it in place, or removed after a confirmation; monsters a token, initiative entry or prepared map still uses are kept. 3rd Party monsters cannot be edited, but go into initiative, onto the table (the **3rd Party** tab of Add Token) and onto prepared maps like your own, and cast their spells. **Copy to My Monsters** makes an editable copy
 - Full stat blocks: abilities, skills, saves, senses, CR, HP, AC, speed, traits, actions, legendary actions (multi-line text renders correctly)
 - Portrait upload; per-token portrait override; realtime updates of monster edits
@@ -489,7 +491,7 @@ after 5 minutes. No third-party service, no external request, no new dependency.
 | Character Sheet | `/index.html` | Players |
 | Virtual Table | `/table.html` | Players + DM |
 | DM Dashboard | `/dm.html` | DM |
-| DM Calendar | `/events.html` | DM |
+| Calendar | `/events.html` | DM |
 | Monster Library (own + 3rd Party) | `/monsters.html` | DM |
 | Spell Library | `/spells.html` | DM |
 | Map Prep | `/prepare-map.html` | DM |

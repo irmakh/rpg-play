@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-11-21 18:25 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/range.css">
@@ -30,7 +32,7 @@
 
   /* Sidebar sections */
   .sb-section{border-bottom:1px solid var(--rule-hi);flex-shrink:0}
-  .sb-section-hdr{font-size:calc(10px * var(--fs, 1));color:var(--bone);font-weight:bold;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1));background:var(--wash);user-select:none}
+  .sb-section-hdr{font-size:calc(12px * var(--fs, 1));color:var(--bone);font-weight:bold;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1));background:var(--wash);user-select:none}
   .sb-section-hdr:hover{background:var(--rule-hi)}
   .sb-section-body{padding:calc(6px*var(--fs, 1)) calc(10px*var(--fs, 1))}
 
@@ -40,11 +42,11 @@
   .map-list-row:hover{background:var(--arc-fill)}
   .map-list-row.selected{background:var(--arc-fill);border-left:3px solid var(--arc);padding-left:calc(7px*var(--fs, 1))}
   .map-list-name{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .map-list-meta{font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1))}
+  .map-list-meta{font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1))}
   .no-map-msg{font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(16px*var(--fs, 1)) calc(10px*var(--fs, 1));text-align:center}
 
   /* Fog list */
-  .fog-row{display:flex;align-items:center;gap:calc(5px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) 0;font-size:calc(11px * var(--fs, 1))}
+  .fog-row{display:flex;align-items:center;gap:calc(5px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) 0;font-size:calc(12px * var(--fs, 1))}
 
   /* Editor main area */
   #pm-editor{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
@@ -65,7 +67,7 @@
 
   /* Controls section groups */
   .ctrl-group{display:flex;flex-direction:column;gap:calc(4px*var(--fs, 1));min-width:calc(120px*var(--fs, 1))}
-  .ctrl-group label.lbl{font-size:calc(9px * var(--fs, 1));color:var(--bone);}
+  .ctrl-group label.lbl{font-size:calc(12px * var(--fs, 1));color:var(--bone);}
 
   /* Hidden items section fills remaining sidebar height */
   #sb-items-section{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -77,11 +79,11 @@
   .pm-note-row{border:1px solid var(--rule-hi);border-radius:calc(4px*var(--fs, 1));margin-bottom:calc(4px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))}
   .pm-note-row.open{border-color:var(--arc, var(--bone))}
   .pm-note-head{display:flex;align-items:center;gap:calc(4px*var(--fs, 1))}
-  .pm-note-head input{flex:1;min-width:0;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))}
+  .pm-note-head input{flex:1;min-width:0;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))}
   .pm-note-head .btn{flex-shrink:0;padding:1px calc(6px*var(--fs, 1))}
-  .pm-note-pin{flex-shrink:0;width:calc(18px*var(--fs, 1));height:calc(18px*var(--fs, 1));border-radius:50%;background:#f0dea0;color:#46300a;border:1.5px solid #46300a;display:inline-flex;align-items:center;justify-content:center;font-size:calc(10px * var(--fs, 1));font-weight:bold}
-  .pm-note-row textarea{display:block;width:100%;box-sizing:border-box;margin-top:calc(4px*var(--fs, 1));font:inherit;font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1));resize:vertical;line-height:1.4}
-  .pm-note-peek{margin-top:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
+  .pm-note-pin{flex-shrink:0;width:calc(18px*var(--fs, 1));height:calc(18px*var(--fs, 1));border-radius:50%;background:#f0dea0;color:#46300a;border:1.5px solid #46300a;display:inline-flex;align-items:center;justify-content:center;font-size:calc(12px * var(--fs, 1));font-weight:bold}
+  .pm-note-row textarea{display:block;width:100%;box-sizing:border-box;margin-top:calc(4px*var(--fs, 1));font:inherit;font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1));resize:vertical;line-height:1.4}
+  .pm-note-peek{margin-top:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
 <!-- After the page styles: the phone layout overrides them -->
 <link rel="stylesheet" href="/css/minimap.css">
 <link rel="stylesheet" href="/css/prepare-map.css">
@@ -96,7 +98,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-map"></use></svg> </div>
     <h2>Map Prep</h2>
     <p>Enter master password to prepare maps.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>
@@ -116,7 +118,7 @@
     </div>
     <div class="hdr-right">
       <button class="btn" data-notif-bell="connect" title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
-      <span id="status-msg" style="font-size:calc(11px * var(--fs, 1))"></span>
+      <span id="status-msg" style="font-size:calc(12px * var(--fs, 1))"></span>
       <button class="btn pm-d-only" id="btn-controls-toggle" onclick="togglePmControls()" title="Toggle grid controls">Grid <svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-up"></use></svg> </button>
       <button class="btn pm-d-only" id="btn-sidebar-toggle" onclick="togglePmSidebar()" title="Toggle panel"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg> Panel</button>
     </div>
@@ -137,8 +139,8 @@
 
       <!-- New map button -->
       <div id="pm-sidebar-hdr">
-        <button class="btn primary" style="flex:1;font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(8px*var(--fs, 1))" onclick="newMap()">+ New Map</button>
-        <button class="btn" style="font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(8px*var(--fs, 1))" onclick="importMap()" title="Import map from file"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg> Import</button>
+        <button class="btn primary" style="flex:1;font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(8px*var(--fs, 1))" onclick="newMap()">+ New Map</button>
+        <button class="btn" style="font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(8px*var(--fs, 1))" onclick="importMap()" title="Import map from file"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg> Import</button>
         <input type="file" id="map-import-input" accept=".json,application/json" style="display:none" onchange="handleImportFile(this)">
       </div>
 
@@ -148,7 +150,7 @@
           <span>Maps</span><span id="sb-sec-maps-arrow"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg> </span>
         </div>
         <div id="sb-sec-maps" class="sb-section-body">
-          <select id="map-select" onchange="if(this.value)selectMap(this.value)"
+          <select aria-label="Map" id="map-select" onchange="if(this.value)selectMap(this.value)"
             style="width:100%;box-sizing:border-box;padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));cursor:pointer">
             <option value="">No maps yet</option>
           </select>
@@ -168,8 +170,8 @@
         </div>
         <div id="sb-sec-fog" class="sb-section-body">
           <div style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
-            <button class="btn" id="btn-draw-fog" onclick="toggleDrawMode()" style="font-size:calc(11px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Draw Fog</button>
-            <span id="draw-hint" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);display:none">drag to add region</span>
+            <button class="btn" id="btn-draw-fog" onclick="toggleDrawMode()" style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Draw Fog</button>
+            <span id="draw-hint" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">drag to add region</span>
           </div>
           <div id="fog-region-list" style="max-height:calc(220px*var(--fs, 1));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rule-hi) transparent"></div>
         </div>
@@ -178,15 +180,15 @@
       <!-- Tokens section -->
       <div class="sb-section" id="sb-tokens-section" style="display:none">
         <div class="sb-section-hdr" onclick="toggleSbSection('tokens')">
-          <span>Tokens <span id="pm-tok-count" style="font-size:calc(9px * var(--fs, 1));color:var(--ash);font-weight:normal"></span></span>
+          <span>Tokens <span id="pm-tok-count" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);font-weight:normal"></span></span>
           <span id="sb-sec-tokens-arrow"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg> </span>
         </div>
         <div id="sb-sec-tokens" class="sb-section-body">
           <div style="display:flex;gap:calc(4px*var(--fs, 1));align-items:center;margin-bottom:calc(5px*var(--fs, 1));flex-wrap:wrap">
-            <button class="btn" style="flex:1;font-size:calc(11px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))" onclick="openPmTokModal()">+ Add Token</button>
-            <button class="btn danger" id="pm-cancel-place-btn" style="display:none;font-size:calc(11px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))" onclick="cancelTokenPlacement()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Cancel</button>
+            <button class="btn" style="flex:1;font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))" onclick="openPmTokModal()">+ Add Token</button>
+            <button class="btn danger" id="pm-cancel-place-btn" style="display:none;font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))" onclick="cancelTokenPlacement()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Cancel</button>
           </div>
-          <div id="pm-tok-place-hint" style="display:none;font-size:calc(10px * var(--fs, 1));color:var(--bone);margin-bottom:calc(4px*var(--fs, 1))">Click on map to place</div>
+          <div id="pm-tok-place-hint" style="display:none;font-size:calc(12px * var(--fs, 1));color:var(--bone);margin-bottom:calc(4px*var(--fs, 1))">Click on map to place</div>
           <div id="pm-token-list"></div>
         </div>
       </div>
@@ -194,15 +196,15 @@
       <!-- DM Notes section: pins only the DM sees, on this map and on the table -->
       <div class="sb-section" id="sb-notes-section" style="display:none">
         <div class="sb-section-hdr" onclick="toggleSbSection('notes')">
-          <span>DM Notes <span id="pm-note-count" style="font-size:calc(9px * var(--fs, 1));color:var(--ash);font-weight:normal"></span></span>
+          <span>DM Notes <span id="pm-note-count" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);font-weight:normal"></span></span>
           <span id="sb-sec-notes-arrow"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg> </span>
         </div>
         <div id="sb-sec-notes" class="sb-section-body">
           <div style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1));flex-wrap:wrap">
-            <button class="btn" id="btn-add-note" onclick="togglePlaceNoteMode()" title="Click, then click the map where the note belongs" style="font-size:calc(11px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> Add Note</button>
-            <span id="note-hint" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);display:none">click the map to place</span>
+            <button class="btn" id="btn-add-note" onclick="togglePlaceNoteMode()" title="Click, then click the map where the note belongs" style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg> Add Note</button>
+            <span id="note-hint" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">click the map to place</span>
           </div>
-          <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-bottom:calc(5px*var(--fs, 1))">Only you see notes, here and on the table. They come along when the map is loaded.</div>
+          <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(5px*var(--fs, 1))">Only you see notes, here and on the table. They come along when the map is loaded.</div>
           <div id="note-list"></div>
         </div>
       </div>
@@ -214,15 +216,15 @@
         </div>
         <div id="sb-sec-items" class="sb-section-body">
           <div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));flex-wrap:wrap;margin-bottom:calc(6px*var(--fs, 1));flex-shrink:0">
-            <select id="item-type-sel" style="padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+            <select aria-label="Item type" id="item-type-sel" style="padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
               <option value="trap"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg> Trap</option>
               <option value="chest"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg> Chest</option>
               <option value="door"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-exit"></use></svg> Door</option>
               <option value="note"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Note</option>
               <option value="other"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg> Other</option>
             </select>
-            <button class="btn" id="btn-place-item" onclick="togglePlaceItemMode()" style="font-size:calc(11px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg> Place</button>
-            <span id="place-hint" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);display:none">drag to place</span>
+            <button class="btn" id="btn-place-item" onclick="togglePlaceItemMode()" style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg> Place</button>
+            <span id="place-hint" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">drag to place</span>
           </div>
           <div id="item-list" style="flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rule-hi) transparent"></div>
         </div>
@@ -249,14 +251,14 @@
 
       <!-- Editor toolbar (shown when a map is selected) -->
       <div id="pm-toolbar" style="display:none">
-        <input type="text" id="map-name" placeholder="Map name…" oninput="debounceSave()"
+        <input aria-label="Map name" type="text" id="map-name" placeholder="Map name…" oninput="debounceSave()"
           style="width:calc(180px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
         <button class="btn pm-d-only" onclick="exportMap()" title="Export this map to a file"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg> Export</button>
         <button class="btn pm-d-only" id="pm-img-btn" onclick="document.getElementById('map-img-input').click()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg> Image</button>
         <input type="file" id="map-img-input" accept="image/*" style="display:none" onchange="handleImageUpload(this)">
-        <span id="img-status" style="font-size:calc(11px * var(--fs, 1));color:var(--ash)"></span>
+        <span id="img-status" style="font-size:calc(12px * var(--fs, 1));color:var(--ash)"></span>
         <button class="btn" id="btn-move" onclick="toggleMoveMode()" title="Move mode — when on, drag any token, note, hidden item or fog region on the map to reposition it"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-hand"></use></svg> Move</button>
-        <span id="move-hint" class="pm-d-only" style="font-size:calc(10px * var(--fs, 1));color:var(--ash);display:none">drag tokens · notes · items · fog</span>
+        <span id="move-hint" class="pm-d-only" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">drag tokens · notes · items · fog</span>
         <div style="flex:1"></div>
         <button class="btn primary" onclick="saveMap()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-save"></use></svg> Save</button>
         <button class="btn pm-d-only" onclick="loadToTable()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg> Load to Table</button>
@@ -298,20 +300,20 @@
         <div class="ctrl-group">
           <label class="lbl">Cell Size</label>
           <div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1))">
-            <input type="range" id="prep-cell-size" min="20" max="150" value="50"
+            <input aria-label="Cell Size" type="range" id="prep-cell-size" min="20" max="150" value="50"
               style="width:calc(100px*var(--fs, 1));cursor:pointer" oninput="onGridChange()">
-            <span id="prep-cell-val" style="font-size:calc(11px * var(--fs, 1));color:var(--bone);min-width:calc(36px*var(--fs, 1))">50 px</span>
+            <span id="prep-cell-val" style="font-size:calc(12px * var(--fs, 1));color:var(--bone);min-width:calc(36px*var(--fs, 1))">50 px</span>
           </div>
         </div>
         <div class="ctrl-group" style="min-width:calc(80px*var(--fs, 1))">
           <label class="lbl">Offset X</label>
-          <input type="number" id="prep-offset-x" value="0" oninput="onGridChange()"
-            style="width:calc(70px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+          <input aria-label="Offset X" type="number" id="prep-offset-x" value="0" oninput="onGridChange()"
+            style="width:calc(70px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
         </div>
         <div class="ctrl-group" style="min-width:calc(80px*var(--fs, 1))">
           <label class="lbl">Offset Y</label>
-          <input type="number" id="prep-offset-y" value="0" oninput="onGridChange()"
-            style="width:calc(70px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+          <input aria-label="Offset Y" type="number" id="prep-offset-y" value="0" oninput="onGridChange()"
+            style="width:calc(70px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
         </div>
       </div>
 
@@ -347,72 +349,72 @@
           <span id="pm-portrait-empty"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg> </span>
         </div>
         <div>
-          <div style="font-size:calc(9px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Portrait</div>
+          <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(4px*var(--fs, 1))">Portrait</div>
           <div style="display:flex;gap:calc(4px*var(--fs, 1))">
-            <button class="btn sm" style="font-size:calc(10px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(7px*var(--fs, 1))" onclick="document.getElementById('pm-portrait-input').click()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg> Upload</button>
-            <button id="pm-portrait-clear-btn" class="btn sm danger" style="font-size:calc(10px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(7px*var(--fs, 1));display:none" onclick="clearPmPortrait()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Clear</button>
+            <button class="btn sm" style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(7px*var(--fs, 1))" onclick="document.getElementById('pm-portrait-input').click()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg> Upload</button>
+            <button id="pm-portrait-clear-btn" class="btn sm danger" style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(7px*var(--fs, 1));display:none" onclick="clearPmPortrait()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Clear</button>
           </div>
         </div>
         <input type="file" id="pm-portrait-input" accept="image/*" style="display:none" onchange="handlePmPortraitUpload(this)">
       </div>
       <!-- Tabs -->
       <div style="display:flex;gap:calc(4px*var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))">
-        <button class="btn sm" id="pm-tab-btn-monster" onclick="pmSwitchTab('monster')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Monster</button>
-        <button class="btn sm" id="pm-tab-btn-custom" onclick="pmSwitchTab('custom')" style="flex:1;font-size:calc(11px * var(--fs, 1))">Custom</button>
+        <button class="btn sm" id="pm-tab-btn-monster" onclick="pmSwitchTab('monster')" style="flex:1;font-size:calc(12px * var(--fs, 1))">Monster</button>
+        <button class="btn sm" id="pm-tab-btn-custom" onclick="pmSwitchTab('custom')" style="flex:1;font-size:calc(12px * var(--fs, 1))">Custom</button>
       </div>
       <!-- Monster tab -->
       <div id="pm-tab-monster">
-        <input type="text" id="pm-mon-search" placeholder="Search monsters…" oninput="pmFilterMonsters(this.value)"
-          style="width:100%;box-sizing:border-box;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));margin-bottom:calc(4px*var(--fs, 1))">
+        <input aria-label="Search monsters" type="text" id="pm-mon-search" placeholder="Search monsters…" oninput="pmFilterMonsters(this.value)"
+          style="width:100%;box-sizing:border-box;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));margin-bottom:calc(4px*var(--fs, 1))">
         <div id="pm-mon-list" style="max-height:calc(140px*var(--fs, 1));overflow-y:auto;border:1px solid var(--rule-hi);border-radius:calc(3px*var(--fs, 1));background:var(--slate-hi)">
-          <div style="padding:calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)">Loading monsters…</div>
+          <div style="padding:calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)">Loading monsters…</div>
         </div>
-        <div id="pm-mon-selected" style="font-size:calc(11px * var(--fs, 1));margin-top:calc(5px*var(--fs, 1));color:var(--ash)">No monster selected</div>
+        <div id="pm-mon-selected" style="font-size:calc(12px * var(--fs, 1));margin-top:calc(5px*var(--fs, 1));color:var(--ash)">No monster selected</div>
         <div style="display:flex;gap:calc(4px*var(--fs, 1));align-items:center;margin-top:calc(6px*var(--fs, 1))">
-          <label style="font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap;flex-shrink:0">Identifier:</label>
-          <input type="text" id="pm-tok-identifier" placeholder="A1, B2…" maxlength="255"
-            style="flex:1;min-width:calc(56px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
-          <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash)">(shown to players)</span>
+          <label style="font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap;flex-shrink:0">Identifier:</label>
+          <input aria-label="Identifier" type="text" id="pm-tok-identifier" placeholder="A1, B2…" maxlength="255"
+            style="flex:1;min-width:calc(56px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+          <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash)">(shown to players)</span>
         </div>
         <div style="display:flex;gap:calc(5px*var(--fs, 1));margin-top:calc(8px*var(--fs, 1))">
-          <div style="flex:1"><label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">HP Max</label>
-            <input type="number" id="pm-tok-hp" value="10" min="1" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
-          <div style="flex:1"><label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">AC</label>
-            <input type="number" id="pm-tok-ac" value="" placeholder="—" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
-          <div style="flex:1"><label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Speed</label>
-            <input type="number" id="pm-tok-speed" value="30" min="0" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
+          <div style="flex:1"><label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">HP Max</label>
+            <input aria-label="HP Max" type="number" id="pm-tok-hp" value="10" min="1" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
+          <div style="flex:1"><label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">AC</label>
+            <input aria-label="AC" type="number" id="pm-tok-ac" value="" placeholder="—" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
+          <div style="flex:1"><label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Speed</label>
+            <input aria-label="Speed" type="number" id="pm-tok-speed" value="30" min="0" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
         </div>
       </div>
       <!-- Custom tab -->
       <div id="pm-tab-custom" style="display:none">
         <div style="margin-bottom:calc(6px*var(--fs, 1))">
-          <label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Name</label>
-          <input type="text" id="pm-tok-custom-name" placeholder="Token name…"
-            style="width:100%;box-sizing:border-box;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+          <label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Name</label>
+          <input aria-label="Name" type="text" id="pm-tok-custom-name" placeholder="Token name…"
+            style="width:100%;box-sizing:border-box;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
         </div>
         <div style="display:flex;gap:calc(5px*var(--fs, 1))">
-          <div style="flex:1"><label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">HP Max</label>
-            <input type="number" id="pm-tok-custom-hp" value="10" min="1" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
-          <div style="flex:1"><label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Speed</label>
-            <input type="number" id="pm-tok-custom-speed" value="30" min="0" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
+          <div style="flex:1"><label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">HP Max</label>
+            <input aria-label="HP Max" type="number" id="pm-tok-custom-hp" value="10" min="1" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
+          <div style="flex:1"><label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(2px*var(--fs, 1))">Speed</label>
+            <input aria-label="Speed" type="number" id="pm-tok-custom-speed" value="30" min="0" style="width:100%;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))"></div>
         </div>
       </div>
       <!-- Common -->
       <div style="margin-top:calc(10px*var(--fs, 1))">
-        <label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(5px*var(--fs, 1))">Color</label>
+        <label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);display:block;margin-bottom:calc(5px*var(--fs, 1))">Color</label>
         <input type="hidden" id="pm-tok-color" value="#c0392b">
         <div id="pm-tok-color-swatches" style="display:flex;flex-wrap:wrap;gap:calc(6px*var(--fs, 1))"></div>
       </div>
       <div style="display:flex;gap:calc(8px*var(--fs, 1));align-items:center;margin-top:calc(10px*var(--fs, 1))">
-        <label style="font-size:calc(9px * var(--fs, 1));color:var(--bone);">Size</label>
-        <select id="pm-tok-size" style="flex:1;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+        <label style="font-size:calc(12px * var(--fs, 1));color:var(--bone);">Size</label>
+        <select aria-label="Size" id="pm-tok-size" style="flex:1;padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
           <option value="1">1×1</option><option value="2">2×2</option><option value="3">3×3</option><option value="4">4×4</option>
         </select>
       </div>
       <div style="display:flex;align-items:center;gap:calc(7px*var(--fs, 1));margin-top:calc(8px*var(--fs, 1))">
         <input type="checkbox" id="pm-tok-visible" checked onchange="_updateVisibleLbl()" style="width:calc(14px*var(--fs, 1));height:calc(14px*var(--fs, 1));cursor:pointer;flex-shrink:0">
-        <label for="pm-tok-visible" style="font-size:calc(11px * var(--fs, 1));cursor:pointer;user-select:none">Visible to players</label>
-        <span id="pm-tok-visible-lbl" style="font-size:calc(10px * var(--fs, 1));color:var(--verdigris);margin-left:auto"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Visible</span>
+        <label for="pm-tok-visible" style="font-size:calc(12px * var(--fs, 1));cursor:pointer;user-select:none">Visible to players</label>
+        <span id="pm-tok-visible-lbl" style="font-size:calc(12px * var(--fs, 1));color:var(--verdigris);margin-left:auto"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Visible</span>
       </div>
     </div>
     <div style="padding:calc(10px*var(--fs, 1)) calc(14px*var(--fs, 1));border-top:1px solid var(--rule-hi);display:flex;gap:calc(6px*var(--fs, 1));flex-shrink:0">
@@ -439,7 +441,7 @@
     <div class="lt-modal-title" style="color:var(--blood);margin-bottom:var(--s3)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg> Load Map to Table</div>
     <div style="font-size:calc(12px * var(--fs, 1));color:var(--bone);line-height:1.6;margin-bottom:calc(8px*var(--fs, 1))">All existing tokens on the table will be <strong>permanently deleted</strong> — including any tokens added directly on the table screen.</div>
     <div style="font-size:calc(12px * var(--fs, 1));color:var(--bone);line-height:1.6;margin-bottom:calc(6px*var(--fs, 1))">Initiative will also be cleared.</div>
-    <div id="load-confirm-tok-note" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(18px*var(--fs, 1));min-height:calc(16px*var(--fs, 1))"></div>
+    <div id="load-confirm-tok-note" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(18px*var(--fs, 1));min-height:calc(16px*var(--fs, 1))"></div>
     <div style="display:flex;gap:calc(8px*var(--fs, 1));justify-content:flex-end">
       <button class="btn" onclick="closeLoadConfirmModal()">Cancel</button>
       <button class="btn danger" onclick="confirmLoadToTable()" style="font-size:calc(12px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Delete tokens &amp; load map</button>

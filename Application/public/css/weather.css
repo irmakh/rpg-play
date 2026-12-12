@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-10-15 14:25 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Weather sprite + tooltip — shared by events.html, index.html, table.html.
@@ -90,11 +90,11 @@
 .wx-now{border:1px solid var(--rule-hi);border-radius:calc(6px*var(--fs, 1));background:var(--wash);padding:var(--s3);margin-bottom:var(--s3)}
 .wx-now-date{font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:var(--s2)}
 .wx-now-date b{color:var(--bone)}
-.wx-now-date a{font-size:calc(11px * var(--fs, 1));margin-left:var(--s2)}
+.wx-now-date a{font-size:calc(12px * var(--fs, 1));margin-left:var(--s2)}
 .wx-now-main{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}
 .wx-now-line{font-size:calc(15px * var(--fs, 1));font-weight:bold;color:var(--bone);margin-left:var(--s1)}
 .wx-now-words{font-size:calc(13px * var(--fs, 1));color:var(--bone);line-height:1.45}
-.wx-now-detail{font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-top:var(--s2)}
+.wx-now-detail{font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:var(--s2)}
 .wx-now-btns{margin-top:var(--s3)}
 .wx-details{border:1px solid var(--rule);border-radius:calc(6px*var(--fs, 1));padding:0 var(--s3);margin-bottom:var(--s3)}
 .wx-details > summary{cursor:pointer;font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:var(--s2) 0}

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 13:50
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -609,7 +609,7 @@ async function setPileMode(tag, mode) {
   const moving = list.filter(i => i.mode !== mode);
   if (!moving.length) return;
   const losing = mode !== 'loot' ? moving.reduce((n, i) => n + asksFor(i.id).length, 0) : 0;
-  if (losing && !confirm(`${losing} request${losing === 1 ? ' is' : 's are'} waiting on this pile's free loot. Moving it turns ${losing === 1 ? 'it' : 'them'} down. Go ahead?`)) return;
+  if (losing && !await confirmDialog({ title: 'Move this pile?', message: `${losing} request${losing === 1 ? ' is' : 's are'} waiting on this pile's free loot. Moving it turns ${losing === 1 ? 'it' : 'them'} down.`, confirmText: 'Move it', danger: true })) return;
   const before = Object.fromEntries(moving.map(i => [i.id, i.mode]));
   for (const i of moving) i.mode = mode;
   renderAll();
@@ -657,7 +657,7 @@ async function renamePile(name) {
   const to = String(name || '').trim();
   if (!from || to === from) return;
   if (!to) { $('p-name').value = from; return; }
-  if (piles().some(p => p.tag === to) && !confirm(`There is already a pile called “${to}”. Put the two together?`)) { $('p-name').value = from; return; }
+  if (piles().some(p => p.tag === to) && !await confirmDialog({ title: `There is already a pile called “${to}”`, message: 'Put the two together?', confirmText: 'Put together' })) { $('p-name').value = from; return; }
   try {
     const res = await api('/api/treasury/piles', { method: 'POST', body: JSON.stringify({ tag: from, newTag: to }) });
     if (res.status === 401) { handleUnauth(); return; }
@@ -711,9 +711,9 @@ async function deletePile(tag, withItems) {
   closeMenu();
   const n = inPile(tag).length;
   const what = withItems
-    ? `Delete “${pileLabel(tag)}” and the ${n} item${n === 1 ? '' : 's'} in it? This cannot be undone.`
-    : `Delete the pile “${pileLabel(tag)}”? ${n ? `Its ${n} item${n === 1 ? '' : 's'} move to Unsorted.` : ''}`;
-  if (!confirm(what)) return;
+    ? `“${pileLabel(tag)}” and the ${n} item${n === 1 ? '' : 's'} in it are deleted. This cannot be undone.`
+    : `“${pileLabel(tag)}” is deleted. ${n ? `Its ${n} item${n === 1 ? '' : 's'} move to Unsorted.` : ''}`;
+  if (!await confirmDialog({ title: withItems ? 'Delete the pile and its items?' : 'Delete the pile?', message: what, confirmText: 'Delete', danger: true })) return;
   try {
     const res = await api('/api/treasury/piles/delete', { method: 'POST', body: JSON.stringify({ tag, deleteItems: !!withItems }) });
     if (res.status === 401) { handleUnauth(); return; }
@@ -1040,11 +1040,11 @@ function commitDrawerTag() {
   renderAll();
 }
 
-function setItemMode(id, mode) {
+async function setItemMode(id, mode) {
   const it = byId(id);
   if (!it || it.mode === mode) return;
   const losing = mode !== 'loot' ? asksFor(id).length : 0;
-  if (losing && !confirm(`${losing} player${losing === 1 ? ' is' : 's are'} asking for “${it.name}”. Moving it turns ${losing === 1 ? 'them' : 'them all'} down. Go ahead?`)) return;
+  if (losing && !await confirmDialog({ title: `Move “${it.name}”?`, message: `${losing} player${losing === 1 ? ' is' : 's are'} asking for it. Moving it turns ${losing === 1 ? 'them' : 'them all'} down.`, confirmText: 'Move it', danger: true })) return;
   queueSave(id, { mode }, { now: true, label: `${it.name} → ${MODE_LABEL[mode]}` });
   renderAll();
   if (losing) setTimeout(loadRequests, 600);
@@ -1053,17 +1053,17 @@ function setItemMode(id, mode) {
 async function identifyItem(id) {
   const it = byId(id);
   if (!it || it.descVisible) return;
-  if (!confirm(`Identify "${it.name}"?\n\nPlayers will see its real name, description and properties, on every copy they hold. This cannot be undone.`)) return;
+  if (!await confirmDialog({ title: `Identify "${it.name}"?`, message: 'Players will see its real name, description and properties, on every copy they hold. This cannot be undone.', confirmText: 'Identify' })) return;
   queueSave(id, { descVisible: true }, { now: true });
   renderAll();
 }
 
 // For an item identified by mistake. The copies players hold go back to the
 // unidentified name with nothing revealed, and come off if worn.
-function unidentifyItem(id) {
+async function unidentifyItem(id) {
   const it = byId(id);
   if (!it || !it.descVisible) return;
-  if (!confirm(`Make "${it.name}" unidentified again?\n\nPlayers will see only ${it.unidName ? `“${it.unidName}”` : 'its name, marked (unidentified)'}: no description or properties, on every copy they hold. Copies they wear are taken off.`)) return;
+  if (!await confirmDialog({ title: `Make "${it.name}" unidentified again?`, confirmText: 'Make unidentified', message: `Players will see only ${it.unidName ? `“${it.unidName}”` : 'its name, marked (unidentified)'}: no description or properties, on every copy they hold. Copies they wear are taken off.` })) return;
   queueSave(id, { descVisible: false }, { now: true });
   renderAll();
 }
@@ -1141,7 +1141,7 @@ async function deleteItem(id) {
   // except when players are asking for the item: their requests are turned
   // down and an undo does not bring those back.
   const asking = asksFor(it.id).length;
-  if (asking && !confirm(`${asking} player${asking === 1 ? ' is' : 's are'} asking for “${it.name}”. Deleting it turns ${asking === 1 ? 'them' : 'them all'} down. Go ahead?`)) return;
+  if (asking && !await confirmDialog({ title: `Delete “${it.name}”?`, message: `${asking} player${asking === 1 ? ' is' : 's are'} asking for it. Deleting it turns ${asking === 1 ? 'them' : 'them all'} down.`, confirmText: 'Delete', danger: true })) return;
   pending.delete(it.id);
   try {
     const res = await api(`/api/treasury/${it.id}`, { method: 'DELETE' });

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:16
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -351,7 +351,11 @@ async function _spcCast() {
   if (!r || !o) return;
   // Already used this turn: ask, never refuse (v395).
   const tc = _spcTurnCost(r.s, o);
-  if (tc && tc.problems.length && !confirm(tc.problems.join('\n') + `\n\nCast ${r.s.name} anyway?`)) return;
+  if (tc && tc.problems.length) {
+    const asked = _spc;
+    if (!await confirmDialog({ title: `Cast ${r.s.name} anyway?`, message: tc.problems.join('\n'), confirmText: 'Cast anyway' })) return;
+    if (_spc !== asked || _spc.busy) return;   // closed or cast while it was asking
+  }
   _spc.busy = true;
   const btn = document.getElementById('spc-go');
   const err = document.getElementById('spc-err');

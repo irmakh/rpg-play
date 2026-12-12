@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -29,8 +29,8 @@ function _giveStyles() {
     #give-dlg .give-coins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     #give-dlg .give-coin { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }
     #give-dlg .give-coin input { width: 100%; box-sizing: border-box; text-align: center; }
-    #give-dlg .give-have { font-size: calc(10px * var(--fs, 1)); opacity: .65; }
-    #give-dlg .give-note { margin: 8px 0 0; font-size: calc(11px * var(--fs, 1)); opacity: .75; }
+    #give-dlg .give-have { font-size: calc(12px * var(--fs, 1)); opacity: .65; }
+    #give-dlg .give-note { margin: 8px 0 0; font-size: calc(12px * var(--fs, 1)); opacity: .75; }
     #give-dlg .give-err { margin: 8px 0 0; color: var(--blood, #c0392b); font-size: calc(12px * var(--fs, 1)); }
     @media (max-width: 380px) { #give-dlg .give-coins { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`;
   document.head.appendChild(st);

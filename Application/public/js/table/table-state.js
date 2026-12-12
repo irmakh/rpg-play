@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-12 16:29
+// Written by Irmak Hakman — 2026-12-12 05:07
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -41,7 +41,7 @@ let selectedShapeId = null;    // ID of selected shape in select sub-mode, or nu
 let shapeEditState = null;     // { mode:'move'|'h1'|'h2', startX, startY, origShape } while dragging
 let _drawPreviewTimer = null;  // throttle for live preview broadcast
 let _sidePrevTokenId = null;   // last token actually rendered in side panel (for section reset detection)
-const _sideOpenSections = new Set(); // tracks which qroll sections the user has expanded
+
 let _initCharData = {}; // entry id → { hpCurrent, hpMax, ac } fetched fresh from character API
 let chatUnread = 0;
 let fogRegions = [];   // [{ id, label, x, y, w, h, visible }]

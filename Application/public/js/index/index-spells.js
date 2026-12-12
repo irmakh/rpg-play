@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -97,6 +97,67 @@ function updateClassCards() {
   }
   syncMetamagicFromFeatures();
   renderInnate();
+  renderSlotDots();
+}
+
+// ── Spell slots as dots (v411) ────────────────────────────────────────────────
+// One dot per slot: filled is ready, empty is spent. The number fields stay the
+// stored values (Edit slots shows them); the dots only read and write them.
+const SLOT_DOTS_MAX = 20;
+
+/** The slot rows this character has: spell levels with slots, then pact slots. */
+function slotRows() {
+  const rows = [];
+  for (let i = 1; i <= 9; i++) rows.push({ name: `Level ${i}`, total: _num(`slot-${i}-total`), usedKey: `slot-${i}-used` });
+  if (spellCasterFlags(_spClassData()).warlock) {
+    rows.push({ name: `Pact, level ${_num('pact-level') || 1}`, total: _num('pact-slots'), usedKey: 'pact-used' });
+  }
+  return rows.filter(r => r.total > 0).map(r => {
+    const total = Math.min(SLOT_DOTS_MAX, r.total);
+    return { ...r, total, left: Math.max(0, total - Math.max(0, _num(r.usedKey))) };
+  });
+}
+
+function renderSlotDots() {
+  const box = document.getElementById('slots-dots');
+  if (!box) return;
+  const rows = slotRows();
+  if (!rows.length) {
+    box.innerHTML = '<p class="sp-hint">No spell slots. Set Class and Level on Main, or press Edit slots to type them in.</p>';
+    return;
+  }
+  box.innerHTML = rows.map(r => `<div class="slot-line" role="group" aria-label="${esc(r.name)} spell slots">
+      <span class="slot-name">${esc(r.name)}</span>
+      <span class="slot-row">${Array.from({ length: r.total }, (_, i) => {
+        const ready = i < r.left;
+        return `<button type="button" class="slot-dot${ready ? ' on' : ''}" data-slot="${r.usedKey}:${i}" onclick="tapSlot('${r.usedKey}',${i})"
+          aria-label="${esc(r.name)}, slot ${i + 1} of ${r.total}: ${ready ? 'ready, press to spend' : 'spent, press to get it back'}"></button>`;
+      }).join('')}</span>
+      <span class="slot-left">${r.left} of ${r.total} left</span>
+    </div>`).join('');
+}
+
+/** A ready dot spends one slot of its level, a spent dot gives one back. */
+function tapSlot(usedKey, i) {
+  const r = slotRows().find(x => x.usedKey === usedKey);
+  if (!r) return;
+  const left = i < r.left ? r.left - 1 : r.left + 1;
+  _setNum(usedKey, Math.max(0, Math.min(r.total, r.total - left)));
+  renderSpells();      // redraws the dots too (updateClassCards)
+  scheduleAutoSave();
+  document.querySelector(`[data-slot="${usedKey}:${i}"]`)?.focus({ preventScroll: true });
+}
+
+/** Edit slots: the total / used numbers in place of the dots. */
+function toggleSlotsEdit() {
+  const card = document.getElementById('slots-card');
+  const btn = document.getElementById('slots-edit-btn');
+  if (!card || !btn) return;
+  const on = card.classList.toggle('editing');
+  btn.setAttribute('aria-expanded', String(on));
+  btn.textContent = on ? 'Done' : 'Edit slots';
+  if (on) document.querySelector('[data-key="slot-1-total"]')?.focus();
+  else renderSpells();
 }
 
 /**

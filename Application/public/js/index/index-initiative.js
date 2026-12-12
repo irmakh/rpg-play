@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 00:50
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -9,13 +9,13 @@ let initEditCharId     = null;
 let initTrackerCollapsed = true;
 let _initDataLoaded    = false;
 
-function getDmPw() {
+async function getDmPw() {
   // Prefer the session master password (DM login)
   const sessionPw = indexMasterPw();
   if (sessionPw) return sessionPw;
   let pw = sessionStorage.getItem('initDmPw') || '';
   if (!pw) {
-    pw = prompt('DM password:') || '';
+    pw = await promptDialog({ title: 'DM password', type: 'password' }) || '';
     if (pw) sessionStorage.setItem('initDmPw', pw);
   }
   return pw;
@@ -49,6 +49,7 @@ function initTogglePanel() {
       renderInitiativeTracker(false);
     }
   }
+  if (typeof phonePanelSync === 'function') phonePanelSync();
 }
 
 // Player-facing identifier for a monster initiative entry: the auto-generated tag
@@ -65,6 +66,7 @@ function renderInitiativeTracker(showBadge = false) {
   const sorted = [...visibleEntries].sort((a, b) => (b.roll || 0) - (a.roll || 0));
   if (showBadge && initTrackerCollapsed && sorted.length > 0) {
     document.getElementById('init-badge').style.display = '';
+    if (typeof phoneBadges === 'function') phoneBadges();
   }
   if (typeof _indexTurnUI === 'function') _indexTurnUI();
   if (sorted.length === 0) {
@@ -220,7 +222,7 @@ function _indexTurnUI() {
 
 function initClear() {
   showConfirm('Clear all initiative entries?', async () => {
-    const pw = getDmPw();
+    const pw = await getDmPw();
     if (!pw) return;
     try {
       const res = await fetch('/api/initiative/clear', {
@@ -300,7 +302,7 @@ async function deleteInitEntry(id) {
     if (charPasswords[currentCharId]) headers['X-Character-Password'] = charPasswords[currentCharId];
     body.charId = currentCharId;
   } else {
-    const pw = getDmPw();
+    const pw = await getDmPw();
     if (!pw) return;
     headers['X-Master-Password'] = pw;
   }

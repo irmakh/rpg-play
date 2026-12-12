@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-17 12:40
+// Written by Irmak Hakman — 2026-12-12 03:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -284,5 +284,50 @@ describe('table-phone.js on a phone', () => {
     ctx.phoneApply();
     expect(body.classList.contains('tbl-phone')).toBe(false);
     expect(tabClasses()).toEqual([]);
+  });
+});
+
+describe('where the phone map opens (v408)', () => {
+  // Two party tokens and a companion; the session is Mira's unless dm is set.
+  function open({ phone = true, dm = false, turn = null, width = 390 } = {}) {
+    const r = load({ phone });
+    runInContext(`
+      tokens = [{ id: 'pet', type: 'companion', own: 1 }, { id: 'mira', type: 'character', own: 1 }, { id: 'gob', type: 'monster' }];
+      var canvasArea = { clientWidth: ${width} }, pans = [];
+      isDM = () => ${dm};
+      function isMyToken(t) { return !!t.own; }
+      function getActiveTurnTokenId() { return ${JSON.stringify(turn)}; }
+      function panToToken(id, instant) { pans.push([id, instant]); }
+    `, r.ctx);
+    r.ctx.renderTokens();
+    return r.ctx;
+  }
+  const pans = ctx => JSON.parse(JSON.stringify(ctx.pans));
+
+  it("opens on the player's own token, at once and only the first time", () => {
+    const ctx = open();
+    ctx.renderTokens();
+    expect(pans(ctx)).toEqual([['mira', true]]);
+  });
+
+  it("prefers the player's companion when it is the companion's turn", () => {
+    expect(pans(open({ turn: 'pet' }))).toEqual([['pet', true]]);
+  });
+
+  it('opens on the active token for the DM, and stays put with no combat', () => {
+    expect(pans(open({ dm: true, turn: 'gob' }))).toEqual([['gob', true]]);
+    expect(pans(open({ dm: true }))).toEqual([]);
+  });
+
+  it('waits while the map has no size (a waiting screen is up)', () => {
+    const ctx = open({ width: 0 });
+    expect(pans(ctx)).toEqual([]);
+    ctx.canvasArea.clientWidth = 390;
+    ctx.renderTokens();
+    expect(pans(ctx)).toEqual([['mira', true]]);
+  });
+
+  it('does nothing on a computer', () => {
+    expect(pans(open({ phone: false }))).toEqual([]);
   });
 });

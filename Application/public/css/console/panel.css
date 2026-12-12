@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-11 13:16 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ============================================================================
@@ -247,14 +247,14 @@ button.p-init-main:active{background:var(--c-surface-hi)}
 .p-chat-log .chat-entry{zoom:1.25;padding:.2rem 0 .2rem .5rem;border-left:2px solid var(--c-rule-hi)}
 .p-chat-log .chat-entry.nat20{border-left-color:var(--c-ok)}
 .p-chat-log .chat-entry.nat1{border-left-color:var(--c-foe)}
-.p-chat-log .ce-sender{font-weight:600;font-size:11px}
+.p-chat-log .ce-sender{font-weight:600;font-size:12px}
 .p-chat-log .ce-total{font-size:15px;font-weight:600;margin-top:1px}
-.p-chat-log .ce-dmg-label{color:var(--c-mute);font-size:11px;margin-bottom:2px}
+.p-chat-log .ce-dmg-label{color:var(--c-mute);font-size:12px;margin-bottom:2px}
 .p-chat-log .ce-dmg-parts{display:flex;flex-direction:column;gap:2px;margin:2px 0 1px}
-.p-chat-log .ce-dmg-row{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px;font-size:11px}
+.p-chat-log .ce-dmg-row{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:8px;font-size:12px}
 .p-chat-log .ce-dmg-dice{color:var(--c-mute);white-space:nowrap}
 .p-chat-log .ce-dmg-rolls{opacity:.75}
-.p-chat-log .ce-dmg-type{color:var(--c-mute);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-chat-log .ce-dmg-type{color:var(--c-mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-chat-log .ce-dmg-val{font-weight:600;font-size:12px;justify-self:end}
 .p-chat-log .chat-html a{color:var(--c-focus)}
 .p-dice{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--c-rule)}

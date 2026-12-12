@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:00
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -144,27 +144,27 @@ function renderDetail(h) {
       <div class="row">
         <div class="field" style="flex:3 1 calc(240px*var(--fs, 1))">
           <label>Title</label>
-          <input id="f-title" value="${esc(h.title)}" maxlength="200" oninput="markDirty()">
+          <input aria-label="Title" id="f-title" value="${esc(h.title)}" maxlength="200" oninput="markDirty()">
         </div>
         <div class="field" style="flex:1 1 calc(120px*var(--fs, 1))">
           <label>Tag</label>
-          <input id="f-tag" value="${esc(h.tag || '')}" maxlength="40" oninput="markDirty()">
+          <input aria-label="Tag" id="f-tag" value="${esc(h.tag || '')}" maxlength="40" oninput="markDirty()">
         </div>
       </div>
       <div class="field">
         <label>Prompt — shown before the check resolves (optional)</label>
-        <textarea id="f-prompt" style="min-height:calc(56px*var(--fs, 1))" maxlength="20000"
+        <textarea aria-label="Prompt — shown before the check resolves (optional)" id="f-prompt" style="min-height:calc(56px*var(--fs, 1))" maxlength="20000"
                   placeholder="You find a weathered stone half-buried in the ash."
                   oninput="markDirty()">${esc(h.promptText || '')}</textarea>
       </div>
       <div class="row">
         <div class="field" style="flex:2 1 calc(180px*var(--fs, 1))">
           <label>Skill check</label>
-          <select id="f-skill" onchange="markDirty()">${skillOpts}</select>
+          <select aria-label="Skill check" id="f-skill" onchange="markDirty()">${skillOpts}</select>
         </div>
         <div class="field" style="flex:1 1 calc(100px*var(--fs, 1))">
           <label>DC (0 = judge by eye)</label>
-          <input type="number" id="f-dc" value="${h.checkDc || 0}" min="0" max="50" oninput="markDirty()">
+          <input aria-label="DC (0 = judge by eye)" type="number" id="f-dc" value="${h.checkDc || 0}" min="0" max="50" oninput="markDirty()">
         </div>
       </div>
       <div class="hint">
@@ -183,7 +183,7 @@ function renderDetail(h) {
         <div class="sect-hdr"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> On success</div>
         <div class="field">
           <label>What they read</label>
-          <textarea id="f-success" maxlength="20000" oninput="markDirty()">${esc(h.successText || '')}</textarea>
+          <textarea aria-label="What they read" id="f-success" maxlength="20000" oninput="markDirty()">${esc(h.successText || '')}</textarea>
         </div>
         ${imgSlot('success', h.successImageMedium, h.successImageUrl)}
       </div>
@@ -191,7 +191,7 @@ function renderDetail(h) {
         <div class="sect-hdr"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> On failure</div>
         <div class="field">
           <label>What they read instead</label>
-          <textarea id="f-fail" maxlength="20000" oninput="markDirty()">${esc(h.failText || '')}</textarea>
+          <textarea aria-label="What they read instead" id="f-fail" maxlength="20000" oninput="markDirty()">${esc(h.failText || '')}</textarea>
         </div>
         ${imgSlot('fail', h.failImageMedium, h.failImageUrl)}
       </div>
@@ -221,7 +221,7 @@ function renderRecipients(h) {
       <tr>
         <td>${esc(charName(r.charId))}</td>
         <td>${rolled
-              ? `<span class="roll-total">${r.rollTotal}</span> <span class="muted" style="font-size:calc(10px * var(--fs, 1))">${esc(r.rollDetail || '')}</span>`
+              ? `<span class="roll-total">${r.rollTotal}</span> <span class="muted" style="font-size:calc(12px * var(--fs, 1))">${esc(r.rollDetail || '')}</span>`
               : '<span class="muted">—</span>'}</td>
         <td><span class="pill ${esc(r.outcome)}">${esc(r.outcome)}</span>${
               r.suggested && r.outcome === 'rolled'

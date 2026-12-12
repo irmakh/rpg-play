@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -17,7 +17,7 @@ function scrollChatLog() {
 function _pmHeaderSuffix(e) {
   if (!e.to) return '';
   const who = e.toName || (e.to === 'dm' ? 'DM' : 'someone');
-  return `<span style="font-size:calc(10px * var(--fs, 1));color:var(--arc);font-weight:normal"> 🔒 → ${esc(who)}</span>`;
+  return `<span style="font-size:calc(12px * var(--fs, 1));color:var(--arc);font-weight:normal"> 🔒 → ${esc(who)}</span>`;
 }
 
 // ── HTML chat messages: what may survive ─────────────────────────────────────
@@ -124,7 +124,7 @@ function appendChatEntry(e) {
       : `<div data-xl-auto style="word-break:break-word;white-space:pre-wrap">${esc(e.message || '')}</div>`;
     div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(2px*var(--fs, 1))">
       <span class="ce-sender">${esc(e.sender || '?')}${_pmHeaderSuffix(e)}</span>
-      <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>
+      <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${time}</span>
     </div>${body}`;
     log.appendChild(div);
     return;
@@ -134,7 +134,7 @@ function appendChatEntry(e) {
     div.className = 'chat-entry chat-spell';
     div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(2px*var(--fs, 1))">
       <span class="ce-sender">${esc(e.sender || '?')}</span>
-      <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>
+      <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${time}</span>
     </div>${chatSpellCardHTML(e)}`;
     log.appendChild(div);
     return;
@@ -152,13 +152,13 @@ function appendChatEntry(e) {
     } else if (e.mimeType && e.mimeType.startsWith('audio/')) {
       mediaEl = `<audio src="${esc(url)}" controls style="max-width:100%;margin-top:calc(6px*var(--fs, 1));display:block"></audio>`;
     } else {
-      mediaEl = `<a href="${esc(url)}" target="_blank" style="display:inline-block;margin-top:calc(6px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));background:var(--slate-hi);border-radius:calc(4px*var(--fs, 1));color:var(--bone);font-size:calc(11px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-paperclip"></use></svg> Open file</a>`;
+      mediaEl = `<a href="${esc(url)}" target="_blank" style="display:inline-block;margin-top:calc(6px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));background:var(--slate-hi);border-radius:calc(4px*var(--fs, 1));color:var(--bone);font-size:calc(13px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-paperclip"></use></svg> Open file</a>`;
     }
-    const cap = e.caption ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">${esc(e.caption)}</div>` : '';
+    const cap = e.caption ? `<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">${esc(e.caption)}</div>` : '';
     div.className = 'chat-entry';
     div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(4px*var(--fs, 1))">
-      <span class="ce-sender">${esc(e.sender || 'DM')} <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);font-weight:normal">media</span></span>
-      <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>
+      <span class="ce-sender">${esc(e.sender || 'DM')} <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash);font-weight:normal">media</span></span>
+      <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${time}</span>
     </div>${mediaEl}${cap}`;
     log.appendChild(div);
     return;
@@ -169,20 +169,20 @@ function appendChatEntry(e) {
   const cls = isNat20 ? ' nat20' : isNat1 ? ' nat1' : '';
   const modStr = e.modifier ? (e.modifier > 0 ? `+${e.modifier}` : `${e.modifier}`) : '';
   const multiStr = e.results && e.results.length > 1
-    ? ` <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash)">[${e.results.join(', ')}]</span>` : '';
+    ? ` <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash)">[${e.results.join(', ')}]</span>` : '';
   const labelStr = e.label ? ` — ${esc(e.label)}` : '';
   const natStr = isNat20 ? ' <span style="color:var(--verdigris)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg> NAT 20!</span>'
                : isNat1  ? ' <span style="color:var(--blood)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-skull"></use></svg> NAT 1</span>' : '';
   const descStr = e.description
-    ? `<div data-xl-auto style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
+    ? `<div data-xl-auto style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
     : '';
   const partsStr = chatDamageParts(e);
   div.className = `chat-entry${cls}`;
   div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(2px*var(--fs, 1))">
     <span class="ce-sender">${esc(e.sender || '?')}</span>
-    <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>
+    <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${time}</span>
   </div>
-  ${partsStr ? '' : `<span style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">${esc(e.dice || '')}${modStr}${labelStr}</span>${multiStr}`}
+  ${partsStr ? '' : `<span style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">${esc(e.dice || '')}${modStr}${labelStr}</span>${multiStr}`}
   ${partsStr}
   <div class="ce-total" style="color:${isNat20 ? 'var(--verdigris)' : isNat1 ? 'var(--blood)' : 'var(--bone)'}">${e.total}${natStr}</div>${descStr}`;
   log.appendChild(div);

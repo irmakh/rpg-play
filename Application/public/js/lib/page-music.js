@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-17 14:20
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -231,7 +231,7 @@ function pgmStyle() {
     '.pgm-chip[hidden]{display:none}',
     '.pgm-chip .lt-icon{width:16px;height:16px;flex:none;color:var(--arc,#e0a93f)}',
     '.pgm-chip .pgm-name{overflow:hidden;text-overflow:ellipsis;min-width:0}',
-    '.pgm-chip .pgm-state{color:var(--ash,#8c9ab3);font-size:11px}',
+    '.pgm-chip .pgm-state{color:var(--ash,#8c9ab3);font-size:12px}',
     '.pgm-chip.pgm-blocked{border-color:var(--arc,#e0a93f);color:var(--arc,#e0a93f);animation:pgm-pulse 1.6s ease-in-out infinite}',
     '@keyframes pgm-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--arc,#e0a93f) 30%,transparent)}}',
     '.pgm-chip.pgm-float{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;box-shadow:0 4px 14px #0009}',

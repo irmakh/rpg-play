@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-10-15 14:25 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Handout manager — master-detail, same palette and proportions as treasury.css. */
@@ -33,14 +33,14 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
 .ho-thumb img{width:100%;height:100%;object-fit:cover}
 .ho-meta{flex:1 1 auto;min-width:0}
 .ho-name{font-size:calc(13px * var(--fs, 1));font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ho-sub{font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1))}
+.ho-sub{font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1))}
 
 /* ── Detail ───────────────────────────────────────────────────────────────── */
 .detail-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px*var(--fs, 1));color:var(--ash);text-align:center}
 .detail-empty .big{font-size:calc(36px * var(--fs, 1));opacity:.4}
 .sect{background:var(--slate);border:1px solid var(--rule);border-radius:calc(9px*var(--fs, 1));padding:calc(14px*var(--fs, 1));margin-bottom:calc(14px*var(--fs, 1))}
 .sect-hdr{
-  font-size:calc(10px * var(--fs, 1));color:var(--bone);
+  font-size:calc(12px * var(--fs, 1));color:var(--bone);
   background:var(--wash);border-top:1px solid var(--rule-hi);
   margin:calc(-14px*var(--fs, 1)) calc(-14px*var(--fs, 1)) calc(12px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(14px*var(--fs, 1));border-radius:calc(8px*var(--fs, 1)) calc(8px*var(--fs, 1)) 0 0;
   display:flex;align-items:center;gap:calc(8px*var(--fs, 1));
@@ -50,7 +50,7 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
 @media (max-width:1000px){.two-col{grid-template-columns:1fr}}
 
 .field{margin-bottom:calc(10px*var(--fs, 1))}
-label{display:block;font-size:calc(10px * var(--fs, 1));color:var(--bone);margin-bottom:calc(4px*var(--fs, 1))}
+label{display:block;font-size:calc(12px * var(--fs, 1));color:var(--bone);margin-bottom:calc(4px*var(--fs, 1))}
 input,select,textarea{width:100%;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(9px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));font-family:inherit}
 textarea{resize:vertical;min-height:calc(96px*var(--fs, 1));line-height:1.5}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--arc);background:var(--slate-hi)}
@@ -61,7 +61,7 @@ select option{background:var(--slate-hi)}
 .btn{padding:calc(7px*var(--fs, 1)) calc(13px*var(--fs, 1));background:var(--bone);border:none;color:var(--ink);border-radius:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));font-weight:bold;cursor:pointer;letter-spacing:.4px;font-family:inherit}
 .btn:hover{background:var(--arc-hi)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.sm{padding:calc(4px*var(--fs, 1)) calc(9px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))}
+.btn.sm{padding:calc(4px*var(--fs, 1)) calc(9px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))}
 .btn.ghost{background:transparent;border:1px solid var(--rule-hi);color:var(--ash)}
 .btn.ghost:hover{background:var(--wash);color:var(--bone)}
 .btn.danger{background:transparent;border:1px solid color-mix(in srgb, var(--blood) 33%, transparent);color:var(--blood)}
@@ -77,27 +77,27 @@ select option{background:var(--slate-hi)}
 }
 .img-slot:hover{border-color:var(--bone)}
 .img-slot img{max-width:100%;max-height:calc(220px*var(--fs, 1));display:block}
-.img-slot .ph{color:var(--ash);font-size:calc(11px * var(--fs, 1));text-align:center;padding:calc(14px*var(--fs, 1))}
+.img-slot .ph{color:var(--ash);font-size:calc(12px * var(--fs, 1));text-align:center;padding:calc(14px*var(--fs, 1))}
 .img-clear{position:absolute;top:calc(5px*var(--fs, 1));right:calc(5px*var(--fs, 1))}
 
 /* ── Recipients ───────────────────────────────────────────────────────────── */
 table.recips{width:100%;border-collapse:collapse;font-size:calc(12px * var(--fs, 1))}
 table.recips th{
-  text-align:left;font-size:calc(10px * var(--fs, 1));color:var(--bone);
+  text-align:left;font-size:calc(12px * var(--fs, 1));color:var(--bone);
   padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));border-bottom:1px solid var(--rule);font-weight:600;
 }
 table.recips td{padding:calc(6px*var(--fs, 1)) calc(7px*var(--fs, 1));border-bottom:1px solid var(--rule);vertical-align:middle}
 table.recips tr:last-child td{border-bottom:none}
 .roll-total{font-weight:bold;font-size:calc(14px * var(--fs, 1))}
-.pill{display:inline-block;padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(20px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));font-weight:bold;letter-spacing:.4px}
+.pill{display:inline-block;padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(20px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));font-weight:bold;letter-spacing:.4px}
 .pill.pending{background:#ffffff11;color:var(--ash)}
 .pill.rolled{background:var(--arc-fill);color:var(--arc)}
 .pill.success{background:color-mix(in srgb, var(--verdigris) 13%, transparent);color:var(--verdigris)}
 .pill.fail{background:color-mix(in srgb, var(--blood) 13%, transparent);color:var(--blood)}
-.suggest{font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-left:calc(6px*var(--fs, 1))}
+.suggest{font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-left:calc(6px*var(--fs, 1))}
 .muted{color:var(--ash)}
-.hint{font-size:calc(11px * var(--fs, 1));color:var(--ash);line-height:1.5;margin-top:calc(8px*var(--fs, 1))}
-.status{font-size:calc(11px * var(--fs, 1));min-height:calc(15px*var(--fs, 1));margin-left:calc(8px*var(--fs, 1))}
+.hint{font-size:calc(12px * var(--fs, 1));color:var(--ash);line-height:1.5;margin-top:calc(8px*var(--fs, 1))}
+.status{font-size:calc(12px * var(--fs, 1));min-height:calc(15px*var(--fs, 1));margin-left:calc(8px*var(--fs, 1))}
 .status.ok{color:var(--verdigris)}
 .status.err{color:var(--blood)}
 
@@ -132,8 +132,8 @@ table.recips tr:last-child td{border-bottom:none}
   border-radius:calc(4px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(9px*var(--fs, 1));font:inherit;font-size:calc(13px * var(--fs, 1));
 }
 .dlg-input:focus{outline:none;border-color:var(--arc)}
-.dlg-lbl{display:flex;align-items:center;gap:calc(6px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));color:var(--bone);margin-bottom:calc(5px*var(--fs, 1))}
-.dlg-err{font-size:calc(11px * var(--fs, 1));color:var(--blood);min-height:calc(15px*var(--fs, 1));margin-top:calc(7px*var(--fs, 1))}
+.dlg-lbl{display:flex;align-items:center;gap:calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--bone);margin-bottom:calc(5px*var(--fs, 1))}
+.dlg-err{font-size:calc(12px * var(--fs, 1));color:var(--blood);min-height:calc(15px*var(--fs, 1));margin-top:calc(7px*var(--fs, 1))}
 
 /* Character picker */
 .dlg-chars{max-height:calc(230px*var(--fs, 1));overflow-y:auto;border:1px solid var(--rule);border-radius:calc(5px*var(--fs, 1))}
@@ -146,5 +146,5 @@ table.recips tr:last-child td{border-bottom:none}
 .dlg-char input{cursor:pointer;width:calc(16px*var(--fs, 1));height:calc(16px*var(--fs, 1));accent-color:var(--arc);flex:0 0 auto}
 .dlg-char.has{opacity:.55;cursor:default}
 .dlg-char.has:hover{background:transparent}
-.dlg-char-has{margin-left:auto;font-size:calc(9px * var(--fs, 1));color:var(--ash);font-style:italic}
+.dlg-char-has{margin-left:auto;font-size:calc(12px * var(--fs, 1));color:var(--ash);font-style:italic}
 .dlg-bulk{margin-left:auto;display:flex;gap:calc(4px*var(--fs, 1))}

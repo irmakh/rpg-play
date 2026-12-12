@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -109,7 +109,7 @@ function _applyLists(d, which) {
     rows.forEach(r => {
       const tr = document.createElement('tr');
       if (r[4]) tr.dataset.itemId = r[4];
-      tr.innerHTML = `<td><input type="text" value="${esc(r[0])}"></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" value="${esc(r[1])}" style="width:calc(46px*var(--fs, 1))"><button class="roll-btn" onclick="rollWeaponAtk(this)" title="Roll attack"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" value="${esc(r[2])}"><button class="roll-btn" onclick="rollWeaponDmg(this)" title="Roll damage"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><input type="text" value="${esc(r[3]||'')}" ></td><td><button class="del-btn" onclick="delRow(this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></td>`;
+      tr.innerHTML = `<td><input type="text" aria-label="Weapon name" value="${esc(r[0])}"></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" aria-label="Attack bonus" value="${esc(r[1])}" style="width:calc(46px*var(--fs, 1))"><button class="roll-btn" onclick="rollWeaponAtk(this)" title="Roll attack"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" aria-label="Damage" value="${esc(r[2])}"><button class="roll-btn" onclick="rollWeaponDmg(this)" title="Roll damage"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><input type="text" aria-label="Notes" value="${esc(r[3]||'')}" ></td><td><button class="del-btn" onclick="delRow(this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></td>`;
       tbl.appendChild(tr);
     });
   }
@@ -255,7 +255,8 @@ function applyPartial(keys, d) {
   if (typeof ftSheetRefresh === 'function') ftSheetRefresh();   // feature chips (feature-info.js)
   // Sorcery points or Innate Sorcery changed elsewhere (a cast on the map, a
   // round passing in combat): the Sorcery Points card shows it (v405).
-  if (keys.some(k => /^(sorc-|innate-)/.test(k)) && typeof updateClassCards === 'function') updateClassCards();
+  // The same for a spell slot spent on the map: its dot empties (v411).
+  if (keys.some(k => /^(sorc-|innate-|slot-|pact-)/.test(k)) && typeof updateClassCards === 'function') updateClassCards();
 }
 
 // ── API + Password state ───────────────────────────────────────────────────────
@@ -670,7 +671,12 @@ async function ncConfirm() {
       }
     } catch {}
     if (existing) {
-      const update = confirm(`A character named "${name}" already exists.\n\nOK — Update that character with the imported data.\nCancel — Create a new separate copy.`);
+      const update = await confirmDialog({
+        title: `A character named "${name}" already exists`,
+        message: 'Update that character with the imported data, or keep it and create a separate copy?',
+        confirmText: 'Update it', cancelText: 'Create a copy', dismissValue: null,
+      });
+      if (update === null) { setStatus('Import cancelled.', false); return; }
       if (update) {
         try {
           const headers = { 'Content-Type': 'application/json' };
@@ -687,7 +693,7 @@ async function ncConfirm() {
         } catch (e) { setStatus('Failed to update character', true); }
         return;
       }
-      // Cancel → fall through and create a new separate copy below.
+      // Create a copy → fall through and create a new separate copy below.
     }
   }
 

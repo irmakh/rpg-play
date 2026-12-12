@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-03 23:30 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Waiting screen manager — same palette and proportions as handouts.css. */
@@ -25,21 +25,21 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
 .card.active{border-color:var(--arc);box-shadow:0 0 0 1px var(--arc) inset}
 .thumb{position:relative;flex:0 0 auto;height:calc(132px*var(--fs, 1));background:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .noimg{font-size:calc(11px * var(--fs, 1));color:var(--ash);text-align:center;padding:calc(10px*var(--fs, 1));line-height:1.6}
+.thumb .noimg{font-size:calc(12px * var(--fs, 1));color:var(--ash);text-align:center;padding:calc(10px*var(--fs, 1));line-height:1.6}
 .thumb:hover .overlay{opacity:1}
 .overlay{position:absolute;inset:0;background:rgba(5,6,12,.62);color:var(--bone);display:flex;align-items:center;justify-content:center;font-size:calc(12px * var(--fs, 1));opacity:0;transition:opacity .12s}
-.badge{position:absolute;top:calc(7px*var(--fs, 1));right:calc(7px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));background:var(--bone);color:var(--slate)}
+.badge{position:absolute;top:calc(7px*var(--fs, 1));right:calc(7px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--bone);color:var(--slate)}
 
 .card-body{padding:calc(9px*var(--fs, 1)) calc(11px*var(--fs, 1));display:flex;flex-direction:column;gap:calc(7px*var(--fs, 1))}
 .card-body input{width:100%;background:var(--ink);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(5px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));font-family:inherit}
 .card-body input:focus{outline:none;border-color:var(--arc)}
-.card-body .lbl{font-size:calc(10px * var(--fs, 1));color:var(--ash);letter-spacing:.6px}
+.card-body .lbl{font-size:calc(12px * var(--fs, 1));color:var(--ash);letter-spacing:.6px}
 .card-actions{display:flex;gap:calc(6px*var(--fs, 1));flex-wrap:wrap;padding:0 calc(11px*var(--fs, 1)) calc(11px*var(--fs, 1))}
 .card-actions .btn{flex:1;min-width:0}
 
 .btn{background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(11px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s}
 .btn:hover{background:var(--slate-hi);border-color:var(--bone)}
-.btn.sm{padding:calc(4px*var(--fs, 1)) calc(9px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))}
+.btn.sm{padding:calc(4px*var(--fs, 1)) calc(9px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))}
 .btn.ghost{background:transparent}
 .btn.primary{background:var(--bone);border-color:var(--bone);color:var(--slate);font-weight:600}
 .btn.primary:hover{background:var(--arc-hi)}
@@ -47,7 +47,7 @@ body{font-family:'Segoe UI',sans-serif;background:var(--ink);color:var(--bone);d
 .btn.danger:hover{background:color-mix(in srgb, var(--blood) 9%, transparent);border-color:var(--blood)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 
-.status{font-size:calc(11px * var(--fs, 1));color:var(--ash);min-height:calc(14px*var(--fs, 1));padding:0 calc(11px*var(--fs, 1)) calc(9px*var(--fs, 1))}
+.status{font-size:calc(12px * var(--fs, 1));color:var(--ash);min-height:calc(14px*var(--fs, 1));padding:0 calc(11px*var(--fs, 1)) calc(9px*var(--fs, 1))}
 .status.err{color:var(--blood)}
 .status.ok{color:var(--verdigris)}
 

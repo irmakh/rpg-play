@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -117,11 +117,11 @@ async function saveField(id, field, value) {
 async function removeScreen(id) {
   const rec = screens.find(s => s.id === id);
   const warn = id === activeId
-    ? 'This screen is showing right now. Deleting it brings the players back to the map.\n\n'
+    ? 'This screen is showing right now. Deleting it brings the players back to the map.'
     : '';
   // Asked first, and still Undo on the notice (v384). Undo brings the screen
   // and its image back, but not the players onto it.
-  if (!confirm(`${warn}Delete "${rec?.name || 'this screen'}"?`)) return;
+  if (!await confirmDialog({ title: `Delete "${rec?.name || 'this screen'}"?`, message: warn, confirmText: 'Delete', danger: true })) return;
   try {
     const r = await fetch('/api/waiting-screens/' + encodeURIComponent(id), {
       method: 'DELETE', headers: H(),

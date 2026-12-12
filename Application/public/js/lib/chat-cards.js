@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 23:05
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -40,7 +40,7 @@ function chatCardHTML({ name, meta, text, html, lk } = {}) {
       + `</div>`;
   }
   let body = `<strong>${esc(name || '')}</strong>`;
-  if (parts.length) body += `<div style="font-size:calc(10px * var(--fs, 1));opacity:.7;margin-top:1px">${esc(parts.join(' · '))}</div>`;
+  if (parts.length) body += `<div style="font-size:calc(12px * var(--fs, 1));opacity:.7;margin-top:1px">${esc(parts.join(' · '))}</div>`;
   if (descHtml) body += `<div style="margin-top:calc(4px*var(--fs, 1))">${descHtml}</div>`;
   return body;
 }

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 20:40
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -43,12 +43,12 @@ function renderInitiativeTracker(showBadge) {
       : esc(eDisplayName);
     const canEdit  = isDM() || !e.monsterId;
     const rollHtml = canEdit
-      ? `<input type="number" class="init-roll-input" value="${esc(e.roll)}" data-id="${esc(e.id)}" data-monster="${e.monsterId ? '1' : ''}"
-           style="width:calc(36px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(3px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));font-weight:bold;text-align:center"
+      ? `<input type="number" aria-label="Initiative of ${esc(eDisplayName)}" class="init-roll-input" value="${esc(e.roll)}" data-id="${esc(e.id)}" data-monster="${e.monsterId ? '1' : ''}"
+           style="width:calc(36px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(3px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));font-weight:bold;text-align:center"
            onchange="updateInitRoll(this)" onclick="event.stopPropagation()">`
       : `<span class="init-row-roll">${e.roll}</span>`;
     const delHtml  = isDM()
-      ? `<button class="btn sm danger" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));line-height:1.2;margin-left:calc(4px*var(--fs, 1))" onclick="event.stopPropagation();removeInitEntry('${escJs(e.id)}')" title="Remove from initiative"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>`
+      ? `<button class="btn sm danger init-del" aria-label="Remove ${esc(eDisplayName)} from initiative" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));line-height:1.2;margin-left:calc(4px*var(--fs, 1))" onclick="event.stopPropagation();removeInitEntry('${escJs(e.id)}')" title="Remove from initiative"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>`
       : '';
     const clickAttr = canView ? `onclick="viewInitEntry('${escJs(e.id)}')"` : '';
 
@@ -70,7 +70,10 @@ function renderInitiativeTracker(showBadge) {
         if (ac !== null) statParts.push(`AC ${ac}`);
         if (cur !== null && max !== null) statParts.push(`<span style="color:${hpColor}">${cur}/${max}</span>`);
       }
-      const statsHtml   = statParts.length ? `<div class="init-meta-stats">${statParts.join(' · ')}</div>` : '';
+      // v408: "On deck" and the A · BA · R marks share the second line, so the
+      // name keeps the whole first one.
+      const statsHtml   = (statParts.length || deckHtml)
+        ? `<div class="init-meta-stats">${statParts.length ? `<span>${statParts.join(' · ')}</span>` : ''}${deckHtml}</div>` : '';
       const curBorder   = isCur ? ' init-cur-portrait' : '';
       const avatarHtml  = portrait
         ? `<img class="init-avatar${curBorder}" src="${esc(portrait)}" alt="">`
@@ -78,7 +81,7 @@ function renderInitiativeTracker(showBadge) {
       return `<div class="init-row${isCur ? ' init-cur' : ''}${isViewing ? ' init-viewing' : ''}" ${clickAttr}>
         ${avatarHtml}
         <div class="init-meta">
-          <div class="init-meta-name">${nameHtml}${deckHtml}</div>
+          <div class="init-meta-name" title="${esc(eDisplayName)}">${nameHtml}</div>
           ${statsHtml}
         </div>
         ${rollHtml}
@@ -391,7 +394,7 @@ async function removeInitEntry(id) {
   const entry = initData.entries?.find(e => e.id === id);
   if (!entry || !isDM()) return;
   // Asked first, and still Undo on the notice (v384).
-  if (!confirm(`Remove "${entry.name}" from initiative?`)) return;
+  if (!await confirmDialog({ title: `Remove "${entry.name}" from initiative?`, confirmText: 'Remove', danger: true })) return;
   if (_sideViewInitId === id) _sideViewInitId = null;
   try {
     const res = await fetch(`/api/initiative/entries/${id}`, {

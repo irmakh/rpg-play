@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-11 12:40 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
@@ -31,7 +32,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg> </div>
     <h2>Spells</h2>
     <p>Enter master password to manage the spell library.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>

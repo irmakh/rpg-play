@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -61,7 +61,7 @@ function requesterLine(item) {
   // Contested loot is worth pointing at — that is the whole reason the names
   // are on screen rather than hidden in the DM's queue.
   const color = count > 1 ? 'var(--bone)' : 'var(--ash)';
-  return `<div style="font-size:calc(10px * var(--fs, 1));color:${color};margin-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg> ${esc(names)}</div>`;
+  return `<div style="font-size:calc(12px * var(--fs, 1));color:${color};margin-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg> ${esc(names)}</div>`;
 }
 
 // ── Wallet ───────────────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ function renderTreasuryItems() {
 
   const list = treasurySeg === 'shop' ? treasuryData.shop : treasuryData.loot;
   if (list.length === 0) {
-    body.innerHTML = `<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">${
+    body.innerHTML = `<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">${
       treasurySeg === 'shop' ? 'The shop is empty.' : 'No loot available yet.'}</div>`;
     return;
   }
@@ -210,13 +210,13 @@ function renderTreasuryItems() {
         ${isUnidentified(item)
           ? unidentifiedHTML()
           : item.description
-            ? `<div data-xl style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(item.description)}</div>`
+            ? `<div data-xl style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(item.description)}</div>`
             : ''}
         ${bonuses ? `<div class="shop-item-bonuses" style="margin-top:calc(2px*var(--fs, 1))">${esc(bonuses)}</div>` : ''}
       </div>
-      ${claimed ? '<span style="font-size:calc(10px * var(--fs, 1));color:var(--verdigris);flex-shrink:0;padding-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> Claimed</span>' : ''}
+      ${claimed ? '<span style="font-size:calc(12px * var(--fs, 1));color:var(--verdigris);flex-shrink:0;padding-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> Claimed</span>' : ''}
       ${requested
-        ? `<span style="font-size:calc(10px * var(--fs, 1));color:var(--bone);flex-shrink:0;padding-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-hourglass"></use></svg> Requested</span>
+        ? `<span style="font-size:calc(12px * var(--fs, 1));color:var(--bone);flex-shrink:0;padding-top:calc(2px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-hourglass"></use></svg> Requested</span>
            <button class="add-btn" style="width:auto;padding:calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1));margin:0;flex-shrink:0"
                    onclick="withdrawLootRequest('${escJs(item.id)}')" title="Take your name off this item">Withdraw</button>`
         : `<button class="add-btn" style="width:auto;padding:calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1));margin:0;flex-shrink:0"
@@ -285,7 +285,7 @@ function openTreasuryDetail(id) {
     const names = requesterNames(item);
     html += `<div style="margin-top:calc(10px*var(--fs, 1))"><div class="lbl" style="margin-bottom:calc(4px*var(--fs, 1))">Requested by</div>
       <div style="font-size:calc(12px * var(--fs, 1));color:${names ? 'var(--bone)' : 'var(--ash)'}">${names ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-users"></use></svg> ' + esc(names) : 'Nobody yet.'}</div>
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">The DM decides who receives it.</div></div>`;
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">The DM decides who receives it.</div></div>`;
     document.getElementById('shop-detail-body').innerHTML = html;
   }
 
@@ -359,7 +359,7 @@ function renderTreasuryCart() {
   if (treasurySeg === 'shop') {
     btn.textContent = 'Purchase All';
     if (shopCart.length === 0) {
-      body.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">Cart is empty — click "+ Cart" on items above.</div>';
+      body.innerHTML = '<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">Cart is empty — click "+ Cart" on items above.</div>';
       totalEl.textContent = '';
       btn.disabled = true;
       return;
@@ -382,7 +382,7 @@ function renderTreasuryCart() {
   btn.textContent = 'Ask the DM';
   totalEl.textContent = '';
   if (lootCart.length === 0) {
-    body.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">Nothing selected — click "+ Select" on items above. The DM decides who gets what.</div>';
+    body.innerHTML = '<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">Nothing selected — click "+ Select" on items above. The DM decides who gets what.</div>';
     btn.disabled = true;
     return;
   }
@@ -461,7 +461,7 @@ function renderClaimedLoots() {
   const body = document.getElementById('claimed-loots-body');
   if (!body) return;
   if (!claimedLoots || claimedLoots.length === 0) {
-    body.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">No loots claimed yet.</div>';
+    body.innerHTML = '<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">No loot claimed yet.</div>';
     return;
   }
   body.innerHTML = claimedLoots.map((l, i) => `<div style="padding:calc(6px*var(--fs, 1)) 0;display:flex;align-items:flex-start;gap:calc(8px*var(--fs, 1));${i < claimedLoots.length - 1 ? 'border-bottom:1px solid var(--rule)' : ''}">
@@ -470,7 +470,7 @@ function renderClaimedLoots() {
       ${l.descVisible === false
         ? unidentifiedHTML()
         : l.description
-          ? `<div data-xl style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(l.description)}</div>`
+          ? `<div data-xl style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1));white-space:pre-wrap">${esc(l.description)}</div>`
           : ''}
     </div>
     <button class="del-btn" onclick="removeLoot(${i})" title="Remove loot"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>

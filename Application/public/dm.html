@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-04 02:20 -->
+<!-- Written by Irmak Hakman — 2026-12-12 05:42 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/dm.css">
@@ -30,7 +32,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> </div>
     <h2>DM Panel</h2>
     <p>Enter master password to access the DM controls.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>
@@ -58,8 +60,18 @@
 
   <div id="status-msg"></div>
 
-  <!-- New campaign: ticks itself off from real data (js/dm.js loadSetupChecklist) -->
-  <section id="setup-checklist" class="setup-checklist" hidden aria-labelledby="setup-title"></section>
+  <!-- What needs the DM now (js/dm-overview.js): the running combat, the party,
+       and who is waiting for an answer. The links to the pages come after. -->
+  <section id="ov-combat" class="ov-card ov-combat" aria-label="Combat"></section>
+  <div class="ov-cols">
+    <section id="ov-party" class="ov-card" aria-labelledby="ov-party-h"><h2 id="ov-party-h">Party</h2><div id="ov-party-list" class="ov-empty">Loading</div></section>
+    <section class="ov-card" aria-labelledby="ov-wait-h">
+      <h2 id="ov-wait-h">Waiting for you</h2>
+      <div id="ov-asks" class="ov-empty">Loading</div>
+      <!-- A new campaign's next step, one line (js/dm.js loadSetupChecklist) -->
+      <div id="setup-checklist" class="setup-line" hidden></div>
+    </section>
+  </div>
 
   <!-- Navigation links -->
     <!-- Ten equal-weight destinations in one wrapping flexbox came out ragged
@@ -72,8 +84,15 @@
         <a href="/table.html" class="nav-link">
           <span class="nav-icon"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-map"></use></svg></span>
           <div>
-            <div class="nav-title">Tactical Map</div>
+            <div class="nav-title">Table</div>
             <span class="nav-label">Run combat on the grid</span>
+          </div>
+        </a>
+        <a href="scenes.html" class="nav-link">
+          <span class="nav-icon"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg></span>
+          <div>
+            <div class="nav-title">Scenes</div>
+            <span class="nav-label">Map, music and screen in one switch</span>
           </div>
         </a>
         <a href="waiting-screens.html" class="nav-link">
@@ -126,14 +145,14 @@
         <a href="events.html" class="nav-link">
           <span class="nav-icon"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg></span>
           <div>
-            <div class="nav-title">Events</div>
-            <span class="nav-label">Calendar, travel and results</span>
+            <div class="nav-title">Calendar</div>
+            <span class="nav-label">Events, weather and travel</span>
           </div>
         </a>
       </div>
     </section>
     <section class="nav-group">
-      <h2 class="nav-group-label">Manage</h2>
+      <h2 class="nav-group-label">Campaign</h2>
       <div class="nav-links">
         <a href="/index.html" class="nav-link">
           <span class="nav-icon"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg></span>
@@ -154,6 +173,13 @@
           <div>
             <div class="nav-title">Music Library</div>
             <span class="nav-label">Upload sounds, edit playlists</span>
+          </div>
+        </a>
+        <a href="stories.html" class="nav-link">
+          <span class="nav-icon"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-document"></use></svg></span>
+          <div>
+            <div class="nav-title">Stories</div>
+            <span class="nav-label">Illustrated recaps of your sessions</span>
           </div>
         </a>
       </div>
@@ -185,12 +211,12 @@
       </div>
       <div class="field" style="margin-top:calc(10px*var(--fs, 1));display:none" id="media-caption-row">
         <label class="lbl">Caption (optional)</label>
-        <input type="text" id="media-caption" placeholder="Add a caption…" maxlength="120">
+        <input aria-label="Caption (optional)" type="text" id="media-caption" placeholder="Add a caption…" maxlength="120">
       </div>
       <div style="display:flex;gap:calc(8px*var(--fs, 1));align-items:center;margin-top:calc(8px*var(--fs, 1))">
         <button class="btn primary" id="media-share-btn" onclick="shareMedia()" style="display:none"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg> Share to Chat</button>
         <button class="btn" id="media-clear-btn" onclick="clearMedia()" style="display:none"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> Clear</button>
-        <span id="media-status" style="font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></span>
+        <span id="media-status" style="font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></span>
       </div>
     </div>
   </div>
@@ -201,12 +227,12 @@
     <div class="cb">
       <div class="chat-log" id="chat-log"></div>
       <div class="chat-input-row">
-        <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
-        <input type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
+        <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
+        <input aria-label="Chat message" type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
         <button class="dice-btn chat-send-btn" onclick="sendChatInput()">Send</button>
       </div>
       <div style="margin-top:calc(6px*var(--fs, 1))">
-        <button class="btn" onclick="clearChat()" style="color:var(--blood);border-color:var(--blood);font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1))" title="Clear all chat messages"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Clear Chat</button>
+        <button class="btn" onclick="clearChat()" style="color:var(--blood);border-color:var(--blood);font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1))" title="Clear all chat messages"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Clear Chat</button>
       </div>
     </div>
   </div>
@@ -220,13 +246,13 @@
     <div class="modal-body">
       <div class="field">
         <label class="lbl">NPC Name *</label>
-        <input type="text" id="npc-name" placeholder="Goblin, Boss, etc.">
+        <input aria-label="NPC Name" type="text" id="npc-name" placeholder="Goblin, Boss, etc.">
       </div>
       <div class="field">
         <label class="lbl">Initiative Bonus</label>
-        <input type="number" id="npc-bonus" value="0" min="-10" max="30">
+        <input aria-label="Initiative Bonus" type="number" id="npc-bonus" value="0" min="-10" max="30">
       </div>
-      <div id="npc-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
+      <div id="npc-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeAddNpcModal()">Cancel</button>
@@ -242,13 +268,13 @@
     <div class="modal-body">
       <div class="field">
         <label class="lbl">Name *</label>
-        <input type="text" id="edit-name" placeholder="Name">
+        <input aria-label="Name" type="text" id="edit-name" placeholder="Name">
       </div>
       <div class="field">
         <label class="lbl">Roll</label>
-        <input type="number" id="edit-roll" min="-10" max="50">
+        <input aria-label="Roll" type="number" id="edit-roll" min="-10" max="50">
       </div>
-      <div id="edit-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
+      <div id="edit-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeEditModal()">Cancel</button>
@@ -321,7 +347,7 @@
         <button class="btn success" id="arc-dl-btn" onclick="downloadArchive('records')" style="width:100%"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg> Download Records (.tar.gz)</button>
         <button class="btn" id="arc-img-btn" onclick="downloadArchive('images')" style="width:100%"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-image"></use></svg> Download Images (.tar.gz)</button>
       </div>
-      <p style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin:calc(8px*var(--fs, 1)) 0 0">
+      <p style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin:calc(8px*var(--fs, 1)) 0 0">
         Both downloads follow the ticks above: the images archive carries the pictures, portraits, maps and sound files that the selected sections refer to.
       </p>
       <div id="arc-status" style="margin-top:calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));min-height:calc(18px*var(--fs, 1));color:var(--ash)"></div>
@@ -370,6 +396,7 @@
 <script src="/js/lib/translate.js" defer></script>
 <script src="/js/lib/lookup-card.js" defer></script>
 <script src="/js/lib/modal-guard.js" defer></script>
+<script src="/js/dm-overview.js" defer></script>
 <script src="/js/dm.js" defer></script>
 </body>
 </html>

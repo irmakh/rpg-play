@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-07 02:40 */
+/* Written by Irmak Hakman — 2026-12-12 05:10 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ── Table screen: ease of use ──────────────────────────────────────────────
@@ -32,7 +32,7 @@
   border:1px solid var(--rule);
   border-radius:var(--r-full);
   color:var(--ash);
-  font-size:calc(11px * var(--fs, 1));
+  font-size:calc(13px * var(--fs, 1));
   line-height:1.5;
   backdrop-filter:blur(6px);
 }
@@ -66,7 +66,7 @@
   box-shadow:var(--cast);
 }
 .ux-pop[hidden]{display:none}
-.ux-pop-lbl{padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1)) calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
+.ux-pop-lbl{padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1)) calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
 .ux-pop-sep{height:1px;margin:calc(4px*var(--fs, 1)) 0;background:var(--rule)}
 .ux-pop-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:calc(6px*var(--fs, 1)) calc(6px*var(--fs, 1)) calc(2px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--bone);cursor:pointer}
 .ux-pop .rp-dice-mode{align-self:flex-start;margin:0 calc(6px*var(--fs, 1))}
@@ -128,7 +128,7 @@ html.lamplit #toolbar #btn-dice-opts[data-mode="norm"]{color:var(--arc)}
 #ux-hp-input:focus{outline:none;border-color:var(--arc)}
 .ux-ctx-hp input.ux-bad,
 #ux-hp-input.ux-bad{border-color:var(--blood)}
-html.lamplit .mctx .ux-ctx-hp .btn{min-height:calc(26px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))}
+html.lamplit .mctx .ux-ctx-hp .btn{min-height:calc(26px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))}
 html.lamplit .mctx .ux-ctx-item{
   display:flex;align-items:center;justify-content:flex-start;gap:var(--s2);
   width:100%;min-height:calc(28px*var(--fs, 1));
@@ -138,7 +138,7 @@ html.lamplit .mctx .ux-ctx-item{
 html.lamplit .mctx .ux-ctx-item .lt-icon:last-child{margin-left:auto}
 .ux-ctx-conds{margin:calc(6px*var(--fs, 1)) 0 calc(4px*var(--fs, 1))}
 .ux-ctx-conds[hidden]{display:none}
-html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))}
+html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))}
 
 /* ── Quick damage box ── */
 #ux-hp-box{
@@ -151,9 +151,9 @@ html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px
   box-shadow:var(--cast);
 }
 #ux-hp-box[hidden]{display:none}
-.ux-hp-name{margin-bottom:calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux-hp-name{margin-bottom:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ux-hp-input{width:100%;padding:calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(18px * var(--fs, 1));text-align:center}
-.ux-hp-help{margin-top:calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));color:var(--ash);text-align:center}
+.ux-hp-help{margin-top:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);text-align:center}
 
 /* ── Hover summary ── */
 #ux-hover{
@@ -172,9 +172,9 @@ html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px
 /* The token's picture: the one part of the card that takes the pointer, so it
    can be clicked open in full (uxViewPicture). */
 .ux-hv-pic{display:block;width:100%;max-height:calc(180px*var(--fs, 1));object-fit:contain;margin-bottom:calc(6px*var(--fs, 1));border-radius:var(--r-sm);background:var(--sunken);pointer-events:auto;cursor:zoom-in}
-.ux-hv-kind{font-size:calc(9px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
+.ux-hv-kind{font-size:calc(12px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
 .ux-hv-name{font-weight:700;word-break:break-word}
-.ux-hv-sub{font-size:calc(10px * var(--fs, 1));color:var(--ash)}
+.ux-hv-sub{font-size:calc(12px * var(--fs, 1));color:var(--ash)}
 .ux-hv-bar{height:calc(4px*var(--fs, 1));margin:calc(6px*var(--fs, 1)) 0 calc(4px*var(--fs, 1));background:var(--sunken);border-radius:calc(2px*var(--fs, 1));overflow:hidden}
 .ux-hv-bar > div{height:100%}
 .ux-hv-row{display:flex;justify-content:space-between;gap:var(--s3);line-height:1.6}
@@ -182,23 +182,23 @@ html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px
 .ux-hv-row b{color:var(--arc)}
 .ux-hv-row i{font-style:normal;font-weight:400;color:var(--ash)}
 .ux-hv-conds{display:flex;flex-wrap:wrap;gap:calc(3px*var(--fs, 1));margin-top:calc(5px*var(--fs, 1))}
-.ux-hv-conds span{padding:0 calc(5px*var(--fs, 1));border-radius:calc(2px*var(--fs, 1));background:rgba(255,140,0,.92);color:#000;font-size:calc(10px * var(--fs, 1));font-weight:700;line-height:1.5}
+.ux-hv-conds span{padding:0 calc(5px*var(--fs, 1));border-radius:calc(2px*var(--fs, 1));background:rgba(255,140,0,.92);color:#000;font-size:calc(12px * var(--fs, 1));font-weight:700;line-height:1.5}
 
 /* ── Keyboard shortcut sheet ── */
 #ux-help{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:var(--scrim)}
 #ux-help[hidden]{display:none}
 #ux-help .modal-box{width:calc(420px*var(--fs, 1));max-width:94vw;max-height:86vh;display:flex;flex-direction:column}
 .ux-help-body{padding:var(--s2) var(--s3) var(--s3);overflow-y:auto;scrollbar-width:thin}
-.ux-help-grp{margin:calc(10px*var(--fs, 1)) 0 calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
+.ux-help-grp{margin:calc(10px*var(--fs, 1)) 0 calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));letter-spacing:1px;text-transform:uppercase;color:var(--ash)}
 .ux-help-grp:first-child{margin-top:calc(2px*var(--fs, 1))}
 .ux-help-row{display:flex;align-items:baseline;gap:var(--s3);padding:calc(3px*var(--fs, 1)) 0;font-size:calc(12px * var(--fs, 1))}
-.ux-help-row kbd{flex:0 0 calc(108px*var(--fs, 1));text-align:left;font-size:calc(11px * var(--fs, 1));white-space:nowrap}
+.ux-help-row kbd{flex:0 0 calc(108px*var(--fs, 1));text-align:left;font-size:calc(13px * var(--fs, 1));white-space:nowrap}
 .ux-help-row span{color:var(--bone)}
 
 /* ── Turns (v360): End turn, "Your turn" banner, "On deck" tag ─────────── */
 #btn-init-next.init-end-turn{background:var(--arc);border-color:var(--arc);color:var(--ink);font-weight:bold}
 .init-deck-tag{display:inline-block;margin-left:calc(5px*var(--fs, 1));padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));
-  font-size:calc(9px * var(--fs, 1));font-weight:bold;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;
+  font-size:calc(12px * var(--fs, 1));font-weight:bold;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;
   color:var(--arc);border:1px solid var(--arc)}
 .turn-banner{position:fixed;z-index:58;display:flex;align-items:center;gap:calc(12px*var(--fs, 1));
   padding:calc(8px*var(--fs, 1)) calc(14px*var(--fs, 1));border-radius:calc(8px*var(--fs, 1));max-width:min(calc(720px*var(--fs, 1)),calc(100vw - 24px));
@@ -210,38 +210,19 @@ html.lamplit .mctx .cond-btn{min-height:calc(22px*var(--fs, 1));padding:calc(2px
 .turn-banner-end:focus-visible{outline:2px solid var(--bone);outline-offset:2px}
 .turn-banner.deck{opacity:.92}
 
-/* Type-to-adjust HP: "-7", "+5", "20" and a preview of what Enter does */
-input.rp-num-input.rp-hp-entry{width:calc(72px*var(--fs, 1));flex:0 0 calc(72px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);
-  color:var(--bone);border-radius:calc(4px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(6px*var(--fs, 1));font-size:calc(14px * var(--fs, 1));
-  font-weight:bold;text-align:center;font-variant-numeric:tabular-nums}
-input.rp-num-input.rp-hp-entry:focus{border-color:var(--arc);outline:none}
-.rp-hp-preview{margin-top:calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash);font-variant-numeric:tabular-nums}
-.rp-hp-preview.bad{color:var(--blood)}
-
 /* Condition durations and concentration (table-combat.js) */
 #combat-prompts{position:fixed;transform:translateX(-50%);z-index:57;display:flex;flex-direction:column;gap:calc(8px*var(--fs, 1));
   width:min(calc(440px*var(--fs, 1)), calc(100vw - 24px))}
 .cbt-card{background:var(--slate);color:var(--bone);border:1px solid var(--rule-hi);border-left:3px solid var(--arc);border-radius:calc(8px*var(--fs, 1));
   box-shadow:0 6px 20px #0008;padding:calc(10px*var(--fs, 1)) calc(12px*var(--fs, 1));display:grid;gap:calc(8px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))}
 .cbt-card.conc{border-left-color:#6fa8f0}
-.cbt-sub{display:block;color:var(--ash);font-size:calc(11px * var(--fs, 1));margin-top:2px}
+.cbt-sub{display:block;color:var(--ash);font-size:calc(13px * var(--fs, 1));margin-top:2px}
 .cbt-btns{display:flex;flex-wrap:wrap;gap:calc(6px*var(--fs, 1))}
 .cbt-btn{min-height:calc(34px*var(--fs, 1));padding:0 calc(12px*var(--fs, 1));border-radius:calc(6px*var(--fs, 1));border:1px solid var(--rule-hi);
   background:var(--slate-hi);color:var(--bone);font:inherit;font-weight:bold;cursor:pointer}
 .cbt-btn.go{background:var(--arc);border-color:var(--arc);color:var(--ink)}
 .cbt-btn.ghost{background:none}
 .cbt-btn:focus-visible{outline:2px solid var(--arc);outline-offset:2px}
-.cbt-panel{margin-top:calc(8px*var(--fs, 1));display:grid;gap:calc(4px*var(--fs, 1))}
-.cbt-rows-hint{font-size:calc(10px * var(--fs, 1));color:var(--ash)}
-.cbt-row{display:flex;align-items:center;gap:calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))}
-.cbt-row-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* input[type=number]: the page-wide rule (table.css) gives every number box width:100%,
-   which took the whole row and squeezed the condition name to its first letter. */
-input[type=number].cbt-rounds{width:calc(52px*var(--fs, 1));flex:0 0 calc(52px*var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(4px*var(--fs, 1));
-  padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));text-align:center;font:inherit}
-.cbt-row-unit{color:var(--ash);font-size:calc(11px * var(--fs, 1))}
-.cbt-conc{display:flex;align-items:center;justify-content:space-between;gap:calc(8px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1));
-  padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(6px*var(--fs, 1));background:#14283a;border:1px solid #2c4e6e;font-size:calc(12px * var(--fs, 1))}
 .token-conditions .tok-conc{background:#2c4e6e;color:#d5e8fa}
 
 /* Phones: the bottom tab bar and its sheets are in css/table-phone.css (v363). */
@@ -254,18 +235,16 @@ input[type=number].cbt-rounds{width:calc(52px*var(--fs, 1));flex:0 0 calc(52px*v
 .tu-pips{display:inline-flex;align-items:center;gap:calc(3px*var(--fs, 1));vertical-align:middle}
 .tu-pip{display:inline-grid;place-items:center;min-width:calc(26px*var(--fs, 1));height:calc(22px*var(--fs, 1));padding:0 calc(4px*var(--fs, 1));
   border-radius:calc(4px*var(--fs, 1));border:1px solid var(--arc);background:var(--arc-fill,rgba(120,160,255,.15));color:var(--arc);
-  font:inherit;font-size:calc(11px * var(--fs, 1));font-weight:bold;line-height:1}
+  font:inherit;font-size:calc(13px * var(--fs, 1));font-weight:bold;line-height:1}
 button.tu-pip{cursor:pointer}
 button.tu-pip:hover{background:var(--slate-hi)}
 button.tu-pip:focus-visible{outline:2px solid var(--bone);outline-offset:1px}
 .tu-pip.used{border-color:var(--rule-hi);background:transparent;color:var(--ash);text-decoration:line-through;opacity:.7}
-.tu-slot{font-size:calc(10px * var(--fs, 1));color:var(--ash);border:1px dashed var(--rule-hi);border-radius:calc(4px*var(--fs, 1));padding:1px calc(4px*var(--fs, 1))}
+.tu-slot{font-size:calc(12px * var(--fs, 1));color:var(--ash);border:1px dashed var(--rule-hi);border-radius:calc(4px*var(--fs, 1));padding:1px calc(4px*var(--fs, 1))}
 .tu-pips.small{gap:2px;margin-left:calc(5px*var(--fs, 1))}
-.tu-pips.small .tu-pip{min-width:0;height:auto;padding:0 calc(3px*var(--fs, 1));font-size:calc(9px * var(--fs, 1));border-radius:calc(3px*var(--fs, 1))}
+.tu-pips.small .tu-pip{min-width:0;height:auto;padding:0 calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));border-radius:calc(3px*var(--fs, 1))}
 .tu-pips.small .tu-slot{display:none}
 .turn-banner .tb-top .tu-pips{flex:none}
-.cbt-turn{display:flex;align-items:center;gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)}
-.cbt-turn .tu-pip{min-width:calc(32px*var(--fs, 1));height:calc(28px*var(--fs, 1))}
 .tu-pip.tu-add{min-width:calc(20px*var(--fs, 1));border-style:dashed;background:transparent;color:var(--ash)}
 .tu-pip.tu-add:hover{color:var(--bone);border-color:var(--arc)}
 
@@ -281,7 +260,7 @@ button.tu-pip:focus-visible{outline:2px solid var(--bone);outline-offset:1px}
 .turn-banner.deck{padding:calc(5px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))}
 /* v399: legendary actions - one dot per action, hollow once spent. */
 .tu-la-group{display:inline-flex;align-items:center;gap:calc(3px*var(--fs, 1));margin-left:calc(4px*var(--fs, 1));padding-left:calc(6px*var(--fs, 1));border-left:1px solid var(--rule-hi)}
-.tu-la-lbl{font-size:calc(10px * var(--fs, 1));font-weight:bold;color:var(--loot,#e0a040);letter-spacing:.04em}
+.tu-la-lbl{font-size:calc(12px * var(--fs, 1));font-weight:bold;color:var(--loot,#e0a040);letter-spacing:.04em}
 .tu-dot{display:inline-block;width:calc(12px*var(--fs, 1));height:calc(12px*var(--fs, 1));padding:0;border-radius:50%;border:1px solid var(--loot,#e0a040);background:var(--loot,#e0a040)}
 button.tu-dot{cursor:pointer}
 button.tu-dot:focus-visible{outline:2px solid var(--bone);outline-offset:1px}

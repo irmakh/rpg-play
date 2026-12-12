@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -237,9 +237,7 @@ async function deleteMapNote(id) {
   if (!n) return;
   // Asked first, and still Undo on the notice (v384); the note comes back
   // through the 'notes-updated' broadcast.
-  const ok = typeof confirmDialog === 'function'
-    ? await confirmDialog({ title: 'Delete note?', message: `"${n.title || 'Note'}" will be removed from the map.`, confirmText: 'Delete', danger: true })
-    : confirm(`Delete "${n.title || 'Note'}"?`);
+  const ok = await confirmDialog({ title: 'Delete note?', message: `"${n.title || 'Note'}" will be removed from the map.`, confirmText: 'Delete', danger: true });
   if (!ok) return;
   const info = await _noteRequest('DELETE', '/api/table/notes/' + encodeURIComponent(id));
   if (info) {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-10 21:41
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -58,7 +58,7 @@ function sRollDiceExpr(expr) {
 function sPostInfoCard({ name, meta, text, html } = {}) {
   let body = `<strong>${esc(name || '')}</strong>`;
   const parts = (meta || []).filter(Boolean);
-  if (parts.length) body += `<div style="font-size:10px;opacity:.7;margin-top:1px">${esc(parts.join(', '))}</div>`;
+  if (parts.length) body += `<div style="font-size:12px;opacity:.7;margin-top:1px">${esc(parts.join(', '))}</div>`;
   const desc = html != null && html !== '' ? html : (text ? esc(String(text)).replace(/\n/g, '<br>') : '');
   if (desc) body += `<div style="margin-top:4px">${desc}</div>`;
   sMark('chat', sCurrentTab !== 'chat');

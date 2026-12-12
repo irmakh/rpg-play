@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-11 12:40 -->
+<!-- Written by Irmak Hakman — 2026-12-12 05:42 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
@@ -30,7 +31,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-swords"></use></svg> </div>
     <h2>Monsters</h2>
     <p>Enter master password to manage monsters.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>
@@ -65,6 +66,11 @@
       </div>
       <div class="app-side-top">
         <input type="text" id="search-input" placeholder="Search by name or type" oninput="onMonSearch()" aria-label="Search monsters">
+      </div>
+      <div class="app-side-top mon-filters" id="mine-filters">
+        <select id="mon-cr" aria-label="Challenge rating" onchange="renderTable()"><option value="">Any CR</option></select>
+        <select id="mon-type" aria-label="Type" onchange="renderTable()"><option value="">Any type</option></select>
+        <select id="mon-size" aria-label="Size" onchange="renderTable()"><option value="">Any size</option></select>
       </div>
       <div class="app-side-top" id="official-tools" style="display:none">
         <select id="official-book" onchange="loadOfficial(true)" aria-label="Book"><option value="">All books</option></select>
@@ -144,12 +150,12 @@
 
       <div class="ef-sec" style="border-top:none;margin-top:0;padding-top:0">Basic Info</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:calc(8px*var(--fs, 1))">
-        <div class="field" style="grid-column:span 2"><label class="lbl">Name *</label><input type="text" id="ef-name"></div>
-        <div class="field"><label class="lbl">CR</label><input type="text" id="ef-cr" placeholder="21, 1/2, 0…"></div>
-        <div class="field"><label class="lbl">Size</label><select id="ef-size"><option value="T">Tiny</option><option value="S">Small</option><option value="M">Medium</option><option value="L">Large</option><option value="H">Huge</option><option value="G">Gargantuan</option></select></div>
-        <div class="field"><label class="lbl">Type (e.g. dragon (chromatic))</label><input type="text" id="ef-type" placeholder="dragon (chromatic)"></div>
-        <div class="field"><label class="lbl">Alignment</label><input type="text" id="ef-alignment" placeholder="Chaotic Evil"></div>
-        <div class="field" style="grid-column:span 2"><label class="lbl">Source</label><input type="text" id="ef-source" placeholder="XMM, PHB…"></div>
+        <div class="field" style="grid-column:span 2"><label class="lbl">Name *</label><input aria-label="Name" type="text" id="ef-name"></div>
+        <div class="field"><label class="lbl">CR</label><input aria-label="CR" type="text" id="ef-cr" placeholder="21, 1/2, 0…"></div>
+        <div class="field"><label class="lbl">Size</label><select aria-label="Size" id="ef-size"><option value="T">Tiny</option><option value="S">Small</option><option value="M">Medium</option><option value="L">Large</option><option value="H">Huge</option><option value="G">Gargantuan</option></select></div>
+        <div class="field"><label class="lbl">Type (e.g. dragon (chromatic))</label><input aria-label="Type (e.g. dragon (chromatic))" type="text" id="ef-type" placeholder="dragon (chromatic)"></div>
+        <div class="field"><label class="lbl">Alignment</label><input aria-label="Alignment" type="text" id="ef-alignment" placeholder="Chaotic Evil"></div>
+        <div class="field" style="grid-column:span 2"><label class="lbl">Source</label><input aria-label="Source" type="text" id="ef-source" placeholder="XMM, PHB…"></div>
         <div class="field" style="grid-column:span 2;display:flex;align-items:flex-start;gap:calc(6px*var(--fs, 1))">
           <input type="checkbox" id="ef-unique" style="margin:calc(2px*var(--fs, 1)) 0 0;cursor:pointer">
           <label for="ef-unique" style="font-size:calc(12px * var(--fs, 1));cursor:pointer">Unique, a named creature such as a villain or a dragon. Only one token of it can be on the table, and it is called by its name instead of a letter and number.</label>
@@ -159,7 +165,7 @@
       <div class="ef-sec">Portrait</div>
       <div style="display:flex;align-items:center;gap:calc(12px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0 calc(8px*var(--fs, 1))">
         <img id="ef-portrait-preview" loading="lazy" style="width:calc(64px*var(--fs, 1));height:calc(64px*var(--fs, 1));object-fit:cover;border-radius:50%;border:2px solid var(--rule-hi);display:none" alt="Portrait">
-        <div id="ef-portrait-none" style="font-size:calc(11px * var(--fs, 1));color:var(--ash)">No portrait set</div>
+        <div id="ef-portrait-none" style="font-size:calc(12px * var(--fs, 1));color:var(--ash)">No portrait set</div>
         <button class="btn sm" onclick="efPickPortrait()">Upload Portrait</button>
         <button class="btn sm danger" id="ef-portrait-clear" onclick="efClearPortrait()" style="display:none">Remove</button>
         <input type="file" id="ef-portrait-input" accept="image/*" style="display:none" onchange="efPortraitChosen(this)">
@@ -167,19 +173,19 @@
 
       <div class="ef-sec">Combat</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(8px*var(--fs, 1))">
-        <div class="field"><label class="lbl">AC</label><input type="number" id="ef-ac" min="0" max="99"></div>
-        <div class="field"><label class="lbl">HP Average</label><input type="number" id="ef-hp-avg" min="0"></div>
-        <div class="field"><label class="lbl">HP Formula</label><input type="text" id="ef-hp-formula" placeholder="21d20 + 147"></div>
+        <div class="field"><label class="lbl">AC</label><input aria-label="AC" type="number" id="ef-ac" min="0" max="99"></div>
+        <div class="field"><label class="lbl">HP Average</label><input aria-label="HP Average" type="number" id="ef-hp-avg" min="0"></div>
+        <div class="field"><label class="lbl">HP Formula</label><input aria-label="HP Formula" type="text" id="ef-hp-formula" placeholder="21d20 + 147"></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:calc(6px*var(--fs, 1))">
-        <div class="field"><label class="lbl">Walk ft.</label><input type="number" id="ef-speed-walk" min="0"></div>
-        <div class="field"><label class="lbl">Fly ft.</label><input type="number" id="ef-speed-fly" min="0"></div>
-        <div class="field"><label class="lbl">Swim ft.</label><input type="number" id="ef-speed-swim" min="0"></div>
-        <div class="field"><label class="lbl">Climb ft.</label><input type="number" id="ef-speed-climb" min="0"></div>
-        <div class="field"><label class="lbl">Burrow ft.</label><input type="number" id="ef-speed-burrow" min="0"></div>
+        <div class="field"><label class="lbl">Walk ft.</label><input aria-label="Walk ft." type="number" id="ef-speed-walk" min="0"></div>
+        <div class="field"><label class="lbl">Fly ft.</label><input aria-label="Fly ft." type="number" id="ef-speed-fly" min="0"></div>
+        <div class="field"><label class="lbl">Swim ft.</label><input aria-label="Swim ft." type="number" id="ef-speed-swim" min="0"></div>
+        <div class="field"><label class="lbl">Climb ft.</label><input aria-label="Climb ft." type="number" id="ef-speed-climb" min="0"></div>
+        <div class="field"><label class="lbl">Burrow ft.</label><input aria-label="Burrow ft." type="number" id="ef-speed-burrow" min="0"></div>
       </div>
       <div style="display:grid;grid-template-columns:calc(120px*var(--fs, 1)) 1fr;gap:calc(8px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1));align-items:end">
-        <div class="field"><label class="lbl">Init Modifier</label><input type="number" id="ef-init-bonus" min="-20" max="20" placeholder="0"></div>
+        <div class="field"><label class="lbl">Init Modifier</label><input aria-label="Init Modifier" type="number" id="ef-init-bonus" min="-20" max="20" placeholder="0"></div>
         <div class="field" style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));padding-bottom:calc(4px*var(--fs, 1))">
           <input type="checkbox" id="ef-init-prof" style="margin:0;cursor:pointer">
           <label for="ef-init-prof" style="font-size:calc(12px * var(--fs, 1));cursor:pointer;color:var(--ash)">Add proficiency bonus to initiative</label>
@@ -188,26 +194,26 @@
 
       <div class="ef-sec">Ability Scores</div>
       <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6px*var(--fs, 1))">
-        <div class="field"><label class="lbl">STR</label><input type="number" id="ef-str" min="1" max="30"></div>
-        <div class="field"><label class="lbl">DEX</label><input type="number" id="ef-dex" min="1" max="30"></div>
-        <div class="field"><label class="lbl">CON</label><input type="number" id="ef-con" min="1" max="30"></div>
-        <div class="field"><label class="lbl">INT</label><input type="number" id="ef-int" min="1" max="30"></div>
-        <div class="field"><label class="lbl">WIS</label><input type="number" id="ef-wis" min="1" max="30"></div>
-        <div class="field"><label class="lbl">CHA</label><input type="number" id="ef-cha" min="1" max="30"></div>
+        <div class="field"><label class="lbl">STR</label><input aria-label="STR" type="number" id="ef-str" min="1" max="30"></div>
+        <div class="field"><label class="lbl">DEX</label><input aria-label="DEX" type="number" id="ef-dex" min="1" max="30"></div>
+        <div class="field"><label class="lbl">CON</label><input aria-label="CON" type="number" id="ef-con" min="1" max="30"></div>
+        <div class="field"><label class="lbl">INT</label><input aria-label="INT" type="number" id="ef-int" min="1" max="30"></div>
+        <div class="field"><label class="lbl">WIS</label><input aria-label="WIS" type="number" id="ef-wis" min="1" max="30"></div>
+        <div class="field"><label class="lbl">CHA</label><input aria-label="CHA" type="number" id="ef-cha" min="1" max="30"></div>
       </div>
 
       <div class="ef-sec">Proficiencies &amp; Stats</div>
-      <div class="field"><label class="lbl">Saving Throws (e.g. Dex +9, Wis +9)</label><input type="text" id="ef-saves"></div>
-      <div class="field"><label class="lbl">Skills (e.g. Perception +16, Stealth +9)</label><input type="text" id="ef-skills"></div>
-      <div class="field"><label class="lbl">Damage Immunities (comma-separated)</label><input type="text" id="ef-immune" placeholder="acid, fire…"></div>
-      <div class="field"><label class="lbl">Resistances (comma-separated)</label><input type="text" id="ef-resist" placeholder="bludgeoning, piercing…"></div>
-      <div class="field"><label class="lbl">Condition Immunities (comma-separated)</label><input type="text" id="ef-condimm" placeholder="frightened, paralyzed…"></div>
-      <div class="field"><label class="lbl">Damage Vulnerabilities (comma-separated)</label><input type="text" id="ef-vuln" placeholder="fire, radiant…"></div>
+      <div class="field"><label class="lbl">Saving Throws (e.g. Dex +9, Wis +9)</label><input aria-label="Saving Throws (e.g. Dex +9, Wis +9)" type="text" id="ef-saves"></div>
+      <div class="field"><label class="lbl">Skills (e.g. Perception +16, Stealth +9)</label><input aria-label="Skills (e.g. Perception +16, Stealth +9)" type="text" id="ef-skills"></div>
+      <div class="field"><label class="lbl">Damage Immunities (comma-separated)</label><input aria-label="Damage Immunities (comma-separated)" type="text" id="ef-immune" placeholder="acid, fire…"></div>
+      <div class="field"><label class="lbl">Resistances (comma-separated)</label><input aria-label="Resistances (comma-separated)" type="text" id="ef-resist" placeholder="bludgeoning, piercing…"></div>
+      <div class="field"><label class="lbl">Condition Immunities (comma-separated)</label><input aria-label="Condition Immunities (comma-separated)" type="text" id="ef-condimm" placeholder="frightened, paralyzed…"></div>
+      <div class="field"><label class="lbl">Damage Vulnerabilities (comma-separated)</label><input aria-label="Damage Vulnerabilities (comma-separated)" type="text" id="ef-vuln" placeholder="fire, radiant…"></div>
       <div style="display:grid;grid-template-columns:1fr calc(90px*var(--fs, 1));gap:calc(8px*var(--fs, 1))">
-        <div class="field"><label class="lbl">Senses (comma-separated)</label><input type="text" id="ef-senses" placeholder="Darkvision 120 ft."></div>
-        <div class="field"><label class="lbl">Passive Perc.</label><input type="number" id="ef-passive" min="1" max="40"></div>
+        <div class="field"><label class="lbl">Senses (comma-separated)</label><input aria-label="Senses (comma-separated)" type="text" id="ef-senses" placeholder="Darkvision 120 ft."></div>
+        <div class="field"><label class="lbl">Passive Perc.</label><input aria-label="Passive Perc." type="number" id="ef-passive" min="1" max="40"></div>
       </div>
-      <div class="field"><label class="lbl">Languages (comma-separated)</label><input type="text" id="ef-languages"></div>
+      <div class="field"><label class="lbl">Languages (comma-separated)</label><input aria-label="Languages (comma-separated)" type="text" id="ef-languages"></div>
 
       <div class="ef-sec">Traits <button class="btn sm" onclick="addEditRow('ef-traits')">+ Add</button></div>
       <div id="ef-traits"></div>
@@ -224,7 +230,7 @@
       <div class="ef-sec">Legendary Actions <button class="btn sm" onclick="addEditRow('ef-legendary')">+ Add</button></div>
       <div id="ef-legendary"></div>
 
-      <div id="edit-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(8px*var(--fs, 1))"></div>
+      <div id="edit-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(8px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeEditMonsterModal()">Cancel</button>
@@ -246,7 +252,7 @@
         <label class="lbl" for="cmpgive-char">Character</label>
         <select id="cmpgive-char"></select>
       </div>
-      <div id="cmpgive-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div id="cmpgive-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeGiveCompanion()">Cancel</button>
@@ -262,13 +268,13 @@
       <div style="margin-bottom:calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)" id="init-modal-desc"></div>
       <div class="field">
         <label class="lbl">Name (optional override)</label>
-        <input type="text" id="init-name-override" placeholder="">
+        <input aria-label="Name (optional override)" type="text" id="init-name-override" placeholder="">
       </div>
       <div class="field">
         <label class="lbl">Initiative Bonus</label>
-        <input type="number" id="init-bonus-val" min="-10" max="30">
+        <input aria-label="Initiative Bonus" type="number" id="init-bonus-val" min="-10" max="30">
       </div>
-      <div id="init-modal-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div id="init-modal-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeInitModal()">Cancel</button>

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:45
+// Written by Irmak Hakman — 2026-12-12 05:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -103,15 +103,17 @@ function initResizablePanels() {
     rhR.addEventListener('mousedown', e => {
       e.preventDefault();
       rhR.classList.add('rh-active');
-      const x0 = e.clientX, w0 = rp.offsetWidth;
+      // With the chat in the right column, the column is what is being sized.
+      const box = document.body.classList.contains('chat-right') ? document.getElementById('right-col') : rp;
+      const x0 = e.clientX, w0 = box.offsetWidth;
       function onMove(e) {
-        const w = Math.max(120, Math.min(520, w0 - (e.clientX - x0))) + 'px';
+        const w = Math.max(280, Math.min(520, w0 - (e.clientX - x0))) + 'px';
         document.documentElement.style.setProperty('--rp-width', w);
         if (!_isModernTheme()) rp.style.width = w;
       }
       function onUp() {
         rhR.classList.remove('rh-active');
-        localStorage.setItem('tbl_rpW', rp.offsetWidth + 'px');
+        localStorage.setItem('tbl_rpW', box.offsetWidth + 'px');
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
       }
@@ -125,14 +127,27 @@ function initResizablePanels() {
   if (chatLog && rhC) {
     const saved = localStorage.getItem('tbl_chatH');
     if (saved) chatLog.style.height = saved;
+    // In the right column (v409) the same handle divides Details and chat.
+    const savedR = localStorage.getItem('tbl_chatRightH');
+    if (savedR) document.documentElement.style.setProperty('--chat-right-h', savedR);
     rhC.addEventListener('mousedown', e => {
       e.preventDefault();
       rhC.classList.add('rh-active');
-      const y0 = e.clientY, h0 = chatLog.offsetHeight;
-      function onMove(e) { chatLog.style.height = Math.max(60, Math.min(700, h0 - (e.clientY - y0))) + 'px'; }
+      const right = document.body.classList.contains('chat-right');
+      const bar = document.getElementById('chat-bar');
+      const y0 = e.clientY, h0 = right ? bar.offsetHeight : chatLog.offsetHeight;
+      function onMove(e) {
+        if (right) {
+          const max = document.getElementById('right-col').offsetHeight - 140;
+          document.documentElement.style.setProperty('--chat-right-h', Math.max(160, Math.min(max, h0 - (e.clientY - y0))) + 'px');
+          return;
+        }
+        chatLog.style.height = Math.max(60, Math.min(700, h0 - (e.clientY - y0))) + 'px';
+      }
       function onUp() {
         rhC.classList.remove('rh-active');
-        localStorage.setItem('tbl_chatH', chatLog.style.height);
+        if (right) localStorage.setItem('tbl_chatRightH', bar.offsetHeight + 'px');
+        else localStorage.setItem('tbl_chatH', chatLog.style.height);
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
       }
@@ -228,7 +243,7 @@ window.addEventListener('load', async () => {
 
   applyFogRegions(tableState.fogRegions || []);
   applyHiddenItems(tableState.hiddenItems || []);
-  applyMapNotes(tableState.mapNotes || []);
+  if (typeof applyMapNotes === 'function') applyMapNotes(tableState.mapNotes || []);
   renderGrid();
   renderFog();
   renderItems();

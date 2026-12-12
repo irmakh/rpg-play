@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -113,7 +113,7 @@ function renderActionsTab() {
 }
 
 function _actEmpty(msg) {
-  return `<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(10px*var(--fs, 1)) calc(4px*var(--fs, 1));text-align:center">${esc(msg)}</div>`;
+  return `<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1));padding:calc(10px*var(--fs, 1)) calc(4px*var(--fs, 1));text-align:center">${esc(msg)}</div>`;
 }
 
 function _actRenderAttacks(attacks) {

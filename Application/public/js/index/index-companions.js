@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -26,7 +26,7 @@ function renderCompanions() {
   const body = document.getElementById('companions-body');
   if (!body) return;
   if (!companions.length) {
-    body.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No companions yet. Add a familiar, a summon or an animal companion, then summon it from the table.</div>';
+    body.innerHTML = '<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No companions yet. Add a familiar, a summon or an animal companion, then summon it from the table.</div>';
     return;
   }
   body.innerHTML = companions.map(c => {
@@ -45,9 +45,9 @@ function renderCompanions() {
         <span class="item-meta">${stats}</span>
         ${atks ? `<div class="cmp-atks">${atks}</div>` : ''}
       </div>
-      ${c.statBlock ? `<button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))" onclick="openCompanionStatBlock(${idLit})" title="The full stat block of the monster it was summoned as">Stats</button>` : ''}
+      ${c.statBlock ? `<button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))" onclick="openCompanionStatBlock(${idLit})" title="The full stat block of the monster it was summoned as">Stats</button>` : ''}
       <button class="act-edit-btn" onclick="sheetShareCompanion(${idLit})" title="Send ${esc(c.name || 'Companion')} to chat" aria-label="Send ${esc(c.name || 'Companion')} to chat"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg></button>
-      <button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))" onclick="openCompanionModal(${idLit})">Edit</button>
+      <button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))" onclick="openCompanionModal(${idLit})">Edit</button>
       <button class="del-btn" onclick="deleteCompanion(${idLit})" title="Delete companion"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
     </div>`;
   }).join('');

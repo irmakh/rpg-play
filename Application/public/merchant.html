@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-04 00:30 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/merchant.css">
@@ -26,7 +28,7 @@
   .tag-body.open { display:block; }
   .bulk-bar { display:none; align-items:center; gap:calc(8px*var(--fs, 1)); padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1)); background:var(--slate); border-radius:calc(4px*var(--fs, 1)); margin-bottom:calc(8px*var(--fs, 1)); flex-wrap:wrap; }
   .bulk-bar.visible { display:flex; }
-  .bulk-bar-label { font-size:calc(11px * var(--fs, 1)); color:var(--ash); white-space:nowrap; }
+  .bulk-bar-label { font-size:calc(12px * var(--fs, 1)); color:var(--ash); white-space:nowrap; }
 </style>
 <script src="/js/lib/icons.js"></script>
 </head>
@@ -38,7 +40,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-coins"></use></svg> </div>
     <h2>Merchant Manager</h2>
     <p>Enter master password to access the shop.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-err"></div>
     <button class="btn primary" style="width:100%" onclick="authenticate()">Unlock</button>
@@ -57,7 +59,7 @@
     <div class="hdr-right">
       <button class="btn" id="shop-status-btn" onclick="toggleShopStatus()" style="min-width:calc(130px*var(--fs, 1))">Loading…</button>
       <div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1))">
-        <select id="open-tag-input" style="font-size:calc(12px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(7px*var(--fs, 1));border:1px solid var(--rule-hi);border-radius:calc(4px*var(--fs, 1));background:var(--slate);color:var(--bone)"><option value="">— Tag —</option></select>
+        <select aria-label="Tag" id="open-tag-input" style="font-size:calc(12px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(7px*var(--fs, 1));border:1px solid var(--rule-hi);border-radius:calc(4px*var(--fs, 1));background:var(--slate);color:var(--bone)"><option value="">— Tag —</option></select>
         <button class="btn" onclick="openShopByTag()" title="Open shop for this tag">Open</button>
       </div>
       <button class="btn" onclick="refreshAll()" title="Refresh data"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> Refresh</button>
@@ -75,22 +77,22 @@
 
     <!-- Shop Items tab -->
     <div class="tab-panel active" id="tab-items">
-      <div id="shop-loading" style="padding:calc(12px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)">Loading…</div>
+      <div id="shop-loading" style="padding:calc(12px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)">Loading…</div>
       <div class="bulk-bar" id="bulk-bar">
         <span class="bulk-bar-label" id="bulk-count">0 selected</span>
-        <input type="text" id="bulk-tag" placeholder="Tag…" list="tag-datalist-bulk" style="flex:1;min-width:calc(100px*var(--fs, 1))">
+        <input aria-label="Tag" type="text" id="bulk-tag" placeholder="Tag…" list="tag-datalist-bulk" style="flex:1;min-width:calc(100px*var(--fs, 1))">
         <datalist id="tag-datalist-bulk"></datalist>
         <button class="btn" onclick="applyBulkTag()">Apply Tag</button>
         <button class="btn danger" onclick="bulkDeleteSelected()">Delete Selected</button>
         <button class="btn" onclick="clearSelection()">Clear</button>
       </div>
       <div id="shop-groups"></div>
-      <div id="empty-msg" style="padding:calc(12px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash);display:none">No items in the shop yet. Click "+ Add Item" to add one.</div>
+      <div id="empty-msg" style="padding:calc(12px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">No items in the shop yet. Click "+ Add Item" to add one.</div>
     </div>
 
     <!-- Purchase Logs tab -->
     <div class="tab-panel" id="tab-logs">
-      <div id="logs-loading" style="padding:calc(12px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash);display:none">Loading…</div>
+      <div id="logs-loading" style="padding:calc(12px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);display:none">Loading…</div>
       <div id="logs-table-wrap" style="overflow-x:auto">
         <table>
           <thead>
@@ -102,7 +104,7 @@
               <th>Amount</th>
             </tr>
           </thead>
-          <tbody id="logs-tbody"><tr><td colspan="5" style="color:var(--ash);padding:calc(12px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))">No purchases yet.</td></tr></tbody>
+          <tbody id="logs-tbody"><tr><td colspan="5" style="color:var(--ash);padding:calc(12px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">No purchases yet.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -119,13 +121,13 @@
 
       <div class="field">
         <label class="lbl">Item Name *</label>
-        <input type="text" id="f-name" placeholder="e.g. Potion of Healing">
+        <input aria-label="Item Name" type="text" id="f-name" placeholder="e.g. Potion of Healing">
       </div>
 
       <div class="g2">
         <div class="field">
           <label class="lbl">Type</label>
-          <select id="f-type" onchange="onTypeChange()">
+          <select aria-label="Type" id="f-type" onchange="onTypeChange()">
             <option value="wondrous">Wondrous / Magic</option>
             <option value="weapon">Weapon</option>
             <option value="armor">Armor</option>
@@ -135,7 +137,7 @@
         </div>
         <div class="field">
           <label class="lbl">Quantity</label>
-          <input type="number" id="f-qty" value="1" min="1">
+          <input aria-label="Quantity" type="number" id="f-qty" value="1" min="1">
         </div>
       </div>
 
@@ -143,7 +145,7 @@
         <div class="g2">
           <div class="field">
             <label class="lbl">Armor Category</label>
-            <select id="f-armor-type">
+            <select aria-label="Armor Category" id="f-armor-type">
               <option value="light">Light</option>
               <option value="medium">Medium</option>
               <option value="heavy">Heavy</option>
@@ -151,7 +153,7 @@
           </div>
           <div class="field">
             <label class="lbl">Base AC</label>
-            <input type="number" id="f-ac-base" value="10" min="0">
+            <input aria-label="Base AC" type="number" id="f-ac-base" value="10" min="0">
           </div>
         </div>
       </div>
@@ -160,17 +162,17 @@
         <div class="g2">
           <div class="field">
             <label class="lbl">Magic Bonus <span style="text-transform:none;letter-spacing:0;font-weight:normal">(ATK &amp; DMG)</span></label>
-            <input type="number" id="f-weapon-atk" value="0" min="0" placeholder="0 = none, 1 = +1 sword">
+            <input aria-label="Magic Bonus (ATK &amp; DMG)" type="number" id="f-weapon-atk" value="0" min="0" placeholder="0 = none, 1 = +1 sword">
           </div>
           <div class="field">
             <label class="lbl">Damage <span style="text-transform:none;letter-spacing:0;font-weight:normal">(dice + type)</span></label>
-            <input type="text" id="f-weapon-dmg" placeholder="e.g. 1d8 slashing">
+            <input aria-label="Damage (dice + type)" type="text" id="f-weapon-dmg" placeholder="e.g. 1d8 slashing">
           </div>
         </div>
         <div class="field" style="margin-top:calc(6px*var(--fs, 1))">
           <label class="lbl">Properties <span style="text-transform:none;letter-spacing:0;font-weight:normal">(max 3)</span></label>
           <div id="props-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(4px*var(--fs, 1)) calc(12px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
-          <div id="f-props-err" style="font-size:calc(10px * var(--fs, 1));color:var(--blood);min-height:calc(12px*var(--fs, 1));margin-top:calc(2px*var(--fs, 1))"></div>
+          <div id="f-props-err" style="font-size:calc(12px * var(--fs, 1));color:var(--blood);min-height:calc(12px*var(--fs, 1));margin-top:calc(2px*var(--fs, 1))"></div>
         </div>
       </div>
 
@@ -179,23 +181,23 @@
         <div class="price-row">
           <div>
             <label class="lbl" style="margin-bottom:calc(2px*var(--fs, 1))">PP</label>
-            <input type="number" id="f-pp" value="0" min="0" oninput="updatePricePreview()">
+            <input aria-label="PP" type="number" id="f-pp" value="0" min="0" oninput="updatePricePreview()">
           </div>
           <div>
             <label class="lbl" style="margin-bottom:calc(2px*var(--fs, 1))">GP</label>
-            <input type="number" id="f-gp" value="0" min="0" oninput="updatePricePreview()">
+            <input aria-label="GP" type="number" id="f-gp" value="0" min="0" oninput="updatePricePreview()">
           </div>
           <div>
             <label class="lbl" style="margin-bottom:calc(2px*var(--fs, 1))">EP</label>
-            <input type="number" id="f-ep" value="0" min="0" oninput="updatePricePreview()">
+            <input aria-label="EP" type="number" id="f-ep" value="0" min="0" oninput="updatePricePreview()">
           </div>
           <div>
             <label class="lbl" style="margin-bottom:calc(2px*var(--fs, 1))">SP</label>
-            <input type="number" id="f-sp" value="0" min="0" oninput="updatePricePreview()">
+            <input aria-label="SP" type="number" id="f-sp" value="0" min="0" oninput="updatePricePreview()">
           </div>
           <div>
             <label class="lbl" style="margin-bottom:calc(2px*var(--fs, 1))">CP</label>
-            <input type="number" id="f-cp" value="0" min="0" oninput="updatePricePreview()">
+            <input aria-label="CP" type="number" id="f-cp" value="0" min="0" oninput="updatePricePreview()">
           </div>
         </div>
         <div class="price-preview" id="price-preview"></div>
@@ -203,7 +205,7 @@
 
       <div class="field">
         <label class="lbl">Requires Attunement</label>
-        <select id="f-attune">
+        <select aria-label="Requires Attunement" id="f-attune">
           <option value="0">No</option>
           <option value="1">Yes</option>
         </select>
@@ -212,34 +214,34 @@
       <div class="g3">
         <div class="field">
           <label class="lbl">AC Bonus</label>
-          <input type="number" id="f-ac-bonus" value="0">
+          <input aria-label="AC Bonus" type="number" id="f-ac-bonus" value="0">
         </div>
         <div class="field">
           <label class="lbl">Initiative Bonus</label>
-          <input type="number" id="f-init-bonus" value="0">
+          <input aria-label="Initiative Bonus" type="number" id="f-init-bonus" value="0">
         </div>
         <div class="field">
           <label class="lbl">Speed Bonus (ft)</label>
-          <input type="number" id="f-speed-bonus" value="0">
+          <input aria-label="Speed Bonus (ft)" type="number" id="f-speed-bonus" value="0">
         </div>
         <div class="field">
           <label class="lbl">Spell Atk Bonus</label>
-          <input type="number" id="f-sp-atk-bonus" value="0">
+          <input aria-label="Spell Atk Bonus" type="number" id="f-sp-atk-bonus" value="0">
         </div>
         <div class="field">
           <label class="lbl">Spell DC Bonus</label>
-          <input type="number" id="f-sp-dc-bonus" value="0">
+          <input aria-label="Spell DC Bonus" type="number" id="f-sp-dc-bonus" value="0">
         </div>
       </div>
 
       <div class="field">
         <label class="lbl">Notes / Description</label>
-        <textarea id="f-notes" placeholder="Item description, effects, flavour text…"></textarea>
+        <textarea aria-label="Notes / Description" id="f-notes" placeholder="Item description, effects, flavour text…"></textarea>
       </div>
 
       <div class="field">
         <label class="lbl">Tag</label>
-        <input type="text" id="f-tag" placeholder="e.g. Weapons, Potions, Quest Items…" list="tag-datalist">
+        <input aria-label="Tag" type="text" id="f-tag" placeholder="e.g. Weapons, Potions, Quest Items…" list="tag-datalist">
         <datalist id="tag-datalist"></datalist>
       </div>
 

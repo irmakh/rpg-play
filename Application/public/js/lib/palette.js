@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 18:00
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -65,7 +65,7 @@ async function _palBuild() {
   const onSheet = _palPage() === '/index.html';
 
   if (role === 'dm') {
-    const pages = typeof DM_NAV_PAGES !== 'undefined' ? DM_NAV_PAGES : [['/dm.html', 'DM'], ['/table.html', 'Table'], ['/index.html', 'Sheets']];
+    const pages = typeof DM_NAV_PAGES !== 'undefined' ? DM_NAV_PAGES : [['/dm.html', 'DM'], ['/table.html', 'Table'], ['/index.html', 'Characters']];
     for (const [href, label] of pages) add(label, 'Page', () => _palGo(href));
     add('Start combat', 'Action', () => _palPost('/api/initiative/start', 'Combat started'));
     add('Next turn', 'Action', () => _palPost('/api/initiative/next', 'Next turn'));
@@ -233,10 +233,10 @@ function _palStyle() {
     '#pal-list li.sel{background:var(--slate-hi,#1a2740)}',
     '#pal-list .pal-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#pal-list .pal-extra{color:var(--ash,#8c9ab3);font-size:12px;white-space:nowrap}',
-    '#pal-list .pal-kind{font-size:10px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:var(--arc,#e0a93f);white-space:nowrap}',
+    '#pal-list .pal-kind{font-size:12px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:var(--arc,#e0a93f);white-space:nowrap}',
     '#pal-list .pal-empty{color:var(--ash,#8c9ab3);cursor:default}',
-    '#palette .pal-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--rule-hi,#ffffff33);color:var(--ash,#8c9ab3);font-size:11px}',
-    '#palette kbd{border:1px solid var(--rule-hi,#ffffff33);border-bottom-width:2px;border-radius:3px;padding:0 4px;margin-right:3px;font-size:10px}',
+    '#palette .pal-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--rule-hi,#ffffff33);color:var(--ash,#8c9ab3);font-size:12px}',
+    '#palette kbd{border:1px solid var(--rule-hi,#ffffff33);border-bottom-width:2px;border-radius:3px;padding:0 4px;margin-right:3px;font-size:12px}',
     '@media (max-width:760px){#palette .pal-box{top:8px}#palette .pal-foot{display:none}#pal-list li{min-height:36px}}',
     '.pal-open-btn{display:inline-flex;align-items:center;justify-content:center;margin-right:6px}',
   ].join('\n');
@@ -308,7 +308,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       b.className = (bell.className || 'btn') + ' pal-open-btn';
       b.title = 'Search (Ctrl+K)';
       b.setAttribute('aria-label', 'Search (Ctrl+K)');
-      b.innerHTML = '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>';
+      b.innerHTML = '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>'
+        + (bell.closest('#toolbar') ? '<span class="tb-name"> Search</span>' : '');
       b.onclick = (e) => { e.preventDefault(); openPalette(); };
       bell.parentNode.insertBefore(b, bell);
     }, 0);

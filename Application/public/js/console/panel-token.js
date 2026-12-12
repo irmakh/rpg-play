@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 18:40
+// Written by Irmak Hakman — 2026-12-12 05:31
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -481,15 +481,12 @@ function _sParseEntry(s) {
 // The attack bonus and damage dice written into an action's text, if any.
 function _sActionNumbers(item) {
   const text   = [].concat(item.entries || []).join(' ');
-  const atk    = text.match(/\{@hit\s([+-]?\d+)\}/i);
-  const dmgTag = text.match(/\{@damage\s+([^}]+)\}/i);
-  const rawDmg = dmgTag ? dmgTag[1] : (text.match(/\d+d\d+\s*(?:[+-]\s*\d+)?/i)?.[0] || '');
-  const bonus  = atk ? parseInt(atk[1]) : null;
+  const bonus  = monsterHitBonus(text);          // js/lib/monster-attack.js
   return {
     text,
     bonus,
     bonusStr: bonus == null ? '' : (bonus >= 0 ? '+' : '') + bonus,
-    dmg: rawDmg.replace(/\s+/g, ''),
+    dmg: monsterDamageText(text),
   };
 }
 
@@ -506,7 +503,13 @@ function sMonsterRollDamage(section, idx) {
   if (!item) return;
   const n = _sActionNumbers(item);
   if (!n.dmg) return;
-  sRollDamageStr((item.name || '') + ' Dmg', n.dmg);
+  // This roller does one set of dice at a time, so "2d6+3 slashing, 1d8 radiant" is two rolls.
+  const crit = sCritArmed, parts = n.dmg.split(', ');
+  for (const part of parts) {
+    const type = part.split(' ')[1];
+    sCritArmed = crit;
+    sRollDamageStr((item.name || '') + ' Dmg' + (parts.length > 1 && type ? ` (${type})` : ''), part);
+  }
 }
 
 // Posts the action's own text to chat, signed with the monster's identifier.
@@ -536,7 +539,7 @@ function sMonsterActionHTML(item, section, idx) {
     ? `<button type="button" class="p-roll" onclick="sMonsterRollAction('${section}',${idx})">
          <span class="lbl">${esc(item.name || '')}</span><span class="val">${esc(n.bonusStr)}</span></button>`
     : `<div class="p-roll plain"><span class="lbl">${esc(item.name || '')}</span></div>`;
-  const dmg = n.bonus != null && n.dmg
+  const dmg = n.dmg
     ? sRollRowHTML('Damage', n.dmg, `sMonsterRollDamage('${section}',${idx})`, true) : '';
   return `<div class="p-roll-wrap">${head}${post}</div>${dmg}`;
 }

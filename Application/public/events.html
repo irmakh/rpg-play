@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-03 18:10 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/app-shell.css">
@@ -33,9 +35,9 @@
 <div class="gate" id="gate">
   <div class="gate-box">
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> </div>
-    <h2>DM Calendar</h2>
+    <h2>Calendar</h2>
     <p>Enter master password to access the campaign calendar.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>
@@ -49,12 +51,12 @@
   <div class="hdr">
     <div class="hdr-left">
       <button class="btn" onclick="location.href='/dm.html'"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> DM</button>
-      <h1><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> DM Calendar</h1>
+      <h1><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> Calendar</h1>
       
     </div>
     <div class="hdr-right">
       <button class="btn" data-notif-bell="connect" title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
-      <span id="save-status" style="font-size:calc(11px * var(--fs, 1));color:var(--ash)"></span>
+      <span id="save-status" style="font-size:calc(12px * var(--fs, 1));color:var(--ash)"></span>
     </div>
   </div>
 
@@ -114,18 +116,18 @@
 
     <div class="cal-form-row">
       <label>Title</label>
-      <input type="text" id="cal-ev-title" placeholder="Event title…">
+      <input aria-label="Title" type="text" id="cal-ev-title" placeholder="Event title…">
     </div>
 
     <div class="cal-form-row">
       <label>Description</label>
-      <textarea id="cal-ev-desc" rows="3" placeholder="Optional description…"></textarea>
+      <textarea aria-label="Description" id="cal-ev-desc" rows="3" placeholder="Optional description…"></textarea>
     </div>
 
     <!-- Date selector -->
     <div class="cal-form-row">
       <label>Date Type</label>
-      <select id="cal-ev-date-type" onchange="calToggleDateType()">
+      <select aria-label="Date Type" id="cal-ev-date-type" onchange="calToggleDateType()">
         <option value="day">Specific Day</option>
         <option value="festival">Festival Day</option>
       </select>
@@ -135,15 +137,15 @@
       <div class="cal-form-inline">
         <div class="cal-form-row">
           <label>Year<span data-cal="era"></span></label>
-          <input type="number" id="cal-ev-year" value="1492" data-cal="year" min="1" max="9999">
+          <input aria-label="Year" type="number" id="cal-ev-year" value="1492" data-cal="year" min="1" max="9999">
         </div>
         <div class="cal-form-row">
           <label>Month</label>
-          <select id="cal-ev-month" data-cal="months"></select>
+          <select aria-label="Month" id="cal-ev-month" data-cal="months"></select>
         </div>
         <div class="cal-form-row">
           <label>Day</label>
-          <input type="number" id="cal-ev-day" value="1" min="1" max="30">
+          <input aria-label="Day" type="number" id="cal-ev-day" value="1" min="1" max="30">
         </div>
       </div>
     </div>
@@ -152,18 +154,18 @@
       <div class="cal-form-inline">
         <div class="cal-form-row">
           <label>Year<span data-cal="era"></span></label>
-          <input type="number" id="cal-ev-fest-year" value="1492" data-cal="year" min="1" max="9999">
+          <input aria-label="Year" type="number" id="cal-ev-fest-year" value="1492" data-cal="year" min="1" max="9999">
         </div>
         <div class="cal-form-row">
           <label>Festival</label>
-          <select id="cal-ev-festival" data-cal="festivals"></select>
+          <select aria-label="Festival" id="cal-ev-festival" data-cal="festivals"></select>
         </div>
       </div>
     </div>
 
     <div class="cal-form-row">
       <label>Event Type</label>
-      <select id="cal-ev-type">
+      <select aria-label="Event Type" id="cal-ev-type">
         <option value="event">Event</option>
         <option value="session">Session</option>
         <option value="milestone">Milestone</option>
@@ -200,7 +202,7 @@
 
     <div class="cal-form-row">
       <label>Date Type</label>
-      <select id="cal-jump-type" onchange="calToggleJumpType()">
+      <select aria-label="Date Type" id="cal-jump-type" onchange="calToggleJumpType()">
         <option value="day">Specific Day</option>
         <option value="festival">Festival Day</option>
       </select>
@@ -210,15 +212,15 @@
       <div class="cal-form-inline">
         <div class="cal-form-row">
           <label>Year<span data-cal="era"></span></label>
-          <input type="number" id="cal-jump-year" value="1492" data-cal="year" min="1" max="9999">
+          <input aria-label="Year" type="number" id="cal-jump-year" value="1492" data-cal="year" min="1" max="9999">
         </div>
         <div class="cal-form-row">
           <label>Month</label>
-          <select id="cal-jump-month" data-cal="months"></select>
+          <select aria-label="Month" id="cal-jump-month" data-cal="months"></select>
         </div>
         <div class="cal-form-row">
           <label>Day</label>
-          <input type="number" id="cal-jump-day" value="1" min="1" max="30">
+          <input aria-label="Day" type="number" id="cal-jump-day" value="1" min="1" max="30">
         </div>
       </div>
     </div>
@@ -227,11 +229,11 @@
       <div class="cal-form-inline">
         <div class="cal-form-row">
           <label>Year<span data-cal="era"></span></label>
-          <input type="number" id="cal-jump-fest-year" value="1492" data-cal="year" min="1" max="9999">
+          <input aria-label="Year" type="number" id="cal-jump-fest-year" value="1492" data-cal="year" min="1" max="9999">
         </div>
         <div class="cal-form-row">
           <label>Festival</label>
-          <select id="cal-jump-festival" data-cal="festivals"></select>
+          <select aria-label="Festival" id="cal-jump-festival" data-cal="festivals"></select>
         </div>
       </div>
     </div>
@@ -265,48 +267,48 @@
     <div class="cal-form-inline" style="align-items:flex-end">
       <div class="cal-form-row" style="flex:1.2">
         <label>Session Normal (base °)</label>
-        <input type="number" id="weather-session-normal" value="60" onchange="weatherSaveConfig()">
+        <input aria-label="Session Normal (base °)" type="number" id="weather-session-normal" value="60" onchange="weatherSaveConfig()">
       </div>
       <div class="cal-form-row" style="flex:1">
         <label>Level 1 at d20 ≥</label>
-        <input type="number" id="weather-l1-min" min="1" max="20" value="15" onchange="weatherOnThresholds()">
+        <input aria-label="Level 1 at d20 ≥" type="number" id="weather-l1-min" min="1" max="20" value="15" onchange="weatherOnThresholds()">
       </div>
       <div class="cal-form-row" style="flex:1">
         <label>Level 2 at d20 ≥</label>
-        <input type="number" id="weather-l2-min" min="1" max="20" value="18" onchange="weatherOnThresholds()">
+        <input aria-label="Level 2 at d20 ≥" type="number" id="weather-l2-min" min="1" max="20" value="18" onchange="weatherOnThresholds()">
       </div>
     </div>
-    <div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin:calc(-2px*var(--fs, 1)) 0 calc(8px*var(--fs, 1))" id="weather-range-help">Normal 1–14 · Level 1 15–17 · Level 2 18–20</div>
+    <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin:calc(-2px*var(--fs, 1)) 0 calc(8px*var(--fs, 1))" id="weather-range-help">Normal 1–14 · Level 1 15–17 · Level 2 18–20</div>
 
     <!-- Roll date selector -->
     <div class="cal-form-inline" style="align-items:flex-end">
       <div class="cal-form-row" style="flex-shrink:0">
         <label>Day</label>
-        <select id="weather-date-type" onchange="weatherToggleDateType()">
+        <select aria-label="Day" id="weather-date-type" onchange="weatherToggleDateType()">
           <option value="day">Day</option>
           <option value="festival">Festival</option>
         </select>
       </div>
       <div class="cal-form-inline" id="weather-date-day-fields" style="flex:1;gap:calc(6px*var(--fs, 1))">
         <div class="cal-form-row" style="flex:1"><label>Year</label>
-          <input type="number" id="weather-date-year" value="1492" data-cal="year" min="1" max="9999" onchange="weatherOnDateChange()"></div>
+          <input aria-label="Year" type="number" id="weather-date-year" value="1492" data-cal="year" min="1" max="9999" onchange="weatherOnDateChange()"></div>
         <div class="cal-form-row" style="flex:1.4"><label>Month</label>
-          <select id="weather-date-month" onchange="weatherOnDateChange()" data-cal="months"></select></div>
+          <select aria-label="Month" id="weather-date-month" onchange="weatherOnDateChange()" data-cal="months"></select></div>
         <div class="cal-form-row" style="flex:.8"><label>Day</label>
-          <input type="number" id="weather-date-day" value="1" min="1" max="30" onchange="weatherOnDateChange()"></div>
+          <input aria-label="Day" type="number" id="weather-date-day" value="1" min="1" max="30" onchange="weatherOnDateChange()"></div>
       </div>
       <div class="cal-form-inline" id="weather-date-fest-fields" style="flex:1;gap:calc(6px*var(--fs, 1));display:none">
         <div class="cal-form-row" style="flex:1"><label>Year</label>
-          <input type="number" id="weather-date-fest-year" value="1492" data-cal="year" min="1" max="9999" onchange="weatherOnDateChange()"></div>
+          <input aria-label="Year" type="number" id="weather-date-fest-year" value="1492" data-cal="year" min="1" max="9999" onchange="weatherOnDateChange()"></div>
         <div class="cal-form-row" style="flex:1.7"><label>Festival</label>
-          <select id="weather-date-festival" onchange="weatherOnDateChange()" data-cal="festivals"></select></div>
+          <select aria-label="Festival" id="weather-date-festival" onchange="weatherOnDateChange()" data-cal="festivals"></select></div>
       </div>
     </div>
     <!-- Editable result form -->
     <div class="cal-form-inline">
       <div class="cal-form-row" style="flex:1.4">
         <label>🌡 Temperature</label>
-        <select id="weather-temp-level" onchange="weatherOnTempLevel()">
+        <select aria-label="🌡 Temperature" id="weather-temp-level" onchange="weatherOnTempLevel()">
           <option value="normal">Normal</option>
           <option value="level1">Level 1 — colder</option>
           <option value="level2">Level 2 — hotter</option>
@@ -314,13 +316,13 @@
       </div>
       <div class="cal-form-row" style="flex:1">
         <label>Value (°)</label>
-        <input type="number" id="weather-temp-value" value="60">
+        <input aria-label="Value (°)" type="number" id="weather-temp-value" value="60">
       </div>
     </div>
     <div class="cal-form-inline">
       <div class="cal-form-row" style="flex:1">
         <label>💨 Wind</label>
-        <select id="weather-wind-value">
+        <select aria-label="💨 Wind" id="weather-wind-value">
           <option value="Normal">Normal</option>
           <option value="Light">Light</option>
           <option value="Strong">Strong</option>
@@ -328,7 +330,7 @@
       </div>
       <div class="cal-form-row" style="flex:1">
         <label>🌧 Precipitation</label>
-        <select id="weather-precip-value">
+        <select aria-label="🌧 Precipitation" id="weather-precip-value">
           <option value="None">None</option>
           <option value="Light rain">Light rain</option>
           <option value="Heavy rain">Heavy rain</option>

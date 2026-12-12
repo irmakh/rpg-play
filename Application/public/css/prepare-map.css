@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-11-12 18:20 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* prepare-map.css - Map Prep on a phone.
@@ -28,7 +28,7 @@ body:not(.pm-has-map) #pm-minimap{display:none}
 #pm-mode-bar:not([hidden]) ~ #pm-minimap{top:72px}   /* below the phone's tool bar */
 #pm-zoom{position:absolute;right:14px;bottom:14px;z-index:20;display:flex;flex-direction:column;gap:5px}
 #pm-zoom .btn{width:34px;height:34px;padding:0;justify-content:center;font-size:17px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-#pm-zoom #pm-zoom-fit{font-size:10px}
+#pm-zoom #pm-zoom-fit{font-size:12px}
 #pm-zoom .btn:disabled{opacity:.45}
 
 @media (min-width:861px){
@@ -117,12 +117,12 @@ body:not(.pm-has-map) #pm-minimap{display:none}
   /* More */
   .pm-more-grid{display:grid;grid-template-columns:1fr 1fr;gap:calc(8px*var(--fs, 1))}
   .pm-more-grid .btn{justify-content:center}
-  .pm-more-lbl{margin:calc(16px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));font-weight:bold;color:var(--ash);text-transform:uppercase;letter-spacing:1px}
+  .pm-more-lbl{margin:calc(16px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));font-weight:bold;color:var(--ash);text-transform:uppercase;letter-spacing:1px}
   #pm-more-controls #pm-controls{display:flex !important;flex-direction:column;gap:calc(12px*var(--fs, 1));padding:0;background:none;border:0}
   #pm-more-controls .ctrl-group{min-width:0 !important}
   #pm-more-controls input[type=range]{width:100% !important;min-height:32px}
   #pm-more-controls input[type=number]{width:100% !important;min-height:38px;box-sizing:border-box}
-  #pm-more-controls .ctrl-group label.lbl{font-size:calc(11px * var(--fs, 1))}
+  #pm-more-controls .ctrl-group label.lbl{font-size:calc(12px * var(--fs, 1))}
 
   /* ── Tab bar ── */
   #pm-tabbar{
@@ -132,7 +132,7 @@ body:not(.pm-has-map) #pm-minimap{display:none}
   }
   #pm-tabbar button{
     flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    background:none;border:0;color:var(--ash);font:inherit;font-size:calc(10px * var(--fs, 1));cursor:pointer;
+    background:none;border:0;color:var(--ash);font:inherit;font-size:calc(12px * var(--fs, 1));cursor:pointer;
     -webkit-tap-highlight-color:transparent;
   }
   #pm-tabbar button .lt-icon{font-size:calc(19px * var(--fs, 1))}
@@ -154,7 +154,7 @@ body:not(.pm-has-map) #pm-minimap{display:none}
   body:not(.pm-has-map) #pm-zoom{display:none}
   #pm-zoom{display:flex;flex-direction:column;gap:6px;position:absolute;right:10px;bottom:10px;z-index:20}
   #pm-zoom .btn{width:44px;height:44px;padding:0;justify-content:center;font-size:20px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-  #pm-zoom #pm-zoom-fit{font-size:11px}
+  #pm-zoom #pm-zoom-fit{font-size:12px}
 
   /* Modals fit the screen */
   #pm-tok-modal > div,#load-confirm-modal > div{width:calc(100vw - 24px) !important;max-height:88dvh}

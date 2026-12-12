@@ -1,4 +1,4 @@
-<!-- Written by Irmak Hakman — 2026-12-11 16:00 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:43 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -12,7 +12,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/index.css">
@@ -41,7 +43,7 @@
 
     <nav class="cb-group cb-nav" aria-label="Go to">
       <button class="char-btn char-btn-dm-only" type="button" onclick="location.href='/dm.html'">DM</button>
-      <button class="char-btn" type="button" onclick="location.href='/table.html'">Map</button>
+      <button class="char-btn" type="button" onclick="location.href='/table.html'">Table</button>
     </nav>
 
     <!-- Everything that used to sit in a "More" menu (until v284). It shows in the
@@ -80,11 +82,11 @@
     <div style="font-size:calc(44px * var(--fs, 1));margin-bottom:calc(14px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> </div>
     <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(24px*var(--fs, 1))">This character is password-protected</div>
     <div style="max-width:calc(300px*var(--fs, 1));margin:0 auto">
-      <input type="password" id="unlock-pw-input" placeholder="Enter password…" autocomplete="off"
+      <input aria-label="Character password" type="password" id="unlock-pw-input" placeholder="Enter password…" autocomplete="off"
              style="text-align:center;margin-bottom:calc(8px*var(--fs, 1));font-size:calc(15px * var(--fs, 1))"
              onkeydown="if(event.key==='Enter')unlockSubmit()">
       <div id="unlock-cap" style="text-align:left"></div>
-      <div id="unlock-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"></div>
+      <div id="unlock-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"></div>
       <div style="display:flex;gap:calc(8px*var(--fs, 1));justify-content:center">
         <button class="char-btn" onclick="unlockCancel()">Cancel</button>
         <button class="char-btn primary" onclick="unlockSubmit()">Unlock</button>
@@ -98,7 +100,7 @@
   <div id="vitals" class="vitals" hidden>
     <span class="lt-ring" id="vitals-ring"><span class="lt-ring-face" id="vitals-hp">-</span></span>
     <div class="vitals-meta">
-      <div class="vitals-max" id="vitals-hpmax"></div>
+      <div class="vitals-max"><span id="vitals-hpmax"></span> <span class="vitals-temp" id="vitals-temp"></span></div>
       <div class="vitals-lbl">Hit points</div>
     </div>
     <div class="vitals-act">
@@ -134,18 +136,18 @@
   <div id="tab-main" role="tabpanel" aria-labelledby="tabbtn-main" tabindex="0" class="page active">
     <div class="card"><div class="ct">Character Info</div><div class="cb">
       <div class="char-info-grid" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:calc(8px*var(--fs, 1));margin-bottom:calc(8px*var(--fs, 1))">
-        <div class="field char-info-name"><label class="lbl">Name</label><input type="text" data-key="name"></div>
-        <div class="field"><label class="lbl">Class</label><input type="text" data-key="class"></div>
-        <div class="field"><label class="lbl">Subclass</label><input type="text" data-key="subclass"></div>
-        <div class="field"><label class="lbl">Level</label><input type="number" data-key="level"></div>
-        <div class="field"><label class="lbl">Background</label><input type="text" data-key="background"></div>
-        <div class="field"><label class="lbl">Species</label><input type="text" data-key="species"></div>
+        <div class="field char-info-name"><label class="lbl">Name</label><input aria-label="Name" type="text" data-key="name"></div>
+        <div class="field"><label class="lbl">Class</label><input aria-label="Class" type="text" data-key="class"></div>
+        <div class="field"><label class="lbl">Subclass</label><input aria-label="Subclass" type="text" data-key="subclass"></div>
+        <div class="field"><label class="lbl">Level</label><input aria-label="Level" type="number" data-key="level"></div>
+        <div class="field"><label class="lbl">Background</label><input aria-label="Background" type="text" data-key="background"></div>
+        <div class="field"><label class="lbl">Species</label><input aria-label="Species" type="text" data-key="species"></div>
       </div>
       <div class="g4">
-        <div class="field"><label class="lbl">XP</label><input type="number" data-key="xp"></div>
-        <div class="field"><label class="lbl">Alignment</label><input type="text" data-key="alignment"></div>
-        <div class="field"><label class="lbl">Languages</label><input type="text" data-key="languages"></div>
-        <div class="field"><label class="lbl">Prof. Bonus</label><input type="number" data-key="profbonus"></div>
+        <div class="field"><label class="lbl">XP</label><input aria-label="XP" type="number" data-key="xp"></div>
+        <div class="field"><label class="lbl">Alignment</label><input aria-label="Alignment" type="text" data-key="alignment"></div>
+        <div class="field"><label class="lbl">Languages</label><input aria-label="Languages" type="text" data-key="languages"></div>
+        <div class="field"><label class="lbl">Prof. Bonus</label><input aria-label="Prof. Bonus" type="number" data-key="profbonus"></div>
       </div>
     </div></div>
 
@@ -154,45 +156,45 @@
         <!-- Ability Scores -->
         <div class="card"><div class="ct">Ability Scores</div><div class="cb">
           <div class="ability-grid">
-            <div class="abil"><label class="lbl">Strength</label><input type="number" id="sc-str" data-key="str" oninput="updMod('str')"><input type="text" id="mod-str" readonly class="circle" value="-1"></div>
-            <div class="abil"><label class="lbl">Dexterity</label><input type="number" id="sc-dex" data-key="dex" oninput="updMod('dex')"><input type="text" id="mod-dex" readonly class="circle" value="+2"></div>
-            <div class="abil"><label class="lbl">Constitution</label><input type="number" id="sc-con" data-key="con" oninput="updMod('con')"><input type="text" id="mod-con" readonly class="circle" value="+2"></div>
-            <div class="abil"><label class="lbl">Intelligence</label><input type="number" id="sc-int" data-key="int" oninput="updMod('int')"><input type="text" id="mod-int" readonly class="circle" value="+4"></div>
-            <div class="abil"><label class="lbl">Wisdom</label><input type="number" id="sc-wis" data-key="wis" oninput="updMod('wis')"><input type="text" id="mod-wis" readonly class="circle" value="+1"></div>
-            <div class="abil"><label class="lbl">Charisma</label><input type="number" id="sc-cha" data-key="cha" oninput="updMod('cha')"><input type="text" id="mod-cha" readonly class="circle" value="+1"></div>
+            <div class="abil"><label class="lbl">Strength</label><input aria-label="Strength" type="number" id="sc-str" data-key="str" oninput="updMod('str')"><input aria-label="Strength modifier" type="text" id="mod-str" readonly class="circle" value="-1"></div>
+            <div class="abil"><label class="lbl">Dexterity</label><input aria-label="Dexterity" type="number" id="sc-dex" data-key="dex" oninput="updMod('dex')"><input aria-label="Dexterity modifier" type="text" id="mod-dex" readonly class="circle" value="+2"></div>
+            <div class="abil"><label class="lbl">Constitution</label><input aria-label="Constitution" type="number" id="sc-con" data-key="con" oninput="updMod('con')"><input aria-label="Constitution modifier" type="text" id="mod-con" readonly class="circle" value="+2"></div>
+            <div class="abil"><label class="lbl">Intelligence</label><input aria-label="Intelligence" type="number" id="sc-int" data-key="int" oninput="updMod('int')"><input aria-label="Intelligence modifier" type="text" id="mod-int" readonly class="circle" value="+4"></div>
+            <div class="abil"><label class="lbl">Wisdom</label><input aria-label="Wisdom" type="number" id="sc-wis" data-key="wis" oninput="updMod('wis')"><input aria-label="Wisdom modifier" type="text" id="mod-wis" readonly class="circle" value="+1"></div>
+            <div class="abil"><label class="lbl">Charisma</label><input aria-label="Charisma" type="number" id="sc-cha" data-key="cha" oninput="updMod('cha')"><input aria-label="Charisma modifier" type="text" id="mod-cha" readonly class="circle" value="+1"></div>
           </div>
         </div></div>
 
         <!-- Saving Throws -->
         <div class="card"><div class="ct">Saving Throws</div><div class="cb">
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-str"><span>Strength</span><input type="text" data-key="save-str"></div>
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-dex"><span>Dexterity</span><input type="text" data-key="save-dex"></div>
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-con"><span>Constitution</span><input type="text" data-key="save-con"></div>
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-int"><span>Intelligence</span><input type="text" data-key="save-int"></div>
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-wis"><span>Wisdom</span><input type="text" data-key="save-wis"></div>
-          <div class="sk-row"><input type="checkbox" data-key="save-prof-cha"><span>Charisma</span><input type="text" data-key="save-cha"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-str" aria-label="Strength saving throw: proficient" data-key="save-prof-str"><label for="chk-save-prof-str">Strength</label><input type="text" aria-label="Strength saving throw bonus" data-key="save-str"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-dex" aria-label="Dexterity saving throw: proficient" data-key="save-prof-dex"><label for="chk-save-prof-dex">Dexterity</label><input type="text" aria-label="Dexterity saving throw bonus" data-key="save-dex"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-con" aria-label="Constitution saving throw: proficient" data-key="save-prof-con"><label for="chk-save-prof-con">Constitution</label><input type="text" aria-label="Constitution saving throw bonus" data-key="save-con"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-int" aria-label="Intelligence saving throw: proficient" data-key="save-prof-int"><label for="chk-save-prof-int">Intelligence</label><input type="text" aria-label="Intelligence saving throw bonus" data-key="save-int"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-wis" aria-label="Wisdom saving throw: proficient" data-key="save-prof-wis"><label for="chk-save-prof-wis">Wisdom</label><input type="text" aria-label="Wisdom saving throw bonus" data-key="save-wis"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-save-prof-cha" aria-label="Charisma saving throw: proficient" data-key="save-prof-cha"><label for="chk-save-prof-cha">Charisma</label><input type="text" aria-label="Charisma saving throw bonus" data-key="save-cha"></div>
         </div></div>
 
         <!-- Skills -->
         <div class="card"><div class="ct">Skills</div><div class="cb" id="skills-body">
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-0" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-0" title="Expertise (2×)"><span>Acrobatics (DEX)</span><input type="text" data-key="sk-0"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-1" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-1" title="Expertise (2×)"><span>Animal Handling (WIS)</span><input type="text" data-key="sk-1"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-2" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-2" title="Expertise (2×)"><span>Arcana (INT)</span><input type="text" data-key="sk-2"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-3" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-3" title="Expertise (2×)"><span>Athletics (STR)</span><input type="text" data-key="sk-3"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-4" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-4" title="Expertise (2×)"><span>Deception (CHA)</span><input type="text" data-key="sk-4"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-5" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-5" title="Expertise (2×)"><span>History (INT)</span><input type="text" data-key="sk-5"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-6" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-6" title="Expertise (2×)"><span>Insight (WIS)</span><input type="text" data-key="sk-6"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-7" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-7" title="Expertise (2×)"><span>Intimidation (CHA)</span><input type="text" data-key="sk-7"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-8" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-8" title="Expertise (2×)"><span>Investigation (INT)</span><input type="text" data-key="sk-8"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-9" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-9" title="Expertise (2×)"><span>Medicine (WIS)</span><input type="text" data-key="sk-9"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-10" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-10" title="Expertise (2×)"><span>Nature (INT)</span><input type="text" data-key="sk-10"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-11" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-11" title="Expertise (2×)"><span>Perception (WIS)</span><input type="text" data-key="sk-11"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-12" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-12" title="Expertise (2×)"><span>Performance (CHA)</span><input type="text" data-key="sk-12"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-13" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-13" title="Expertise (2×)"><span>Persuasion (CHA)</span><input type="text" data-key="sk-13"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-14" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-14" title="Expertise (2×)"><span>Religion (INT)</span><input type="text" data-key="sk-14"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-15" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-15" title="Expertise (2×)"><span>Sleight of Hand (DEX)</span><input type="text" data-key="sk-15"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-16" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-16" title="Expertise (2×)"><span>Stealth (DEX)</span><input type="text" data-key="sk-16"></div>
-          <div class="sk-row"><input type="checkbox" data-key="sk-prof-17" title="Proficient"><input type="checkbox" class="exp-chk" data-key="sk-exp-17" title="Expertise (2×)"><span>Survival (WIS)</span><input type="text" data-key="sk-17"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-0" aria-label="Acrobatics: proficient" data-key="sk-prof-0" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Acrobatics: expertise" data-key="sk-exp-0" title="Expertise (2×)"><label for="chk-sk-prof-0">Acrobatics (DEX)</label><input type="text" aria-label="Acrobatics bonus" data-key="sk-0"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-1" aria-label="Animal Handling: proficient" data-key="sk-prof-1" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Animal Handling: expertise" data-key="sk-exp-1" title="Expertise (2×)"><label for="chk-sk-prof-1">Animal Handling (WIS)</label><input type="text" aria-label="Animal Handling bonus" data-key="sk-1"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-2" aria-label="Arcana: proficient" data-key="sk-prof-2" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Arcana: expertise" data-key="sk-exp-2" title="Expertise (2×)"><label for="chk-sk-prof-2">Arcana (INT)</label><input type="text" aria-label="Arcana bonus" data-key="sk-2"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-3" aria-label="Athletics: proficient" data-key="sk-prof-3" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Athletics: expertise" data-key="sk-exp-3" title="Expertise (2×)"><label for="chk-sk-prof-3">Athletics (STR)</label><input type="text" aria-label="Athletics bonus" data-key="sk-3"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-4" aria-label="Deception: proficient" data-key="sk-prof-4" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Deception: expertise" data-key="sk-exp-4" title="Expertise (2×)"><label for="chk-sk-prof-4">Deception (CHA)</label><input type="text" aria-label="Deception bonus" data-key="sk-4"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-5" aria-label="History: proficient" data-key="sk-prof-5" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="History: expertise" data-key="sk-exp-5" title="Expertise (2×)"><label for="chk-sk-prof-5">History (INT)</label><input type="text" aria-label="History bonus" data-key="sk-5"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-6" aria-label="Insight: proficient" data-key="sk-prof-6" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Insight: expertise" data-key="sk-exp-6" title="Expertise (2×)"><label for="chk-sk-prof-6">Insight (WIS)</label><input type="text" aria-label="Insight bonus" data-key="sk-6"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-7" aria-label="Intimidation: proficient" data-key="sk-prof-7" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Intimidation: expertise" data-key="sk-exp-7" title="Expertise (2×)"><label for="chk-sk-prof-7">Intimidation (CHA)</label><input type="text" aria-label="Intimidation bonus" data-key="sk-7"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-8" aria-label="Investigation: proficient" data-key="sk-prof-8" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Investigation: expertise" data-key="sk-exp-8" title="Expertise (2×)"><label for="chk-sk-prof-8">Investigation (INT)</label><input type="text" aria-label="Investigation bonus" data-key="sk-8"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-9" aria-label="Medicine: proficient" data-key="sk-prof-9" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Medicine: expertise" data-key="sk-exp-9" title="Expertise (2×)"><label for="chk-sk-prof-9">Medicine (WIS)</label><input type="text" aria-label="Medicine bonus" data-key="sk-9"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-10" aria-label="Nature: proficient" data-key="sk-prof-10" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Nature: expertise" data-key="sk-exp-10" title="Expertise (2×)"><label for="chk-sk-prof-10">Nature (INT)</label><input type="text" aria-label="Nature bonus" data-key="sk-10"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-11" aria-label="Perception: proficient" data-key="sk-prof-11" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Perception: expertise" data-key="sk-exp-11" title="Expertise (2×)"><label for="chk-sk-prof-11">Perception (WIS)</label><input type="text" aria-label="Perception bonus" data-key="sk-11"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-12" aria-label="Performance: proficient" data-key="sk-prof-12" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Performance: expertise" data-key="sk-exp-12" title="Expertise (2×)"><label for="chk-sk-prof-12">Performance (CHA)</label><input type="text" aria-label="Performance bonus" data-key="sk-12"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-13" aria-label="Persuasion: proficient" data-key="sk-prof-13" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Persuasion: expertise" data-key="sk-exp-13" title="Expertise (2×)"><label for="chk-sk-prof-13">Persuasion (CHA)</label><input type="text" aria-label="Persuasion bonus" data-key="sk-13"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-14" aria-label="Religion: proficient" data-key="sk-prof-14" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Religion: expertise" data-key="sk-exp-14" title="Expertise (2×)"><label for="chk-sk-prof-14">Religion (INT)</label><input type="text" aria-label="Religion bonus" data-key="sk-14"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-15" aria-label="Sleight of Hand: proficient" data-key="sk-prof-15" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Sleight of Hand: expertise" data-key="sk-exp-15" title="Expertise (2×)"><label for="chk-sk-prof-15">Sleight of Hand (DEX)</label><input type="text" aria-label="Sleight of Hand bonus" data-key="sk-15"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-16" aria-label="Stealth: proficient" data-key="sk-prof-16" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Stealth: expertise" data-key="sk-exp-16" title="Expertise (2×)"><label for="chk-sk-prof-16">Stealth (DEX)</label><input type="text" aria-label="Stealth bonus" data-key="sk-16"></div>
+          <div class="sk-row"><input type="checkbox" id="chk-sk-prof-17" aria-label="Survival: proficient" data-key="sk-prof-17" title="Proficient"><input type="checkbox" class="exp-chk" aria-label="Survival: expertise" data-key="sk-exp-17" title="Expertise (2×)"><label for="chk-sk-prof-17">Survival (WIS)</label><input type="text" aria-label="Survival bonus" data-key="sk-17"></div>
         </div></div>
       </div>
 
@@ -200,55 +202,55 @@
         <!-- Combat -->
         <div class="card"><div class="ct">Combat</div><div class="cb">
           <div class="g3">
-            <div class="field"><label class="lbl">Armor Class</label><input type="number" data-key="ac" class="big"><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input type="number" data-key="ac-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
-            <div class="field"><label class="lbl">Initiative</label><div class="rollable-field"><input type="text" data-key="init" class="big" readonly title="Click to roll Initiative — auto-calculated"><button class="edit-btn" style="pointer-events:none;opacity:0.3"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> </button></div><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input type="number" data-key="init-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
-            <div class="field"><label class="lbl">Speed</label><input type="text" data-key="speed" class="big" readonly title="Auto-calculated: base + item bonuses + bonus"><input type="hidden" data-key="speed-base" value="30"><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input type="number" data-key="speed-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
+            <div class="field"><label class="lbl">Armor Class</label><input aria-label="Armor Class" type="number" data-key="ac" class="big"><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input aria-label="Armor Class bonus" type="number" data-key="ac-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
+            <div class="field"><label class="lbl">Initiative</label><div class="rollable-field"><input aria-label="Initiative" type="text" data-key="init" class="big" readonly title="Click to roll Initiative — auto-calculated"><button class="edit-btn" style="pointer-events:none;opacity:0.3"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> </button></div><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input aria-label="Initiative bonus" type="number" data-key="init-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
+            <div class="field"><label class="lbl">Speed</label><input aria-label="Speed" type="text" data-key="speed" class="big" readonly title="Auto-calculated: base + item bonuses + bonus"><input type="hidden" data-key="speed-base" value="30"><div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))"><label class="lbl" style="margin:0;white-space:nowrap">Bonus</label><input aria-label="Speed bonus" type="number" data-key="speed-bonus" style="width:100%;text-align:center" placeholder="0"></div></div>
           </div>
           <div class="g3" style="margin-top:calc(8px*var(--fs, 1))">
-            <div class="field"><label class="lbl">HP Current</label><input type="number" data-key="hpcur" class="big"></div>
-            <div class="field"><label class="lbl">HP Max</label><input type="number" data-key="hpmax" class="big"></div>
-            <div class="field"><label class="lbl">HP Temp</label><input type="number" data-key="hptemp" class="big"></div>
+            <div class="field"><label class="lbl">HP Current</label><input aria-label="HP Current" type="number" data-key="hpcur" class="big"></div>
+            <div class="field"><label class="lbl">HP Max</label><input aria-label="HP Max" type="number" data-key="hpmax" class="big"></div>
+            <div class="field"><label class="lbl">HP Temp</label><input aria-label="HP Temp" type="number" data-key="hptemp" class="big"></div>
           </div>
           <div class="g2" style="margin-top:calc(8px*var(--fs, 1))">
-            <div class="field"><label class="lbl">Hit Dice</label><input type="text" data-key="hd"></div>
-            <div class="field"><label class="lbl">HD Spent</label><input type="number" data-key="hdspent"></div>
+            <div class="field"><label class="lbl">Hit Dice</label><input aria-label="Hit Dice" type="text" data-key="hd"></div>
+            <div class="field"><label class="lbl">HD Spent</label><input aria-label="HD Spent" type="number" data-key="hdspent"></div>
           </div>
           <div class="field" style="margin-top:calc(8px*var(--fs, 1))"><label class="lbl">Death Saves</label>
             <div class="ds">
-              <div class="ds-g"><span>Successes:</span><input type="checkbox" data-key="ds0"><input type="checkbox" data-key="ds1"><input type="checkbox" data-key="ds2"></div>
-              <div class="ds-g"><span>Failures:</span><input type="checkbox" data-key="df0"><input type="checkbox" data-key="df1"><input type="checkbox" data-key="df2"></div>
+              <div class="ds-g"><span>Successes:</span><input type="checkbox" data-key="ds0" aria-label="Death save success 1"><input type="checkbox" data-key="ds1" aria-label="Death save success 2"><input type="checkbox" data-key="ds2" aria-label="Death save success 3"></div>
+              <div class="ds-g"><span>Failures:</span><input type="checkbox" data-key="df0" aria-label="Death save failure 1"><input type="checkbox" data-key="df1" aria-label="Death save failure 2"><input type="checkbox" data-key="df2" aria-label="Death save failure 3"></div>
             </div>
           </div>
           <div class="g2" style="margin-top:calc(8px*var(--fs, 1))">
-            <div class="field"><label class="lbl">Passive Perception</label><input type="number" data-key="pp"></div>
+            <div class="field"><label class="lbl">Passive Perception</label><input aria-label="Passive Perception" type="number" data-key="pp"></div>
             <div class="field"><label class="lbl">Inspiration</label><div class="inspire" id="inspire" onclick="toggleInspire()">✦</div></div>
           </div>
         </div></div>
 
         <!-- Equipped items summary (auto-populated from Inventory tab) -->
         <div class="card"><div class="ct">Equipped Items</div><div class="cb" style="padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1))">
-          <div id="main-items-summary"><div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No equipped items — add them in the Inventory tab.</div></div>
+          <div id="main-items-summary"><div style="color:var(--ash);font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No equipped items — add them in the Inventory tab.</div></div>
           <button class="add-btn" style="margin-top:calc(4px*var(--fs, 1))" onclick="showTab('inventory',document.querySelector('.tab[onclick*=inventory]'))">+ Go to Inventory</button>
         </div></div>
 
         <!-- Class Features -->
         <div class="card"><div class="ct">Class Features</div><div class="cb">
-          <textarea data-key="features" style="min-height:calc(110px*var(--fs, 1))"></textarea>
+          <textarea aria-label="Class Features" data-key="features" style="min-height:calc(110px*var(--fs, 1))"></textarea>
         </div></div>
 
         <div class="card"><div class="ct">Feats</div><div class="cb">
-          <textarea data-key="feats" style="min-height:calc(60px*var(--fs, 1))"></textarea>
+          <textarea aria-label="Feats" data-key="feats" style="min-height:calc(60px*var(--fs, 1))"></textarea>
         </div></div>
 
         <div class="card"><div class="ct">Species Traits</div><div class="cb">
-          <textarea data-key="traits" style="min-height:calc(55px*var(--fs, 1))"></textarea>
+          <textarea aria-label="Species Traits" data-key="traits" style="min-height:calc(55px*var(--fs, 1))"></textarea>
         </div></div>
 
         <div class="card"><div class="ct">Proficiencies & Equipment</div><div class="cb">
-          <div class="field"><label class="lbl">Armor</label><input type="text" data-key="prof-armor"></div>
-          <div class="field"><label class="lbl">Weapons</label><input type="text" data-key="prof-wpn"></div>
-          <div class="field"><label class="lbl">Tools</label><input type="text" data-key="prof-tools"></div>
-          <div class="field"><label class="lbl">Equipment</label><textarea data-key="equipment" style="min-height:calc(70px*var(--fs, 1))"></textarea></div>
+          <div class="field"><label class="lbl">Armor</label><input aria-label="Armor" type="text" data-key="prof-armor"></div>
+          <div class="field"><label class="lbl">Weapons</label><input aria-label="Weapons" type="text" data-key="prof-wpn"></div>
+          <div class="field"><label class="lbl">Tools</label><input aria-label="Tools" type="text" data-key="prof-tools"></div>
+          <div class="field"><label class="lbl">Equipment</label><textarea aria-label="Equipment" data-key="equipment" style="min-height:calc(70px*var(--fs, 1))"></textarea></div>
         </div></div>
 
       </div>
@@ -294,24 +296,27 @@
   <div id="tab-inventory" role="tabpanel" aria-labelledby="tabbtn-inventory" tabindex="0" class="page">
     <!-- Equipment & Items -->
     <div class="card"><div class="ct">Equipment &amp; Items</div><div class="cb" style="padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1))">
+      <div class="items-bar">
+        <input type="search" id="items-search" aria-label="Search items" placeholder="Search items…" autocomplete="off" oninput="renderItems()">
+        <button type="button" class="char-btn primary" onclick="openItemModal(null)">+ Add item</button>
+      </div>
       <div id="items-body"></div>
-      <button class="add-btn" style="margin-top:calc(4px*var(--fs, 1))" onclick="openItemModal(null)">+ Add Item / Armor</button>
     </div></div>
 
     <!-- Loots -->
-    <div class="card"><div class="ct">Loots</div><div class="cb" style="padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1))">
-      <div id="claimed-loots-body"><div style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">No loots claimed yet.</div></div>
+    <div class="card"><div class="ct">Loot</div><div class="cb" style="padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1))">
+      <div id="claimed-loots-body"><div style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">No loot claimed yet.</div></div>
       <button class="add-btn" style="margin-top:calc(6px*var(--fs, 1))" onclick="openLootAddModal()">+ Add Loot</button>
     </div></div>
 
     <!-- Coins -->
     <div class="card"><div class="ct">Coins</div><div class="cb">
       <div class="g5">
-        <div class="field"><label class="lbl">CP</label><input type="number" data-key="cp" style="text-align:center"></div>
-        <div class="field"><label class="lbl">SP</label><input type="number" data-key="sp" style="text-align:center"></div>
-        <div class="field"><label class="lbl">EP</label><input type="number" data-key="ep" style="text-align:center"></div>
-        <div class="field"><label class="lbl">GP</label><input type="number" data-key="gp" style="text-align:center"></div>
-        <div class="field"><label class="lbl">PP</label><input type="number" data-key="pp2" style="text-align:center"></div>
+        <div class="field"><label class="lbl">CP</label><input aria-label="CP" type="number" data-key="cp" style="text-align:center"></div>
+        <div class="field"><label class="lbl">SP</label><input aria-label="SP" type="number" data-key="sp" style="text-align:center"></div>
+        <div class="field"><label class="lbl">EP</label><input aria-label="EP" type="number" data-key="ep" style="text-align:center"></div>
+        <div class="field"><label class="lbl">GP</label><input aria-label="GP" type="number" data-key="gp" style="text-align:center"></div>
+        <div class="field"><label class="lbl">PP</label><input aria-label="PP" type="number" data-key="pp2" style="text-align:center"></div>
       </div>
       <button class="add-btn" style="margin-top:calc(6px*var(--fs, 1))" onclick="sheetGiveCoins()">Give coins to…</button>
     </div></div>
@@ -330,31 +335,34 @@
   <div id="tab-spells" role="tabpanel" aria-labelledby="tabbtn-spells" tabindex="0" class="page">
     <div class="card"><div class="ct">Spellcasting</div><div class="cb">
       <div class="g5">
-        <div class="field"><label class="lbl">Ability</label><input type="text" data-key="sp-ability"></div>
-        <div class="field"><label class="lbl">Spell Save DC</label><input type="number" data-key="sp-dc"></div>
-        <div class="field"><label class="lbl">Spell Atk Bonus</label><input type="text" data-key="sp-atk"></div>
-        <div class="field"><label class="lbl">Spell Modifier</label><input type="text" data-key="sp-mod"></div>
-        <div class="field" id="prep-count-field"><label class="lbl">Prepared</label><input type="text" id="prep-count" readonly style="text-align:center;font-weight:bold;cursor:default"></div>
+        <div class="field"><label class="lbl">Ability</label><input aria-label="Ability" type="text" data-key="sp-ability"></div>
+        <div class="field"><label class="lbl">Spell Save DC</label><input aria-label="Spell Save DC" type="number" data-key="sp-dc"></div>
+        <div class="field"><label class="lbl">Spell Atk Bonus</label><input aria-label="Spell Atk Bonus" type="text" data-key="sp-atk"></div>
+        <div class="field"><label class="lbl">Spell Modifier</label><input aria-label="Spell Modifier" type="text" data-key="sp-mod"></div>
+        <div class="field" id="prep-count-field"><label class="lbl">Prepared</label><input aria-label="Prepared" type="text" id="prep-count" readonly style="text-align:center;font-weight:bold;cursor:default"></div>
       </div>
       <label class="sp-noprep" id="sp-noprep-label"><input type="checkbox" data-key="sp-no-prep" onchange="onSpellPrepModeChange()"> Knows its spells, no preparing <span id="sp-noprep-hint">(Warlock, Sorcerer…): every spell is always ready</span></label>
     </div></div>
 
-    <div class="card"><div class="ct ct-row"><span>Spell Slots</span>
+    <div class="card" id="slots-card"><div class="ct ct-row"><span>Spell Slots</span>
       <span class="sp-ct-tools">
         <button type="button" class="char-btn" onclick="autoFillSlots(true)" title="Slot totals (and pact slots, sorcery points) from Level and Class; also done by itself when they change">Fill from level</button>
         <button type="button" class="char-btn" onclick="actionRest('short')" title="Restore what recharges on a Short Rest"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> Short Rest</button>
         <button type="button" class="char-btn" onclick="actionRest('long')" title="Refill every slot and use"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> Long Rest</button>
+        <button type="button" class="char-btn" id="slots-edit-btn" onclick="toggleSlotsEdit()" aria-expanded="false" aria-controls="slots-wrap" title="Change the totals and the used counts as numbers">Edit slots</button>
       </span></div><div class="cb">
-      <div class="slots-wrap" id="slots-wrap">
-        <div class="slot-g"><div class="lbl2">Level 1</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-1-total" style="text-align:center"><input type="number" data-key="slot-1-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 2</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-2-total" style="text-align:center"><input type="number" data-key="slot-2-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 3</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-3-total" style="text-align:center"><input type="number" data-key="slot-3-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 4</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-4-total" style="text-align:center"><input type="number" data-key="slot-4-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 5</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-5-total" style="text-align:center"><input type="number" data-key="slot-5-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 6</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-6-total" style="text-align:center"><input type="number" data-key="slot-6-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 7</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-7-total" style="text-align:center"><input type="number" data-key="slot-7-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 8</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-8-total" style="text-align:center"><input type="number" data-key="slot-8-used" style="text-align:center"></div></div>
-        <div class="slot-g"><div class="lbl2">Level 9</div><div class="sub">Total / Used</div><div class="row"><input type="number" data-key="slot-9-total" style="text-align:center"><input type="number" data-key="slot-9-used" style="text-align:center"></div></div>
+      <!-- One dot per slot (index-spells.js renderSlotDots); the numbers below show with Edit slots. -->
+      <div class="slot-dots" id="slots-dots"></div>
+      <div class="slots-wrap" id="slots-wrap" oninput="renderSlotDots()">
+        <div class="slot-g"><div class="lbl2">Level 1</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 1 spell slots, total" type="number" data-key="slot-1-total" style="text-align:center"><input aria-label="Level 1 spell slots, used" type="number" data-key="slot-1-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 2</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 2 spell slots, total" type="number" data-key="slot-2-total" style="text-align:center"><input aria-label="Level 2 spell slots, used" type="number" data-key="slot-2-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 3</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 3 spell slots, total" type="number" data-key="slot-3-total" style="text-align:center"><input aria-label="Level 3 spell slots, used" type="number" data-key="slot-3-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 4</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 4 spell slots, total" type="number" data-key="slot-4-total" style="text-align:center"><input aria-label="Level 4 spell slots, used" type="number" data-key="slot-4-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 5</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 5 spell slots, total" type="number" data-key="slot-5-total" style="text-align:center"><input aria-label="Level 5 spell slots, used" type="number" data-key="slot-5-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 6</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 6 spell slots, total" type="number" data-key="slot-6-total" style="text-align:center"><input aria-label="Level 6 spell slots, used" type="number" data-key="slot-6-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 7</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 7 spell slots, total" type="number" data-key="slot-7-total" style="text-align:center"><input aria-label="Level 7 spell slots, used" type="number" data-key="slot-7-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 8</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 8 spell slots, total" type="number" data-key="slot-8-total" style="text-align:center"><input aria-label="Level 8 spell slots, used" type="number" data-key="slot-8-used" style="text-align:center"></div></div>
+        <div class="slot-g"><div class="lbl2">Level 9</div><div class="sub">Total / Used</div><div class="row"><input aria-label="Level 9 spell slots, total" type="number" data-key="slot-9-total" style="text-align:center"><input aria-label="Level 9 spell slots, used" type="number" data-key="slot-9-used" style="text-align:center"></div></div>
       </div>
     </div></div>
 
@@ -374,7 +382,7 @@
       <div class="g3">
         <div class="field"><label class="lbl" for="sorc-points">Maximum</label><input type="number" id="sorc-points" data-key="sorc-points" min="0" style="text-align:center" oninput="updateClassCards()"></div>
         <div class="field"><label class="lbl" for="sorc-used">Spent</label><input type="number" id="sorc-used" data-key="sorc-used" min="0" style="text-align:center" oninput="updateClassCards()"></div>
-        <div class="field"><label class="lbl">Left</label><input type="text" id="sorc-left" readonly style="text-align:center;font-weight:bold;cursor:default"></div>
+        <div class="field"><label class="lbl">Left</label><input aria-label="Left" type="text" id="sorc-left" readonly style="text-align:center;font-weight:bold;cursor:default"></div>
       </div>
       <div class="sp-font">
         <span class="lbl">Font of Magic</span>
@@ -430,17 +438,17 @@
   <div id="tab-notes" role="tabpanel" aria-labelledby="tabbtn-notes" tabindex="0" class="page">
     <div class="g2">
       <div>
-        <div class="card"><div class="ct">Backstory & Personality</div><div class="cb"><textarea data-key="backstory" style="min-height:calc(200px*var(--fs, 1))"></textarea></div></div>
-        <div class="card"><div class="ct">Appearance</div><div class="cb"><textarea data-key="appearance" style="min-height:calc(120px*var(--fs, 1))"></textarea></div></div>
+        <div class="card"><div class="ct">Backstory & Personality</div><div class="cb"><textarea aria-label="Backstory & Personality" data-key="backstory" style="min-height:calc(200px*var(--fs, 1))"></textarea></div></div>
+        <div class="card"><div class="ct">Appearance</div><div class="cb"><textarea aria-label="Appearance" data-key="appearance" style="min-height:calc(120px*var(--fs, 1))"></textarea></div></div>
       </div>
       <div>
-        <div class="card"><div class="ct">Session Notes</div><div class="cb"><textarea data-key="session" style="min-height:calc(200px*var(--fs, 1))"></textarea></div></div>
+        <div class="card"><div class="ct">Session Notes</div><div class="cb"><textarea aria-label="Session Notes" data-key="session" style="min-height:calc(200px*var(--fs, 1))"></textarea></div></div>
         <div class="card"><div class="ct">Magic Item Attunement</div><div class="cb">
-          <div class="field"><label class="lbl">Slot 1</label><input type="text" data-key="attune1" placeholder="Attuned item..."></div>
-          <div class="field"><label class="lbl">Slot 2</label><input type="text" data-key="attune2" placeholder="Attuned item..."></div>
-          <div class="field"><label class="lbl">Slot 3</label><input type="text" data-key="attune3" placeholder="Attuned item..."></div>
+          <div class="field"><label class="lbl">Slot 1</label><input aria-label="Slot 1" type="text" data-key="attune1" placeholder="Attuned item..."></div>
+          <div class="field"><label class="lbl">Slot 2</label><input aria-label="Slot 2" type="text" data-key="attune2" placeholder="Attuned item..."></div>
+          <div class="field"><label class="lbl">Slot 3</label><input aria-label="Slot 3" type="text" data-key="attune3" placeholder="Attuned item..."></div>
         </div></div>
-        <div class="card"><div class="ct">Conditions & Active Effects</div><div class="cb"><textarea data-key="conditions" style="min-height:calc(80px*var(--fs, 1))"></textarea></div></div>
+        <div class="card"><div class="ct">Conditions & Active Effects</div><div class="cb"><textarea aria-label="Conditions & Active Effects" data-key="conditions" style="min-height:calc(80px*var(--fs, 1))"></textarea></div></div>
       </div>
     </div>
   </div>
@@ -463,14 +471,14 @@
     <div class="card"><div class="ct">Character Portrait</div><div class="cb">
       <div style="display:flex;gap:calc(14px*var(--fs, 1));align-items:flex-start;flex-wrap:wrap">
         <div style="flex-shrink:0">
-          <div id="portrait-placeholder" style="width:calc(120px*var(--fs, 1));height:calc(160px*var(--fs, 1));border:2px dashed var(--rule-hi);border-radius:calc(6px*var(--fs, 1));display:flex;align-items:center;justify-content:center;color:var(--ash);font-size:calc(11px * var(--fs, 1));text-align:center">No<br>portrait</div>
+          <div id="portrait-placeholder" style="width:calc(120px*var(--fs, 1));height:calc(160px*var(--fs, 1));border:2px dashed var(--rule-hi);border-radius:calc(6px*var(--fs, 1));display:flex;align-items:center;justify-content:center;color:var(--ash);font-size:calc(13px * var(--fs, 1));text-align:center">No<br>portrait</div>
           <img id="portrait-preview" loading="lazy" style="width:calc(120px*var(--fs, 1));height:calc(160px*var(--fs, 1));object-fit:cover;border-radius:calc(6px*var(--fs, 1));border:2px solid var(--bone);display:none" alt="Portrait">
         </div>
         <div style="flex:1;min-width:calc(140px*var(--fs, 1))">
-          <p style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))">Upload an image to use as your character's portrait. It will appear beside the sheet title.</p>
+          <p style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(10px*var(--fs, 1))">Upload an image to use as your character's portrait. It will appear beside the sheet title.</p>
           <button class="add-btn" style="width:auto;padding:calc(6px*var(--fs, 1)) calc(16px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))" onclick="document.getElementById('portrait-file-input').click()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg> Upload Portrait</button>
           <input type="file" id="portrait-file-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="uploadMedia(this,true)">
-          <div id="portrait-upload-status" style="font-size:calc(11px * var(--fs, 1));min-height:calc(16px*var(--fs, 1))"></div>
+          <div id="portrait-upload-status" style="font-size:calc(13px * var(--fs, 1));min-height:calc(16px*var(--fs, 1))"></div>
         </div>
       </div>
     </div></div>
@@ -483,7 +491,7 @@
         <input type="file" id="gallery-img-input" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="uploadMedia(this,false)">
         <input type="file" id="gallery-vid-input" accept="video/mp4,video/webm" style="display:none" onchange="uploadMedia(this,false)">
       </div>
-      <div id="media-upload-status" style="font-size:calc(11px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))"></div>
+      <div id="media-upload-status" style="font-size:calc(13px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))"></div>
       <div id="media-gallery"></div>
     </div></div>
 
@@ -517,7 +525,7 @@
     <div class="card">
       <div class="ct" id="treasury-list-title">Available Loot</div>
       <div class="cb">
-        <div id="treasury-loading" style="font-size:calc(11px * var(--fs, 1));color:var(--ash)">Loading…</div>
+        <div id="treasury-loading" style="font-size:calc(13px * var(--fs, 1));color:var(--ash)">Loading…</div>
         <div id="treasury-items-body"></div>
       </div>
     </div>
@@ -525,9 +533,9 @@
     <div class="card">
       <div class="ct">Cart</div>
       <div class="cb">
-        <div id="treasury-cart-body"><div style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">Nothing selected — click "+ Select" on items above. The DM decides who gets what.</div></div>
+        <div id="treasury-cart-body"><div style="color:var(--ash);font-size:calc(13px * var(--fs, 1))">Nothing selected — click "+ Select" on items above. The DM decides who gets what.</div></div>
         <div id="treasury-cart-total" style="font-size:calc(12px * var(--fs, 1));color:var(--bone);margin-top:calc(8px*var(--fs, 1));font-weight:bold"></div>
-        <div id="treasury-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
+        <div id="treasury-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(14px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
         <button class="save-btn" style="margin-top:calc(10px*var(--fs, 1));width:100%" onclick="treasuryAction()" id="treasury-action-btn" disabled>Ask the DM</button>
       </div>
     </div>
@@ -591,7 +599,7 @@
       </div>
       <div id="nc-template-wrap" class="field" style="display:none">
         <label class="lbl">Template</label>
-        <select id="nc-template" style="width:100%;background:var(--slate-hi);color:var(--bone);border:1px solid var(--rule-hi);padding:calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))"></select>
+        <select aria-label="Template" id="nc-template" style="width:100%;background:var(--slate-hi);color:var(--bone);border:1px solid var(--rule-hi);padding:calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))"></select>
       </div>
       <div style="display:flex;gap:calc(20px*var(--fs, 1));margin-bottom:calc(12px*var(--fs, 1))">
         <label style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));cursor:pointer;font-size:calc(12px * var(--fs, 1))">
@@ -603,28 +611,28 @@
       </div>
       <div id="nc-blank-wrap" class="field">
         <label class="lbl">Character Name</label>
-        <input type="text" id="nc-name" placeholder="Name…" onkeydown="if(event.key==='Enter')ncConfirm()">
+        <input aria-label="Character Name" type="text" id="nc-name" placeholder="Name…" onkeydown="if(event.key==='Enter')ncConfirm()">
       </div>
       <div id="nc-import-wrap" style="display:none">
         <div class="field">
           <label class="lbl">XML File</label>
           <div style="display:flex;gap:calc(8px*var(--fs, 1));align-items:center">
             <button class="char-btn" onclick="document.getElementById('nc-file').click()">Choose file…</button>
-            <span id="nc-filename" style="font-size:calc(11px * var(--fs, 1));color:#aaa">No file chosen</span>
+            <span id="nc-filename" style="font-size:calc(13px * var(--fs, 1));color:#aaa">No file chosen</span>
           </div>
           <input type="file" id="nc-file" accept=".xml" style="display:none" onchange="ncFileSelected(this)">
-          <a href="/gaston.xml" download style="font-size:calc(10px * var(--fs, 1));color:#7ec8e3;text-decoration:none;display:inline-block;margin-top:calc(4px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg> Download template (gaston.xml)</a>
+          <a href="/gaston.xml" download style="font-size:calc(12px * var(--fs, 1));color:#7ec8e3;text-decoration:none;display:inline-block;margin-top:calc(4px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg> Download template (gaston.xml)</a>
         </div>
         <div id="nc-import-name-wrap" class="field" style="display:none">
           <label class="lbl">Name (from file)</label>
-          <input type="text" id="nc-import-name" onkeydown="if(event.key==='Enter')ncConfirm()">
+          <input aria-label="Name (from file)" type="text" id="nc-import-name" onkeydown="if(event.key==='Enter')ncConfirm()">
         </div>
       </div>
       <div class="field" style="margin-top:calc(8px*var(--fs, 1))">
         <label class="lbl">Password (optional)</label>
-        <input type="password" id="nc-password" placeholder="Leave blank for no password" style="width:100%;box-sizing:border-box">
+        <input aria-label="Password (optional)" type="password" id="nc-password" placeholder="Leave blank for no password" style="width:100%;box-sizing:border-box">
       </div>
-      <div id="nc-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
+      <div id="nc-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="ncClose()">Cancel</button>
@@ -643,9 +651,9 @@
       <button class="adv-btn dis" onclick="confirmRoll('dis')">Disadvantage</button>
     </div>
     <div style="margin-top:calc(12px*var(--fs, 1));text-align:center">
-      <button class="adv-btn" onclick="advClose()" style="background:var(--slate-hi);border-color:var(--rule-hi);color:var(--ash);padding:calc(6px*var(--fs, 1)) calc(20px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))">Cancel</button>
+      <button class="adv-btn" onclick="advClose()" style="background:var(--slate-hi);border-color:var(--rule-hi);color:var(--ash);padding:calc(6px*var(--fs, 1)) calc(20px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))">Cancel</button>
     </div>
-    <div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(8px*var(--fs, 1))">A / N / D &nbsp;·&nbsp; Esc to cancel</div>
+    <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(8px*var(--fs, 1))">A / N / D &nbsp;·&nbsp; Esc to cancel</div>
   </div>
 </div>
 
@@ -654,10 +662,10 @@
   <div class="modal-box" style="max-width:calc(300px*var(--fs, 1));width:92%">
     <div class="ct">Add to Initiative</div>
     <div class="modal-body">
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Name</label><input type="text" id="init-npc-name" placeholder="NPC / creature name…" onkeydown="if(event.key==='Enter')submitInitNpc()"></div>
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Initiative Bonus</label><input type="number" id="init-npc-bonus" value="0"></div>
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">DM Password</label><input type="password" id="init-npc-pw" placeholder="Master password…" onkeydown="if(event.key==='Enter')submitInitNpc()"></div>
-      <div id="init-npc-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Name</label><input aria-label="Name" type="text" id="init-npc-name" placeholder="NPC / creature name…" onkeydown="if(event.key==='Enter')submitInitNpc()"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Initiative Bonus</label><input aria-label="Initiative Bonus" type="number" id="init-npc-bonus" value="0"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">DM Password</label><input aria-label="DM Password" type="password" id="init-npc-pw" placeholder="Master password…" onkeydown="if(event.key==='Enter')submitInitNpc()"></div>
+      <div id="init-npc-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="closeInitNpcModal()">Cancel</button>
@@ -671,10 +679,10 @@
   <div class="modal-box" style="max-width:calc(280px*var(--fs, 1));width:92%">
     <div class="ct">Edit Entry</div>
     <div class="modal-body">
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Name</label><input type="text" id="init-edit-name" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Roll</label><input type="number" id="init-edit-roll" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
-      <div class="field" id="init-edit-pw-row" style="margin-bottom:calc(8px*var(--fs, 1));display:none"><label class="lbl">DM Password</label><input type="password" id="init-edit-pw" placeholder="Master password…" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
-      <div id="init-edit-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Name</label><input aria-label="Name" type="text" id="init-edit-name" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Roll</label><input aria-label="Roll" type="number" id="init-edit-roll" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
+      <div class="field" id="init-edit-pw-row" style="margin-bottom:calc(8px*var(--fs, 1));display:none"><label class="lbl">DM Password</label><input aria-label="DM Password" type="password" id="init-edit-pw" placeholder="Master password…" onkeydown="if(event.key==='Enter')submitInitEdit()"></div>
+      <div id="init-edit-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="closeInitEditModal()">Cancel</button>
@@ -688,13 +696,13 @@
   <div class="modal-box" style="max-width:calc(440px*var(--fs, 1));width:94%">
     <div class="ct" id="pcal-journal-modal-title">New Journal Entry</div>
     <div class="modal-body">
-      <div id="pcal-journal-date" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(8px*var(--fs, 1))"></div>
+      <div id="pcal-journal-date" style="font-size:calc(13px * var(--fs, 1));color:var(--ash);margin-bottom:calc(8px*var(--fs, 1))"></div>
       <div class="field" id="pcal-journal-day-row" style="margin-bottom:calc(8px*var(--fs, 1))">
         <label class="lbl">Day</label>
-        <input type="number" id="pcal-journal-day" min="1" max="30" value="1">
+        <input aria-label="Day" type="number" id="pcal-journal-day" min="1" max="30" value="1">
       </div>
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Title</label><input type="text" id="pcal-journal-title-input" placeholder="Entry title…"></div>
-      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Entry</label><textarea id="pcal-journal-desc" rows="4" placeholder="What happened…"></textarea></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Title</label><input aria-label="Title" type="text" id="pcal-journal-title-input" placeholder="Entry title…"></div>
+      <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))"><label class="lbl">Entry</label><textarea aria-label="Entry" id="pcal-journal-desc" rows="4" placeholder="What happened…"></textarea></div>
       <div class="field" style="margin-bottom:calc(8px*var(--fs, 1))">
         <label class="lbl">Visibility</label>
         <div style="display:flex;gap:calc(14px*var(--fs, 1));flex-wrap:wrap">
@@ -707,7 +715,7 @@
         <input type="file" id="pcal-journal-media-input" accept="image/*,video/*,audio/*" multiple onchange="pcalAddMediaFiles(this)">
         <div id="pcal-journal-media-list" class="cal-media-pending"></div>
       </div>
-      <div id="pcal-journal-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div id="pcal-journal-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn danger" id="pcal-journal-delete" style="display:none" onclick="pcalDeleteJournal()">Delete</button>
@@ -788,10 +796,10 @@
           <div id="im-book-list" class="im-book-list" role="listbox" aria-label="Mundane items"></div>
         </div>
       </div>
-      <div class="field"><label class="lbl">Name</label><input type="text" id="im-name" placeholder="Item name…"></div>
+      <div class="field"><label class="lbl">Name</label><input aria-label="Name" type="text" id="im-name" placeholder="Item name…"></div>
       <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
         <div class="field"><label class="lbl">Type</label>
-          <select id="im-type" onchange="itemTypeChange()">
+          <select aria-label="Type" id="im-type" onchange="itemTypeChange()">
             <option value="armor">Armor</option>
             <option value="shield">Shield</option>
             <option value="weapon">Weapon</option>
@@ -801,25 +809,25 @@
           </select>
         </div>
         <div class="field" id="im-armor-type-wrap" style="display:none"><label class="lbl">Armor Category</label>
-          <select id="im-armor-type">
+          <select aria-label="Armor Category" id="im-armor-type">
             <option value="light">Light</option>
             <option value="medium">Medium</option>
             <option value="heavy">Heavy</option>
           </select>
         </div>
       </div>
-      <div class="field" id="im-ac-base-wrap" style="display:none"><label class="lbl">Base AC (e.g. 14 for Chain Shirt)</label><input type="number" id="im-ac-base" value="10"></div>
+      <div class="field" id="im-ac-base-wrap" style="display:none"><label class="lbl">Base AC (e.g. 14 for Chain Shirt)</label><input aria-label="Base AC (e.g. 14 for Chain Shirt)" type="number" id="im-ac-base" value="10"></div>
       <div id="im-weapon-fields" style="display:none">
         <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
-          <div class="field"><label class="lbl">Magic Bonus (0, 1, 2…)</label><input type="number" id="im-weapon-atk" value="0" min="0"></div>
-          <div class="field"><label class="lbl">Damage Dice &mdash; comma-separate extra types</label><input type="text" id="im-weapon-dmg" placeholder="1d6 piercing, 2d8 fire"></div>
+          <div class="field"><label class="lbl">Magic Bonus (0, 1, 2…)</label><input aria-label="Magic Bonus (0, 1, 2…)" type="number" id="im-weapon-atk" value="0" min="0"></div>
+          <div class="field"><label class="lbl">Damage Dice &mdash; comma-separate extra types</label><input aria-label="Damage Dice &mdash; comma-separate extra types" type="text" id="im-weapon-dmg" placeholder="1d6 piercing, 2d8 fire"></div>
         </div>
         <div class="field">
           <label class="lbl">Properties <span id="im-props-count" style="color:var(--ash)">(max 3)</span></label>
           <div id="im-props-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(130px*var(--fs, 1)),1fr));gap:calc(4px*var(--fs, 1));margin-top:calc(4px*var(--fs, 1))"></div>
         </div>
       </div>
-      <div class="field"><label class="lbl">Value</label><input type="text" id="im-value" placeholder="e.g. 50 gp"></div>
+      <div class="field"><label class="lbl">Value</label><input aria-label="Value" type="text" id="im-value" placeholder="e.g. 50 gp"></div>
       <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
         <div style="display:flex;align-items:center;gap:calc(8px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">
           <input type="checkbox" id="im-equipped" style="width:calc(16px*var(--fs, 1));height:calc(16px*var(--fs, 1));accent-color:var(--bone)">
@@ -836,20 +844,20 @@
           <label for="im-attuned" style="font-size:calc(12px * var(--fs, 1));cursor:pointer;color:#cc88ff"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Attuned</label>
         </div>
       </div>
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Bonuses (applied when equipped)</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Bonuses (applied when equipped)</div>
       <div class="g3" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
-        <div class="field"><label class="lbl">AC Bonus</label><input type="number" id="im-ac-bonus" value="0"></div>
-        <div class="field"><label class="lbl">Initiative Bonus</label><input type="number" id="im-init-bonus" value="0"></div>
-        <div class="field"><label class="lbl">Speed Bonus (ft)</label><input type="number" id="im-speed-bonus" value="0"></div>
-        <div class="field"><label class="lbl">Spell Atk Bonus</label><input type="number" id="im-sp-atk-bonus" value="0"></div>
-        <div class="field"><label class="lbl">Spell DC Bonus</label><input type="number" id="im-sp-dc-bonus" value="0"></div>
+        <div class="field"><label class="lbl">AC Bonus</label><input aria-label="AC Bonus" type="number" id="im-ac-bonus" value="0"></div>
+        <div class="field"><label class="lbl">Initiative Bonus</label><input aria-label="Initiative Bonus" type="number" id="im-init-bonus" value="0"></div>
+        <div class="field"><label class="lbl">Speed Bonus (ft)</label><input aria-label="Speed Bonus (ft)" type="number" id="im-speed-bonus" value="0"></div>
+        <div class="field"><label class="lbl">Spell Atk Bonus</label><input aria-label="Spell Atk Bonus" type="number" id="im-sp-atk-bonus" value="0"></div>
+        <div class="field"><label class="lbl">Spell DC Bonus</label><input aria-label="Spell DC Bonus" type="number" id="im-sp-dc-bonus" value="0"></div>
       </div>
       <div class="field" style="margin-bottom:calc(6px*var(--fs, 1))">
         <label class="lbl">Save / Skill / Ability-Check Bonuses</label>
         <div id="im-bonus-list"></div>
-        <button type="button" class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));margin-top:calc(2px*var(--fs, 1))" onclick="addBonusRow()">+ Add Bonus</button>
+        <button type="button" class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));margin-top:calc(2px*var(--fs, 1))" onclick="addBonusRow()">+ Add Bonus</button>
       </div>
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Charges</div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Charges</div>
       <div class="g3" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
         <div class="field"><label class="lbl" for="im-charges">Charges (0 = none)</label><input type="number" id="im-charges" value="0" min="0" max="999"></div>
         <div class="field"><label class="lbl" for="im-charges-left">Left</label><input type="number" id="im-charges-left" value="0" min="0" max="999"></div>
@@ -858,7 +866,7 @@
           <label for="im-charges-long" style="font-size:calc(12px * var(--fs, 1));cursor:pointer">Refills on a long rest</label>
         </div>
       </div>
-      <div class="field"><label class="lbl">Notes / Description</label><textarea id="im-notes" style="min-height:calc(60px*var(--fs, 1))"></textarea></div>
+      <div class="field"><label class="lbl">Notes / Description</label><textarea aria-label="Notes / Description" id="im-notes" style="min-height:calc(60px*var(--fs, 1))"></textarea></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="closeItemModal()">Cancel</button>
@@ -910,7 +918,7 @@
 
       <div class="spm-section">Notes</div>
       <div id="spm-desc" class="sp-desc" style="display:none"></div>
-      <div class="field"><textarea id="spm-notes" maxlength="4000" style="min-height:calc(60px*var(--fs, 1))" placeholder="Your own notes: damage, targets, reminders…"></textarea></div>
+      <div class="field"><textarea aria-label="Your own notes" id="spm-notes" maxlength="4000" style="min-height:calc(60px*var(--fs, 1))" placeholder="Your own notes: damage, targets, reminders…"></textarea></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="closeSpellModal()">Cancel</button>
@@ -945,7 +953,7 @@
     <div class="ct">Import spell JSON</div>
     <div class="modal-body">
       <p class="spi-hint">Paste one spell, a list of spells, or a whole 5etools spell file. The spells are added to this sheet and to the campaign&rsquo;s spell library.</p>
-      <textarea id="spi-text" spellcheck="false" style="min-height:calc(160px*var(--fs, 1));font-family:monospace;font-size:calc(11px * var(--fs, 1))" placeholder="{ &quot;name&quot;: &quot;Magic Missile&quot;, &quot;level&quot;: 1, ... }"></textarea>
+      <textarea aria-label="Spells as JSON" id="spi-text" spellcheck="false" style="min-height:calc(160px*var(--fs, 1));font-family:monospace;font-size:calc(13px * var(--fs, 1))" placeholder="{ &quot;name&quot;: &quot;Magic Missile&quot;, &quot;level&quot;: 1, ... }"></textarea>
       <div class="spi-row">
         <button type="button" class="char-btn" onclick="document.getElementById('spi-file').click()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg> Choose a file…</button>
         <input type="file" id="spi-file" accept=".json,application/json" style="display:none" onchange="onSpellImportFile(this)">
@@ -989,7 +997,7 @@
       <div class="field" style="margin-bottom:calc(6px*var(--fs, 1))">
         <label class="lbl">Attacks <span style="color:var(--ash)">(name · to hit · damage)</span></label>
         <div id="cmp-atk-list"></div>
-        <button type="button" class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));margin-top:calc(2px*var(--fs, 1))" onclick="addCompanionAttackRow()">+ Add Attack</button>
+        <button type="button" class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));margin-top:calc(2px*var(--fs, 1))" onclick="addCompanionAttackRow()">+ Add Attack</button>
       </div>
       <div class="field"><label class="lbl" for="cmp-notes">Notes / abilities</label><textarea id="cmp-notes" maxlength="2000" style="min-height:calc(60px*var(--fs, 1))"></textarea></div>
     </div>
@@ -1005,24 +1013,24 @@
   <div class="modal-box" style="max-width:calc(420px*var(--fs, 1));width:92%">
     <div class="ct" id="act-modal-title">Add Action</div>
     <div class="modal-body" style="max-height:75vh;overflow-y:auto">
-      <div class="field"><label class="lbl">Name</label><input type="text" id="am-name" placeholder="e.g. Second Wind"></div>
+      <div class="field"><label class="lbl">Name</label><input aria-label="Name" type="text" id="am-name" placeholder="e.g. Second Wind"></div>
       <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
         <div class="field"><label class="lbl">Category</label>
-          <select id="am-category">
+          <select aria-label="Category" id="am-category">
             <option value="action">Action</option>
             <option value="bonus">Bonus Action</option>
             <option value="reaction">Reaction</option>
             <option value="other">Other</option>
           </select>
         </div>
-        <div class="field"><label class="lbl">Dice (optional)</label><input type="text" id="am-dice" placeholder="e.g. 1d10+8"></div>
+        <div class="field"><label class="lbl">Dice (optional)</label><input aria-label="Dice (optional)" type="text" id="am-dice" placeholder="e.g. 1d10+8"></div>
       </div>
-      <div class="field"><label class="lbl">Description</label><textarea id="am-desc" style="min-height:calc(70px*var(--fs, 1))" placeholder="What this action does…"></textarea></div>
-      <div style="font-size:calc(10px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Limited Use (optional)</div>
+      <div class="field"><label class="lbl">Description</label><textarea aria-label="Description" id="am-desc" style="min-height:calc(70px*var(--fs, 1))" placeholder="What this action does…"></textarea></div>
+      <div style="font-size:calc(12px * var(--fs, 1));color:var(--bone);margin:calc(10px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));font-weight:bold;border-bottom:1px solid var(--rule-hi);padding-bottom:calc(2px*var(--fs, 1))">Limited Use (optional)</div>
       <div class="g2" style="gap:calc(8px*var(--fs, 1));margin-bottom:calc(6px*var(--fs, 1))">
-        <div class="field"><label class="lbl">Uses (0 = unlimited)</label><input type="number" id="am-uses" value="0" min="0"></div>
+        <div class="field"><label class="lbl">Uses (0 = unlimited)</label><input aria-label="Uses (0 = unlimited)" type="number" id="am-uses" value="0" min="0"></div>
         <div class="field"><label class="lbl">Recharge</label>
-          <select id="am-recharge">
+          <select aria-label="Recharge" id="am-recharge">
             <option value="">— none —</option>
             <option value="short">Short Rest</option>
             <option value="long">Long Rest</option>
@@ -1047,11 +1055,11 @@
     <div class="modal-body">
       <div class="field">
         <label class="lbl">Name *</label>
-        <input type="text" id="loot-add-name" placeholder="Item name" onkeydown="if(event.key==='Enter')confirmLootAdd()">
+        <input aria-label="Name" type="text" id="loot-add-name" placeholder="Item name" onkeydown="if(event.key==='Enter')confirmLootAdd()">
       </div>
       <div class="field">
         <label class="lbl">Description</label>
-        <textarea id="loot-add-desc" style="min-height:calc(60px*var(--fs, 1))" placeholder="Description…"></textarea>
+        <textarea aria-label="Description" id="loot-add-desc" style="min-height:calc(60px*var(--fs, 1))" placeholder="Description…"></textarea>
       </div>
     </div>
     <div class="modal-btns">
@@ -1067,13 +1075,13 @@
     <div class="modal-body">
       <div id="pw-cur-wrap" class="field">
         <label class="lbl">Current Password</label>
-        <input type="password" id="pw-cur" autocomplete="off" onkeydown="if(event.key==='Enter')pwConfirm()">
+        <input aria-label="Current Password" type="password" id="pw-cur" autocomplete="off" onkeydown="if(event.key==='Enter')pwConfirm()">
       </div>
       <div id="pw-new-wrap" class="field">
-        <label class="lbl">New Password <span style="color:#aaa;font-size:calc(9px * var(--fs, 1))">(leave blank to remove)</span></label>
-        <input type="password" id="pw-new" autocomplete="off" onkeydown="if(event.key==='Enter')pwConfirm()">
+        <label class="lbl">New Password <span style="color:#aaa;font-size:calc(12px * var(--fs, 1))">(leave blank to remove)</span></label>
+        <input aria-label="New Password (leave blank to remove)" type="password" id="pw-new" autocomplete="off" onkeydown="if(event.key==='Enter')pwConfirm()">
       </div>
-      <div id="pw-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
+      <div id="pw-err" style="color:var(--blood);font-size:calc(13px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="char-btn" onclick="pwClose()">Cancel</button>
@@ -1158,8 +1166,8 @@
       <div class="chat-log" id="chat-log"></div>
       <div class="chat-roller">
         <div class="chat-input-row">
-          <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
-          <input type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
+          <select id="chat-to" class="chat-to-sel" style="flex:0 0 auto;width:auto;max-width:calc(118px*var(--fs, 1));min-width:calc(74px*var(--fs, 1));font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))" title="Who can read this message" aria-label="Message recipient"><option value="">Everyone</option></select>
+          <input aria-label="Chat message" type="text" id="chat-input" class="chat-input" placeholder="Message, /r 2d6+5 or /dmg 1d6 piercing, 2d8 fire…" autocomplete="off" onkeydown="if(event.key==='Enter')sendChatInput()">
           <button class="dice-btn chat-send-btn" onclick="sendChatInput()">Send</button>
         </div>
       </div>
@@ -1185,12 +1193,14 @@
   <button type="button" data-pn="main" onclick="phoneNavGo('main')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg><span>Main</span></button>
   <button type="button" data-pn="spells" onclick="phoneNavGo('spells')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg><span>Spells</span></button>
   <button type="button" data-pn="inventory" onclick="phoneNavGo('inventory')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg><span>Items</span></button>
-  <button type="button" data-pn="more" onclick="openPhoneMore()" aria-haspopup="dialog"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-more"></use></svg><span>More</span></button>
+  <button type="button" data-pn="chat" onclick="phoneNavChat()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg><span>Chat</span><b class="pn-badge" id="pn-chat-badge" hidden></b></button>
+  <button type="button" data-pn="more" onclick="openPhoneMore()" aria-haspopup="dialog"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-more"></use></svg><span>More</span><b class="pn-badge" id="pn-more-badge" hidden>!</b></button>
 </nav>
 <div id="phone-more-bg" hidden onclick="closePhoneMore()"></div>
 <div id="phone-more" role="dialog" aria-modal="true" aria-label="More pages" hidden>
   <div class="pm-grab" aria-hidden="true"></div>
   <div class="pm-list"></div>
+  <div class="pm-tools"></div>
 </div>
 </body>
 </html>

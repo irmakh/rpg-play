@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -54,7 +54,7 @@ async function applyBulkTag() {
 async function bulkDeleteSelected() {
   const ids = [...selectedItems];
   if (ids.length === 0) { showStatus('No items selected.', true); return; }
-  if (!confirm(`Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}?`)) return;
+  if (!await confirmDialog({ title: `Delete ${ids.length} item${ids.length !== 1 ? 's' : ''}?`, confirmText: 'Delete', danger: true })) return;
   try {
     // One request, so one Undo brings them all back (v384).
     const res = await fetch('/api/shop/bulk-delete', {
@@ -262,7 +262,7 @@ async function loadLogs() {
     const logs = await res.json();
     loadEl.style.display = 'none';
     if (logs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ash);padding:calc(12px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))">No purchases yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="color:var(--ash);padding:calc(12px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">No purchases yet.</td></tr>';
       return;
     }
     tbody.innerHTML = logs.map(l => {
@@ -270,7 +270,7 @@ async function loadLogs() {
       const dateStr = dt.toLocaleDateString();
       const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       return `<tr>
-        <td style="white-space:nowrap;color:var(--ash);font-size:calc(11px * var(--fs, 1))">${dateStr} ${timeStr}</td>
+        <td style="white-space:nowrap;color:var(--ash);font-size:calc(12px * var(--fs, 1))">${dateStr} ${timeStr}</td>
         <td><strong>${esc(l.charName)}</strong></td>
         <td>${esc(l.itemName)}</td>
         <td style="text-align:center">${esc(l.qty)}</td>
@@ -350,8 +350,8 @@ function renderTable() {
         <td style="color:var(--ash)">${esc(item.itemType)}</td>
         <td style="color:var(--arc)">${cpToGp(item.valueCp)}</td>
         <td style="${qtyStyle}">${qtyText}</td>
-        <td style="color:var(--ash);font-size:calc(11px * var(--fs, 1))">${esc(bonusSummary(item))}</td>
-        <td style="color:var(--ash);font-size:calc(11px * var(--fs, 1));max-width:calc(160px*var(--fs, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(item.notes)}">${esc(item.notes) || '—'}</td>
+        <td style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${esc(bonusSummary(item))}</td>
+        <td style="color:var(--ash);font-size:calc(12px * var(--fs, 1));max-width:calc(160px*var(--fs, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(item.notes)}">${esc(item.notes) || '—'}</td>
         <td style="white-space:nowrap">
           <button class="btn sm" onclick="openItemModal('${escJs(item.id)}')" style="margin-right:calc(4px*var(--fs, 1))">Edit</button>
           <button class="btn sm danger" onclick="deleteItem('${escJs(item.id)}')">Delete</button>
@@ -364,7 +364,7 @@ function renderTable() {
         <span style="margin-right:calc(6px*var(--fs, 1))">${isOpen ? '▼' : '▶'}</span>
         <input type="checkbox" ${allSel ? 'checked' : ''} onclick="event.stopPropagation();toggleGroupSelection(${tagAttr})" style="accent-color:var(--bone);margin-right:calc(8px*var(--fs, 1))" title="Select all in group">
         <span>${esc(label)}</span>
-        <span style="margin-left:calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash);font-weight:normal">${items.length} item${items.length !== 1 ? 's' : ''}</span>
+        <span style="margin-left:calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);font-weight:normal">${items.length} item${items.length !== 1 ? 's' : ''}</span>
       </div>
       <div class="tag-body${isOpen ? ' open' : ''}">
         <table style="width:100%">
@@ -542,7 +542,7 @@ async function saveItemModal() {
 async function deleteItem(id) {
   const item = shopItems.find(i => i.id === id);
   // Asked first, and still Undo on the notice (v384).
-  if (!item || !confirm(`Delete "${item.name}" from the shop?`)) return;
+  if (!item || !await confirmDialog({ title: `Delete "${item.name}" from the shop?`, confirmText: 'Delete', danger: true })) return;
   try {
     const res = await fetch(`/api/shop/${id}`, {
       method: 'DELETE',

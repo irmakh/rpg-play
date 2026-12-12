@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-12 03:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -174,7 +174,7 @@ function loadVitals({ hpcur = 41, hpmax = 41, hptemp = 0, ac = '16', speed = '30
     };
   };
   const els = {};
-  ['vitals', 'vitals-ring', 'vitals-hp', 'vitals-hpmax', 'vitals-ac', 'vitals-speed', 'vitals-amt']
+  ['vitals', 'vitals-ring', 'vitals-hp', 'vitals-hpmax', 'vitals-temp', 'vitals-ac', 'vitals-speed', 'vitals-amt']
     .forEach(id => { els[id] = mkEl(); });
 
   const ctx = createContext({
@@ -267,10 +267,24 @@ describe('syncVitals', () => {
     expect(v.els['vitals-ring'].hasAttribute('data-hurt')).toBe(false);
   });
 
-  it('counts temporary hit points toward the displayed total', () => {
-    const v = loadVitals({ hpcur: 41, hpmax: 41, hptemp: 5 });
+  it('keeps temporary hit points out of the displayed total (v408)', () => {
+    const v = loadVitals({ hpcur: 31, hpmax: 44, hptemp: 5 });
     v.ctx.syncVitals();
-    expect(v.els['vitals-hp'].textContent).toBe('46');
+    expect(v.els['vitals-hp'].textContent).toBe('31');
+    expect(v.els['vitals-hpmax'].textContent).toBe('of 44');
+    expect(v.els['vitals-temp'].textContent).toBe('+5 temp');
+  });
+
+  it('says nothing about temporary hit points when there are none', () => {
+    const v = loadVitals({ hpcur: 31, hpmax: 44, hptemp: 0 });
+    v.ctx.syncVitals();
+    expect(v.els['vitals-temp'].textContent).toBe('');
+  });
+
+  it('is still down at zero with temporary hit points', () => {
+    const v = loadVitals({ hpcur: 0, hpmax: 44, hptemp: 5 });
+    v.ctx.syncVitals();
+    expect(v.els['vitals-ring'].getAttribute('data-state')).toBe('down');
   });
 
   it('mirrors armour class and speed', () => {

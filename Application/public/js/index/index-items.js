@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 14:05
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -291,7 +291,7 @@ function syncWeaponItemToAttacks(item) {
     const tbl = document.getElementById('wpn-tbl');
     const tr = document.createElement('tr');
     tr.dataset.itemId = item.id;
-    tr.innerHTML = `<td><input type="text" value="${esc(item.name)}"></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" value="${esc(atkStr)}" style="width:calc(46px*var(--fs, 1))"><button class="roll-btn" onclick="rollWeaponAtk(this)" title="Roll attack"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" value="${esc(dmgStr)}"><button class="roll-btn" onclick="rollWeaponDmg(this)" title="Roll damage"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><input type="text" value="${esc(notes)}"></td><td><button class="del-btn" onclick="delRow(this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></td>`;
+    tr.innerHTML = `<td><input type="text" aria-label="Weapon name" value="${esc(item.name)}"></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" aria-label="Attack bonus" value="${esc(atkStr)}" style="width:calc(46px*var(--fs, 1))"><button class="roll-btn" onclick="rollWeaponAtk(this)" title="Roll attack"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><div style="display:flex;align-items:center;gap:calc(2px*var(--fs, 1))"><input type="text" aria-label="Damage" value="${esc(dmgStr)}"><button class="roll-btn" onclick="rollWeaponDmg(this)" title="Roll damage"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg></button></div></td><td><input type="text" aria-label="Notes" value="${esc(notes)}"></td><td><button class="del-btn" onclick="delRow(this)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button></td>`;
     tbl.appendChild(tr);
   }
   renderWeaponsSummary();
@@ -410,7 +410,7 @@ function useItemCharge(id) {
   const who = getChatSender();
   postToChat({
     sender: who, type: 'text', html: true,
-    message: `<strong>${esc(item.name)}</strong><div style="font-size:calc(10px * var(--fs, 1));opacity:.7;margin-top:1px">`
+    message: `<strong>${esc(item.name)}</strong><div style="font-size:calc(12px * var(--fs, 1));opacity:.7;margin-top:1px">`
       + `${esc(who)} uses a charge · ${itemChargesLeft(item)} of ${itemChargesMax(item)} left</div>`
       + (itemChatText(item) ? `<div style="margin-top:calc(4px*var(--fs, 1))">${esc(itemChatText(item)).replace(/\n/g, '<br>')}</div>` : ''),
   });
@@ -438,6 +438,80 @@ function restItemCharges(type) {
 function toggleItemEquipped(id) {
   const item = items.find(i => i.id === id);
   if (item) { item.equipped = !item.equipped; renderItems(); renderWeaponsSummary(); renderEquippedItemsSummary(); recalcAll(); scheduleAutoSave(); }
+  // The row moved to the other group: keep the keyboard on its tick box.
+  if (item) [...document.querySelectorAll('#items-body .item-chk')].find(c => c.dataset.item === String(id))?.focus({ preventScroll: true });
+}
+
+// ── The row's ⋯ menu (v411): Send to chat, Edit, Delete ───────────────────────
+let _itemMenu = null;   // { box, btn }
+
+function closeItemMenu(refocus) {
+  if (!_itemMenu) return;
+  const { box, btn } = _itemMenu;
+  _itemMenu = null;
+  box.remove();
+  btn.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('pointerdown', _itemMenuOutside, true);
+  document.removeEventListener('keydown', _itemMenuKey, true);
+  window.removeEventListener('scroll', _itemMenuScroll, true);
+  if (refocus) btn.focus({ preventScroll: true });
+}
+function _itemMenuOutside(e) {
+  if (_itemMenu && !_itemMenu.box.contains(e.target) && !_itemMenu.btn.contains(e.target)) closeItemMenu(false);
+}
+function _itemMenuScroll(e) { if (_itemMenu && !_itemMenu.box.contains(e.target)) closeItemMenu(false); }
+function _itemMenuKey(e) {
+  if (!_itemMenu) return;
+  const all = [..._itemMenu.box.querySelectorAll('button')];
+  const at = all.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeItemMenu(true); }
+  else if (e.key === 'Tab') closeItemMenu(true);
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+  }
+}
+
+function openItemMenu(id, btn) {
+  const again = _itemMenu && _itemMenu.btn === btn;
+  closeItemMenu(false);
+  const item = items.find(i => i.id === id);
+  if (again || !item) return;
+  const box = document.createElement('div');
+  box.className = 'tpl-pop item-menu';
+  box.setAttribute('role', 'menu');
+  box.setAttribute('aria-label', item.name || 'Item');
+  for (const [icon, label, run, danger] of [
+    ['chat', 'Send to chat', () => sheetShareItem(id)],
+    ['pencil', 'Edit', () => openItemModal(id)],
+    ['trash', 'Delete…', () => askDeleteItem(id), true],
+  ]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tpl-item' + (danger ? ' danger' : '');
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = `<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-${icon}"></use></svg><span>${label}</span>`;
+    b.onclick = () => { closeItemMenu(true); run(); };
+    box.append(b);
+  }
+  document.body.append(box);
+  const r = btn.getBoundingClientRect();
+  box.style.left = Math.max(8, Math.min(r.right - box.offsetWidth, window.innerWidth - box.offsetWidth - 8)) + 'px';
+  box.style.top = (r.bottom + 4 + box.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  _itemMenu = { box, btn };
+  box.querySelector('button').focus({ preventScroll: true });
+  document.addEventListener('pointerdown', _itemMenuOutside, true);
+  document.addEventListener('keydown', _itemMenuKey, true);
+  window.addEventListener('scroll', _itemMenuScroll, true);
+}
+
+// Deleting an item had no question until v411.
+async function askDeleteItem(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  const ok = await confirmDialog({ title: 'Delete item?', message: `Delete "${item.name}" from this sheet? This cannot be undone.`, confirmText: 'Delete', danger: true });
+  if (ok) deleteItem(id);
 }
 
 function deleteItem(id) {
@@ -558,11 +632,19 @@ function editFromDetail() {
   openItemModal(id);
 }
 
+/** Does the item match the search box: its name, kind or notes. */
+function itemMatches(item, q) {
+  if (!q) return true;
+  return [item.name, item.itemType, item.itemType === 'armor' ? item.armorType : '', item.notes]
+    .some(v => String(v || '').toLowerCase().includes(q));
+}
+
 function renderItems() {
   const body = document.getElementById('items-body');
   if (!body) return;
+  closeItemMenu(false);
   if (items.length === 0) {
-    body.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No items — click "+ Add Item" to begin.</div>';
+    body.innerHTML = '<div class="items-empty">No items yet. Press "+ Add item" to begin.</div>';
     return;
   }
 
@@ -578,7 +660,7 @@ function renderItems() {
   if (totalInit !== 0) summaryParts.push(`Init ${totalInit > 0 ? '+' : ''}${totalInit}`);
   if (totalSpeed !== 0) summaryParts.push(`Spd ${totalSpeed > 0 ? '+' : ''}${totalSpeed} ft`);
 
-  const rows = items.map(item => {
+  const rowHtml = item => {
     const typeLabel = item.itemType === 'armor' ? `${item.armorType} armor`
                    : item.itemType === 'shield' ? 'shield'
                    : item.itemType === 'weapon' ? 'weapon'
@@ -611,20 +693,25 @@ function renderItems() {
       : '';
 
     return `<div class="item-row">
-      <input type="checkbox" class="item-chk" ${item.equipped ? 'checked' : ''} onchange="toggleItemEquipped(${esc(JSON.stringify(item.id))})" title="Equipped">
+      <input type="checkbox" class="item-chk" data-item="${esc(String(item.id))}" ${item.equipped ? 'checked' : ''} onchange="toggleItemEquipped(${idLit})" title="Equipped" aria-label="${esc(item.name)}: equipped">
       ${item.imgThumb || item.img ? `<img class="item-thumb" src="${esc(item.imgThumb || item.img)}" alt="" loading="lazy" onclick="openItemDetail(${idLit})">` : ''}
-      <span class="item-name" style="${equippedStyle};cursor:pointer" onclick="openItemDetail(${esc(JSON.stringify(item.id))})">${esc(item.name)}${attuneStr}${unidStr}</span>
+      <span class="item-name" style="${equippedStyle};cursor:pointer" onclick="openItemDetail(${idLit})">${esc(item.name)}${attuneStr}${unidStr}</span>
       <span class="item-meta">${esc(typeLabel)}${bonusStr ? ' · ' + esc(bonusStr) : ''}${valueStr}</span>
       ${chargeStr}
-      <button class="act-edit-btn" onclick="sheetShareItem(${idLit})" title="Send ${esc(item.name)} to chat" aria-label="Send ${esc(item.name)} to chat"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg></button>
-      <button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))" onclick="sheetGiveItem(${idLit})" title="Give ${esc(item.name)} to another character">Give</button>
-      <button class="char-btn" style="padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))" onclick="openItemModal(${esc(JSON.stringify(item.id))})">Edit</button>
-      <button class="del-btn" onclick="deleteItem(${esc(JSON.stringify(item.id))})"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
+      <button type="button" class="char-btn item-give" onclick="sheetGiveItem(${idLit})" title="Give ${esc(item.name)} to another character">Give</button>
+      <button type="button" class="char-btn item-more" onclick="openItemMenu(${idLit},this)" aria-haspopup="menu" aria-expanded="false" title="Send to chat, edit or delete" aria-label="More for ${esc(item.name)}"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-more"></use></svg></button>
     </div>`;
-  }).join('');
+  };
+
+  const q = (document.getElementById('items-search')?.value || '').trim().toLowerCase();
+  const shown = items.filter(it => itemMatches(it, q));
+  const group = (title, list) => list.length
+    ? `<h3 class="item-group">${title} <span>${list.length}</span></h3>${list.map(rowHtml).join('')}` : '';
+  const rows = group('Equipped', shown.filter(i => i.equipped)) + group('Carried', shown.filter(i => !i.equipped))
+    || `<div class="items-empty">No item matches “${esc(q)}”.</div>`;
 
   const summary = summaryParts.length > 0
-    ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(6px*var(--fs, 1));padding-top:calc(4px*var(--fs, 1));border-top:1px solid var(--rule)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg> Equipped: ${esc(summaryParts.join(' · '))}</div>`
+    ? `<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(6px*var(--fs, 1));padding-top:calc(4px*var(--fs, 1));border-top:1px solid var(--rule)"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg> Equipped: ${esc(summaryParts.join(' · '))}</div>`
     : '';
 
   body.innerHTML = rows + summary;
@@ -641,7 +728,7 @@ function renderEquippedItemsSummary() {
   if (!el) return;
   const equipped = items.filter(i => i.equipped);
   if (equipped.length === 0) {
-    el.innerHTML = '<div style="color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No equipped items — add them in the Inventory tab.</div>';
+    el.innerHTML = '<div style="color:var(--ash);font-size:calc(13px * var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0">No equipped items — add them in the Inventory tab.</div>';
     return;
   }
   const html = equipped.map(item => {
@@ -651,21 +738,21 @@ function renderEquippedItemsSummary() {
                     : item.itemType === 'potion' ? 'potion'
                     : 'wondrous';
     const chips = [];
-    if (item.itemType === 'armor') chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">Base AC ${esc(item.acBase)}</span>`);
-    if (item.acBonus)    chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">AC ${item.acBonus > 0 ? '+' : ''}${esc(item.acBonus)}</span>`);
-    if (item.initBonus)  chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">Init ${item.initBonus > 0 ? '+' : ''}${esc(item.initBonus)}</span>`);
-    if (item.speedBonus) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">Speed ${item.speedBonus > 0 ? '+' : ''}${esc(item.speedBonus)} ft</span>`);
-    if (item.spellAtkBonus) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">Spell Atk ${item.spellAtkBonus > 0 ? '+' : ''}${esc(item.spellAtkBonus)}</span>`);
-    if (item.spellDcBonus)  chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">Spell DC ${item.spellDcBonus > 0 ? '+' : ''}${esc(item.spellDcBonus)}</span>`);
+    if (item.itemType === 'armor') chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">Base AC ${esc(item.acBase)}</span>`);
+    if (item.acBonus)    chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">AC ${item.acBonus > 0 ? '+' : ''}${esc(item.acBonus)}</span>`);
+    if (item.initBonus)  chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">Init ${item.initBonus > 0 ? '+' : ''}${esc(item.initBonus)}</span>`);
+    if (item.speedBonus) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">Speed ${item.speedBonus > 0 ? '+' : ''}${esc(item.speedBonus)} ft</span>`);
+    if (item.spellAtkBonus) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">Spell Atk ${item.spellAtkBonus > 0 ? '+' : ''}${esc(item.spellAtkBonus)}</span>`);
+    if (item.spellDcBonus)  chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">Spell DC ${item.spellDcBonus > 0 ? '+' : ''}${esc(item.spellDcBonus)}</span>`);
     (item.bonuses || []).forEach(b => {
-      if (b && b.value) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(10px * var(--fs, 1))">${esc(itemBonusTargetLabel(b.target))} ${b.value > 0 ? '+' : ''}${esc(b.value)}</span>`);
+      if (b && b.value) chips.push(`<span style="background:var(--rule-hi);padding:1px calc(5px*var(--fs, 1));border-radius:calc(3px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))">${esc(itemBonusTargetLabel(b.target))} ${b.value > 0 ? '+' : ''}${esc(b.value)}</span>`);
     });
     const attuneStr = item.attuned ? ' 🔮' : '';
-    const notesSnip = item.notes ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1))">${esc(item.notes.slice(0,80))}${item.notes.length > 80 ? '…' : ''}</div>` : '';
+    const notesSnip = item.notes ? `<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(2px*var(--fs, 1))">${esc(item.notes.slice(0,80))}${item.notes.length > 80 ? '…' : ''}</div>` : '';
     return `<div style="display:flex;align-items:flex-start;gap:calc(6px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) 0;border-bottom:1px solid var(--rule)">
       <div style="flex:1;min-width:0">
         <span style="font-weight:bold;color:var(--arc-hi);cursor:pointer" onclick="showTab('inventory',document.querySelector('.tab[onclick*=inventory]'));openItemDetail(${esc(JSON.stringify(item.id))})">${esc(item.name)}${attuneStr}</span>
-        <span style="color:var(--ash);font-size:calc(10px * var(--fs, 1));margin-left:calc(4px*var(--fs, 1))">${esc(typeLabel)}</span>
+        <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1));margin-left:calc(4px*var(--fs, 1))">${esc(typeLabel)}</span>
         ${chips.length ? `<div style="display:flex;flex-wrap:wrap;gap:calc(3px*var(--fs, 1));margin-top:calc(3px*var(--fs, 1))">${chips.join('')}</div>` : ''}
         ${notesSnip}
       </div>

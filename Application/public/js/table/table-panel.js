@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 13:16
+// Written by Irmak Hakman — 2026-12-12 05:07
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -6,55 +6,6 @@
 let _sideCharId = null; // character ID currently displayed in the side panel
 let _sideAllSpells = []; // the displayed char's spells, as spell objects (js/lib/spell-data.js)
 let _sidePrepares = true; // whether that character prepares spells (sheet's "no preparing" box off)
-let _sideActiveTab = 'skills'; // active right-panel sheet tab (skills|combat|features|items|handouts)
-let _sideCombatTab = 'attacks'; // active Combat sub-tab (attacks|action|bonus|reaction|other)
-
-// No Spells tab since v323: casting is the Cast a Spell pop-up, and the slot
-// markers sit on the Combat tab.
-const _SIDE_TABS = ['skills', 'combat', 'features', 'items', 'handouts', 'companions'];
-
-// Switch the active right-panel tab without a full re-render (re-renders read
-// _sideActiveTab to restore the same tab on the next paint).
-function setSideTab(name) {
-  if (!_SIDE_TABS.includes(name)) return;
-  _sideActiveTab = name;
-  // Opening Handouts counts as reading whatever is currently readable.
-  if (name === 'handouts' && typeof sideHandoutsMarkSeen === 'function') sideHandoutsMarkSeen();
-  _SIDE_TABS.forEach(t => {
-    const pane = document.getElementById('rp-tab-' + t);
-    const btn  = document.getElementById('rp-tabbtn-' + t);
-    if (pane) pane.style.display = t === name ? '' : 'none';
-    if (btn)  btn.classList.toggle('active', t === name);
-  });
-}
-
-// Switch the active Combat sub-tab (Attacks / Actions / Bonus / Reaction / Other).
-function setSideCombatTab(name) {
-  _sideCombatTab = name;
-  document.querySelectorAll('.rp-subtab-pane').forEach(p => {
-    p.style.display = (p.id === 'rp-ctab-' + name) ? '' : 'none';
-  });
-  document.querySelectorAll('.rp-subtab').forEach(b => {
-    b.classList.toggle('active', b.id === 'rp-ctabbtn-' + name);
-  });
-}
-function toggleSideSection(name) {
-  const el    = document.getElementById(`side-sec-${name}`);
-  const arrow = document.getElementById(`side-sec-${name}-arrow`);
-  if (el) {
-    const hidden = el.style.display === 'none';
-    el.style.display = hidden ? '' : 'none';
-    if (arrow) arrow.innerHTML = hidden ? '▼' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg>';
-    if (hidden) _sideOpenSections.add(name); else _sideOpenSections.delete(name);
-  }
-}
-
-function _sideSecStyle(name) {
-  return _sideOpenSections.has(name) ? '' : 'display:none';
-}
-function _sideSecArrow(name) {
-  return _sideOpenSections.has(name) ? '▼' : '▶';
-}
 
 const _ABILITY_LABELS = ['STR','DEX','CON','INT','WIS','CHA'];
 const _ABILITY_KEYS   = ['str','dex','con','int','wis','cha'];
@@ -87,7 +38,6 @@ function renderSideCharacter() {
     }
     return { name: _ABILITY_LABELS[i], ...parsed };
   });
-  const hasAbilities = abilities.some(Boolean);
 
   const pb = d['prof-bonus'] || d['pb'] || d['proficiency'];
   const pp = d['passive-perception'] || d['pp'];
@@ -106,166 +56,91 @@ function renderSideCharacter() {
   _sideAllSpells = parseSpellList(d['_spells']);
   _sidePrepares = spellPrepares(d);
   const preparedSpells = _sideAllSpells.filter(s => spellIsReady(s, _sidePrepares));
-  // Actions sections (spells that take an action / bonus / reaction + custom actions)
-  const canEditActions = isDM() || isCharSession();
-  const { sections: actionSections, restHtml: actionRestHtml } = _sidePanelActionSections(d, canEditActions);
-
-  // Skill rows — rendered inside the Skills tab grid
-  const skillRows = SKILL_NAMES.map((name, i) => {
-    const val = d[`sk-${i}`] || '+0';
-    return `<div class="qroll-row" onclick="qroll('${escJs(name)}','${escJs(val)}')" title="${esc(name)}">`
-      + `<span>${esc(name)}</span><span class="qroll-val">${esc(val)}</span></div>`;
-  }).join('');
+  const canEdit = isDM() || isCharSession();
   let weapons = [];
   try { weapons = JSON.parse(d['_weapons'] || '[]'); } catch {}
 
-  // Ability grid HTML — clickable to roll ability check
-  const abilityGridHtml = hasAbilities
-    ? `<div class="rp-ability-grid">`
-      + abilities.map((a, i) => a
-        ? `<div class="rp-ability-block rp-ability-clickable" onclick="qroll('${_ABILITY_LABELS[i]} Check','${a.mod}')" title="${_ABILITY_LABELS[i]} Ability Check (d20${a.mod})"><div class="rp-ability-name">${a.name}</div><div class="rp-ability-mod">${a.mod}</div><div class="rp-ability-score">${a.score}</div></div>`
-        : `<div class="rp-ability-block" style="opacity:.3"><div class="rp-ability-name">${_ABILITY_LABELS[i]}</div><div class="rp-ability-mod">—</div></div>`
-      ).join('')
-      + `</div>`
-    : '';
-
-  // Spell slots and the spellbook — built in table-utils.js. Slots are clickable
-  // for whoever may edit; the book lists every spell, narrowed by the filter
-  // and search the viewer last chose.
-  const canEditSlots = isDM() || isCharSession();
-  const spellSlotsHtml = spellSlotsHTML(spellSlots, canEditSlots) + _sideClassPoolsHTML(d, canEditSlots);
-  // Items (wear / unwear, charges)
-  const itemsHtml = _buildSidePanelItems(d, canEditSlots);
   _sideSpells = preparedSpells;
   // Cast a Spell: the DM, or the player on their own character (the server
   // checks the same). Shown when the character has a spell ready to cast.
-  const canCast = !!_sideCharId && (isDM() || (isCharSession() && _sideCharId === sessionCharId))
-    && preparedSpells.length > 0 && typeof openSpellCast === 'function';
+  const canCast = _sideMayCast() && preparedSpells.length > 0;
   const castBar = canCast
-    ? `<div class="rp-cast-bar"><button type="button" class="spc-open" onclick="openTableSpellCast()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg> Cast a Spell</button></div>`
+    ? `<div class="rp-cast-bar"><button type="button" class="spc-open" onclick="openTableSpellCast()">${_sideIcon('star')} Cast a Spell</button></div>`
     : '';
+  // Slots are clickable for whoever may edit (table-utils.js).
+  const resources = spellSlotsHTML(spellSlots, canEdit) + _sideClassPoolsHTML(d, canEdit);
+  const spellsHtml = castBar + resources + _sideSpellListHTML();
 
-  // ── Secondary stats bar: Initiative (clickable) | Prof | Passive Perc | Spell DC ──
-  const secStats = [];
-  secStats.push({ val: initBonusStr, lbl: 'INITIATIVE', onclick: 'rollInitiativeFromPanel()' });
-  if (pb != null) {
-    const pbN = parseInt(pb);
-    secStats.push({ val: isNaN(pbN) ? pb : (pbN >= 0 ? '+' + pbN : '' + pbN), lbl: 'PROF. BONUS' });
-  }
-  if (pp != null) secStats.push({ val: pp, lbl: 'PASS. PERC' });
-  if (spDC != null) secStats.push({ val: spDC, lbl: 'SPELL DC' });
+  // ── Attack: weapons, then everything that takes an action, bonus action or
+  // reaction. Weapons only: a spell's attack and damage are rolled from its
+  // card in chat after Cast (v356).
+  const weaponRows = weapons.filter(r => r && r[0]).map(r => {
+    const [wName, wAtk, wDmg, wNote] = [r[0], r[1] || '+0', r[2] || '', r[3] || ''];
+    const note = wNote ? `,'${escJs(wNote)}'` : '';
+    return sideRow(esc(wName), esc([wDmg, wNote].filter(Boolean).join(' · ')),
+      sideBtn(`Hit <span class="num">${esc(wAtk)}</span>`, `qroll('${escJs(wName)} Atk','${escJs(wAtk)}','${escJs(wDmg)}'${note})`, { title: `${wName}: roll to hit` })
+      + (wDmg ? sideBtn('Damage', `rollDamageStr('${escJs(wName)} Dmg','${escJs(wDmg)}'${note})`, { title: `${wName}: ${wDmg}` }) : ''));
+  }).join('');
+  const restHtml = _sideRestHTML(d, canEdit, !!resources);
+  const attackHtml = (weaponRows || `<div class="rp-tab-empty">No weapons on the sheet.</div>`)
+    + _sideActionsHTML(d, canEdit) + (spellsHtml ? '' : restHtml);
 
-  const secStatsHtml = `<div class="rp-sec-stats">`
-    + secStats.map((s, i) =>
-        (i > 0 ? '<div class="rp-sec-divider"></div>' : '')
-        + `<div class="rp-sec-stat"${s.onclick ? ` onclick="${s.onclick}" title="Roll initiative"` : ''}>`
-        + `<div class="rp-sec-val">${esc(String(s.val))}</div>`
-        + `<div class="rp-sec-lbl">${esc(s.lbl)}</div></div>`
-      ).join('')
-    + `</div>`;
+  // ── Rolls: a check and a save per ability, initiative and skills ──
+  const rollsHtml = sideAbilitiesHTML(abilities.map((a, i) => {
+      const n = _ABILITY_LABELS[i], save = d[`save-${SAVE_KEYS[i]}`] || '+0';
+      return { n, score: a && a.score, check: a && a.mod, checkClick: a ? `qroll('${n} Check','${escJs(a.mod)}')` : '',
+               save, saveClick: `qroll('${escJs(SAVE_NAMES[i])} Save','${escJs(save)}')` };
+    }))
+    + sideRollsHTML([{ name: 'Initiative', val: initBonusStr, click: 'rollInitiativeFromPanel()' },
+        ...SKILL_NAMES.map((name, i) => {
+          const val = d[`sk-${i}`] || '+0';
+          return { name, val, click: `qroll('${escJs(name)}','${escJs(val)}')` };
+        })])
+    + sideFactsHTML([['Passive Perception', pp], ['Spell save DC', spDC],
+        ['Proficiency bonus', pb != null && !isNaN(parseInt(pb)) ? _sideSigned(parseInt(pb)) : pb]]);
 
-  // ── Always-visible block: Saving Throws, the stats bar, then Abilities ──
-  const abilitiesSection = hasAbilities
-    ? `<div class="rp-flat-hdr rp-abil-hdr">Abilities</div>${abilityGridHtml}`
-    : '';
-
-  const saveGridHtml = `<div class="rp-save-grid">`
-    + SAVE_NAMES.map((name, i) => {
-        const val = d[`save-${SAVE_KEYS[i]}`] || '+0';
-        return `<div class="rp-save-cell" onclick="qroll('${escJs(name)} Save','${escJs(val)}')" title="${esc(name)} Saving Throw">`
-          + `<div class="rp-save-val">${esc(val)}</div>`
-          + `<div class="rp-save-name">${esc(name)}</div>`
-          + `</div>`;
-      }).join('')
-    + `</div>`;
-
-  // ── Combat tab content: Attacks + Actions sections ──
-  // Weapons only: a spell's attack and damage are rolled from its card in chat
-  // after Cast, so there is no separate Spell Atk row (v356).
-  const atkCompactHtml = weapons.some(r => r[0])
-    ? `<div class="rp-atk-list">`
-      + weapons.filter(r => r[0]).map(r => {
-          const [wName, wAtk, wDmg, wNote] = [r[0]||'', r[1]||'+0', r[2]||'', r[3]||''];
-          const wNoteJs = escJs(wNote);
-          const atkClick = `qroll('${escJs(wName)} Atk','${escJs(wAtk)}','${escJs(wDmg)}'${wNoteJs ? `,'${wNoteJs}'` : ''})`;
-          const dmgClick = wDmg ? `rollDamageStr('${escJs(wName)} Dmg','${escJs(wDmg)}'${wNoteJs ? `,'${wNoteJs}'` : ''})` : '';
-          return `<div class="rp-atk-row">`
-            + `<span class="rp-atk-name" onclick="${atkClick}" title="${esc(wName)}">${esc(wName)}</span>`
-            + `<span class="rp-atk-hit" onclick="${atkClick}" title="Attack: d20${esc(wAtk)}">${esc(wAtk)}</span>`
-            + (wDmg ? `<span class="rp-atk-sep">·</span><span class="rp-atk-dmg" onclick="${dmgClick}" title="Damage: ${esc(wDmg)}">${esc(wDmg)}</span>` : '')
-            + `</div>`;
-        }).join('')
-      + `</div>`
-    : `<div class="rp-tab-empty">No weapons.</div>`;
-
-  // ── Tab panes ──
-  // Saving Throws are not in a tab since v356: they head the panel, above the
-  // stats, where a save the DM calls for is one click away whatever tab is open.
-  const savesSection = `<div class="rp-flat-hdr rp-saves-hdr">Saving Throws</div>${saveGridHtml}`;
-  const skillsPane = `<div class="rp-flat-hdr">Skills</div><div class="rp-skill-grid">${skillRows}</div>`;
-  // Combat tab: Attacks + each non-empty action category as sub-tabs (one shown
-  // at a time). The Short/Long rest control sits below the sub-tab panes.
-  const combatSecs = [{ key: 'attacks', label: 'Attacks', body: atkCompactHtml }]
-    .concat(actionSections.map(s => ({ key: s.key, label: _RP_ACT_SHORT[s.key] || s.label, body: s.body })));
-  if (!combatSecs.some(c => c.key === _sideCombatTab)) _sideCombatTab = combatSecs[0].key;
-  const combatSubBar = combatSecs.length > 1
-    ? `<div class="rp-subtabs">`
-      + combatSecs.map(c =>
-          `<button id="rp-ctabbtn-${c.key}" class="rp-subtab${_sideCombatTab === c.key ? ' active' : ''}" onclick="setSideCombatTab('${c.key}')">${esc(c.label)}</button>`
-        ).join('')
-      + `</div>`
-    : '';
-  const combatSubPanes = combatSecs.map(c =>
-    `<div id="rp-ctab-${c.key}" class="rp-subtab-pane"${_sideCombatTab === c.key ? '' : ' style="display:none"'}>${c.body}</div>`
-  ).join('');
-  // Combat: Cast a Spell and the slot markers (still clickable, to fix a slot
-  // by hand), then the attack / action sub-tabs.
-  const combatPane = castBar + spellSlotsHtml + combatSubBar + combatSubPanes + actionRestHtml;
-  const itemsPane  = itemsHtml || `<div class="rp-tab-empty">No items.</div>`;
-
-  // Handouts sits beside Items: for a player it is their own handouts, for the
-  // DM it is the same character's plus the controls to hand out and resolve.
-  const handoutBadge = (typeof sideHandoutBadge === 'function' && _sideCharId)
-    ? sideHandoutBadge(_sideCharId) : 0;
-  // Features (v400): class features, feats and species traits as chips that
-  // open their text (js/lib/feature-info.js).
+  // ── Features (v400), with the companions of a character that has some ──
   const hasFeatures = typeof ftPaneHTML === 'function';
-  const TABS = [['skills', 'Skills'], ['combat', 'Combat'], ...(hasFeatures ? [['features', 'Features']] : []), ['items', 'Items'],
-                ['handouts', handoutBadge ? `Handouts (${handoutBadge})` : 'Handouts']];
-  // Companions (table-companions.js) only for a character that has some.
-  let _hasCompanions = false;
-  try { _hasCompanions = JSON.parse(d['_companions'] || '[]').length > 0; } catch {}
-  if (_hasCompanions && typeof sideCompanionsPane === 'function') TABS.push(['companions', 'Companions']);
-  if (_sideActiveTab === 'spells') _sideActiveTab = 'combat';   // remembered from before v323
-  if (!TABS.some(([id]) => id === _sideActiveTab)) _sideActiveTab = 'skills';
-  const tabBarHtml = `<div class="rp-tabs">`
-    + TABS.map(([id, lbl]) =>
-        `<button id="rp-tabbtn-${id}" class="rp-tab${_sideActiveTab === id ? ' active' : ''}${id === 'handouts' && handoutBadge ? ' rp-tab-alert' : ''}" onclick="setSideTab('${id}')">${lbl}</button>`
-      ).join('')
-    + `</div>`;
-
-  const pane = (id, body) =>
-    `<div id="rp-tab-${id}" class="rp-tab-pane"${_sideActiveTab === id ? '' : ' style="display:none"'}>${body}</div>`;
-
-  const handoutsPane = (typeof renderSideHandoutsPane === 'function')
-    ? renderSideHandoutsPane(_sideCharId)
-    : '<div class="rp-tab-empty">Handouts unavailable.</div>';
-
-  const panesHtml = pane('skills', skillsPane) + pane('combat', combatPane)
-                  + (hasFeatures ? pane('features', ftPaneHTML(d)) : '')
-                  + pane('items', itemsPane)
-                  + pane('handouts', handoutsPane)
-                  + (_hasCompanions && typeof sideCompanionsPane === 'function'
-                      ? pane('companions', sideCompanionsPane(d, _sideCharId || '', canEditSlots)) : '');
-
+  let hasCompanions = false;
+  try { hasCompanions = JSON.parse(d['_companions'] || '[]').length > 0; } catch {}
+  const featuresHtml = (hasFeatures ? ftPaneHTML(d) : '')
+    + (hasCompanions && typeof sideCompanionsPane === 'function'
+      ? `<div class="rp-flat-hdr">Companions</div>` + sideCompanionsPane(d, _sideCharId || '', canEdit) : '');
   // The chips turn into links once the server has matched them.
-  if (hasFeatures) setTimeout(() => ftFill(document.querySelector('#rp-tab-features [data-ft-root]'), d), 0);
+  if (hasFeatures) setTimeout(() => ftFill(document.getElementById('rp-tab-features')?.querySelector('[data-ft-root]'), d), 0);
 
-  return savesSection
-    + secStatsHtml
-    + abilitiesSection
-    + tabBarHtml
-    + panesHtml;
+  return sidePanes([
+    { key: 'attack', html: attackHtml },
+    { key: 'spells', html: spellsHtml && spellsHtml + restHtml },
+    { key: 'rolls', html: rollsHtml },
+    { key: 'items', html: _buildSidePanelItems(d, canEdit) },
+    { key: 'features', html: featuresHtml },
+    // For a player their own handouts, for the DM the same character's plus
+    // the controls to hand out and resolve.
+    typeof renderSideHandoutsPane === 'function' && {
+      key: 'handouts', html: renderSideHandoutsPane(_sideCharId),
+      badge: typeof sideHandoutBadge === 'function' && _sideCharId ? sideHandoutBadge(_sideCharId) : 0,
+    },
+  ]);
+}
+
+/** Casting for the character in the panel: the DM, or its own player. */
+function _sideMayCast() {
+  return !!_sideCharId && (isDM() || (isCharSession() && _sideCharId === sessionCharId))
+    && typeof openSpellCast === 'function';
+}
+
+// Every spell the character can cast now, by level.
+function _sideSpellListHTML() {
+  const byLevel = new Map();
+  _sideAllSpells.forEach((s, idx) => {
+    if (!s || !spellIsReady(s, _sidePrepares)) return;
+    const lvl = parseInt(s.level) || 0;
+    if (!byLevel.has(lvl)) byLevel.set(lvl, []);
+    byLevel.get(lvl).push(_renderSidePanelSpell(s, idx));
+  });
+  return [...byLevel.keys()].sort((a, b) => a - b).map(l =>
+    `<div class="rp-flat-hdr">${l ? 'Level ' + l : 'Cantrips'}</div>${byLevel.get(l).join('')}`).join('');
 }
 
 // ── Spellbook filter ──────────────────────────────────────────────────────────
@@ -438,7 +313,7 @@ function _buildSidePanelItems(d, canEdit) {
   // With buttons on each item the cells go one to a row, or the names would
   // have no room left beside them.
   return coins
-    + `<div class="rp-flat-hdr">Items${canEdit ? ' <span style="font-size:calc(8px * var(--fs, 1));opacity:.5;font-weight:normal;letter-spacing:0">(click to wear / remove)</span>' : ''}</div>`
+    + `<div class="rp-flat-hdr">Items${canEdit ? ' <span style="font-size:calc(12px * var(--fs, 1));opacity:.5;font-weight:normal;letter-spacing:0">(click to wear / remove)</span>' : ''}</div>`
     + `<div class="rp-item-grid${canEdit ? ' rp-item-list' : ''}">${cells}</div>`;
 }
 
@@ -536,54 +411,47 @@ function _reloadSideSheet() {
   loadSideQroll();
 }
 
-// ── Actions sections (Actions / Bonus / Reactions / Other) ────────────────────
-const _RP_ACT_CATS  = [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions'], ['other', 'Other']];
-const _RP_ACT_SHORT = { action: 'Actions', bonus: 'Bonus', reaction: 'Reaction', other: 'Other' };
+// ── Actions (Actions / Bonus / Reactions / Other) ─────────────────────────────
+const _RP_ACT_CATS = [['action', 'Actions'], ['bonus', 'Bonus Actions'], ['reaction', 'Reactions'], ['other', 'Other']];
 
-// Returns the action categories that have content as Combat sub-tab sections,
-// plus the (optional) Short/Long rest control HTML.
-function _sidePanelActionSections(d, canEdit) {
-  let acts = [];
-  try { acts = JSON.parse(d['_actions'] || '[]'); } catch {}
-  const sections = [];
-  const hasLimited = acts.some(a => a && (parseInt(a.uses) || 0) > 0)
+function _sideActions(d) {
+  try { const a = JSON.parse(d['_actions'] || '[]'); return Array.isArray(a) ? a.filter(Boolean) : []; } catch { return []; }
+}
+
+// The character's own actions under a heading per kind.
+function _sideActionsHTML(d, canEdit) {
+  const acts = _sideActions(d);
+  return _RP_ACT_CATS.map(([key, label]) => {
+    const mine = acts.filter(a => a.category === key);
+    return mine.length ? `<div class="rp-flat-hdr">${label}</div>` + mine.map(a => _renderSidePanelCustom(a, canEdit)).join('') : '';
+  }).join('');
+}
+
+// Short and Long rest, when there is something a rest gives back. They sit with
+// the spells, or under Attack for a character without any.
+function _sideRestHTML(d, canEdit, hasSlots) {
+  const limited = hasSlots || _sideActions(d).some(a => (parseInt(a.uses) || 0) > 0)
     || _sideAllSpells.some(s => s.noSlot && s.uses > 0);
-  for (const [key, label] of _RP_ACT_CATS) {
-    const spells = _sideAllSpells
-      .map((s, idx) => ({ s, idx }))
-      .filter(o => o.s && spellActionCategory(o.s) === key && spellIsReady(o.s, _sidePrepares));
-    const customs = acts.filter(a => a && a.category === key);
-    if (!spells.length && !customs.length) continue;
-    const body = spells.map(o => _renderSidePanelSpell(o.s, o.idx, d)).join('')
-               + customs.map(a => _renderSidePanelCustom(a, canEdit)).join('');
-    sections.push({ key, label, body });
-  }
-  const restHtml = (sections.length && canEdit && hasLimited)
-    ? `<div class="rp-act-rest">`
-      + `<button class="btn sm" onclick="tableActionRest('short')" title="Restore short-rest uses"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> Short</button>`
-      + `<button class="btn sm" onclick="tableActionRest('long')" title="Restore short- and long-rest uses"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> Long</button>`
-      + `</div>`
-    : '';
-  return { sections, restHtml };
+  if (!canEdit || !limited) return '';
+  return `<div class="rp-act-rest">`
+    + sideBtn(_sideIcon('refresh') + ' Short rest', "tableActionRest('short')", { title: 'Restore short-rest uses' })
+    + sideBtn(_sideIcon('refresh') + ' Long rest', "tableActionRest('long')", { title: 'Restore short- and long-rest uses' })
+    + `</div>`;
 }
 
-// A spell in the Combat sub-tabs: its name and level, Cast (for whoever may
-// cast for this character) and Send to chat. Its attack and damage are rolled
-// from the card Cast posts, so the row has no roll buttons of its own (v356).
-function _renderSidePanelSpell(s, idx, d) {
-  const sName = s.name || '?';
-  const lvl = s.level ? `(${esc(String(s.level))})` : '(cantrip)';
-  const nameSpan = `<span class="rp-spell-name" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px" onclick="postSpellInfoFromAll(${idx})" title="Send to chat">${esc(sName)}</span>`;
-  const canCast = !!_sideCharId && !!s.id && (isDM() || (isCharSession() && _sideCharId === sessionCharId))
-    && typeof openSpellCast === 'function';
-  const cast = canCast
-    ? `<span class="qroll-val rp-sb-cast" onclick="event.stopPropagation();openTableSpellCast('${escJs(s.id)}')" title="Cast ${esc(sName)}">Cast</span>`
-    : '';
-  return `<div class="qroll-row rp-act-spell" style="padding:calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))">${nameSpan}<span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-left:calc(5px*var(--fs, 1))">${lvl}</span>`
-    + `<span class="rp-act-spell-btns">${cast}${_chatShareBtn(`postSpellInfoFromAll(${idx})`, sName)}</span></div>`;
+// A spell: its name, what it takes, Cast (for whoever may cast for this
+// character) and Send to chat. Its attack and damage are rolled from the card
+// Cast posts, so the row has no roll buttons of its own (v356).
+const _SIDE_CAST_TIME = { action: 'Action', bonus: 'Bonus action', reaction: 'Reaction' };
+function _renderSidePanelSpell(s, idx) {
+  const name = s.name || '?';
+  const sub = [_SIDE_CAST_TIME[spellActionCategory(s)] || '', s.conc ? 'concentration' : '', s.ritual ? 'ritual' : ''].filter(Boolean).join(', ');
+  return sideRow(esc(name), esc(sub),
+    sideChatBtn(`postSpellInfoFromAll(${idx})`, name)
+    + (_sideMayCast() && s.id ? sideBtn('Cast', `openTableSpellCast('${escJs(s.id)}')`, { title: `Cast ${name}` }) : ''));
 }
 
-// The small "send to chat" icon used on items, spells and companions.
+// The small "send to chat" icon used on items and companions.
 function _chatShareBtn(onclick, name) {
   return `<span class="rp-share-btn" role="button" tabindex="0" onclick="event.stopPropagation();${onclick}"`
     + ` onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`
@@ -596,7 +464,7 @@ function _renderSidePanelCustom(a, canEdit) {
   const uses = parseInt(a.uses) || 0;
   const used = Math.min(parseInt(a.used) || 0, uses);
   const diceBtn = dice
-    ? `<span class="rp-act-roll" data-name="${n}" data-dice="${esc(dice)}" onclick="rollDamageStr(this.dataset.name, this.dataset.dice)" title="Roll ${esc(dice)}"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> ${esc(dice)}</span>`
+    ? `<button type="button" class="rp-b" data-name="${n}" data-dice="${esc(dice)}" onclick="rollDamageStr(this.dataset.name, this.dataset.dice)" title="Roll ${esc(dice)}">Roll <span class="num">${esc(dice)}</span></button>`
     : '';
   let usesHtml = '';
   if (uses > 0) {
@@ -610,9 +478,9 @@ function _renderSidePanelCustom(a, canEdit) {
     usesHtml = `<div class="rp-act-uses">${boxes}${rl ? `<span class="rp-act-recharge">/ ${rl}</span>` : ''}</div>`;
   }
   // "Use" — posts the action's details to chat (mirrors the monster Use button).
-  const useBtn = `<span class="rp-mon-use-btn" onclick="useCharacterAction('${escJs(a.id)}')" title="Send details to chat"${dice ? '' : ' style="margin-left:auto"'}>Use</span>`;
+  const useBtn = sideBtn('Use', `useCharacterAction('${escJs(a.id)}')`, { title: 'Send details to chat' });
   return `<div class="rp-act-item">`
-    + `<div class="rp-act-head"><span class="rp-act-name">${n}</span>${diceBtn}${useBtn}</div>`
+    + `<div class="rp-act-head"><span class="rp-act-name">${n}</span><span class="rp-row-b">${diceBtn}${useBtn}</span></div>`
     + (a.description ? `<div class="rp-act-desc">${esc(a.description)}</div>` : '')
     + usesHtml
     + `</div>`;
@@ -621,7 +489,7 @@ function _renderSidePanelCustom(a, canEdit) {
 // Post a character custom action's details to chat (name, category, dice, uses,
 // description) — the player-action equivalent of useMonsterAction. Works the
 // same in the docked right panel and the popped-out sheet (same render path).
-function useCharacterAction(id) {
+async function useCharacterAction(id) {
   const d = qrollData || {};
   let acts = [];
   try { acts = JSON.parse(d._actions || '[]'); } catch {}
@@ -630,7 +498,7 @@ function useCharacterAction(id) {
   // In combat it uses the action, bonus action or reaction it is filed under (v395).
   const tok = turnRollerToken();
   const keys = tok ? actionTurnCost(a.category, isTokensTurn(tok)) : [];
-  if (!turnUseAsk(tok, keys, `Use ${a.name || 'it'}`)) return;
+  if (!await turnUseAsk(tok, keys, `Use ${a.name || 'it'}`)) return;
   turnUseSpend(tok, keys);
   postChatInfoCard(actionChatCard(a));   // js/lib/chat-cards.js, as the sheet posts it
 }
@@ -819,7 +687,7 @@ async function loadOwnCharacterSheet() {
 
   _sideViewInitId = null;
   selectedTokenId = null;
-  if (_sideQrollTokenId !== SIDE_SELF) { _sideOpenSections.clear(); _sideSpellQuery = ''; _sideActiveTab = 'skills'; _sideCombatTab = 'attacks'; }
+  if (_sideQrollTokenId !== SIDE_SELF) { _sideSpellQuery = ''; _sideActiveTab = 'attack'; }
   _sidePrevTokenId = SIDE_SELF;
   _sideQrollTokenId = SIDE_SELF;
 
@@ -879,6 +747,7 @@ function _showOwnSheetChrome() {
   const details = document.getElementById('rp-token-details');
   const placeholder = document.getElementById('rp-placeholder');
   if (details) { details.style.display = ''; details.classList.add('rp-selfsheet'); }
+  sideTokenAccess(false);   // no token to change
   if (placeholder) placeholder.style.display = 'none';
 
   const nameEl = document.getElementById('hp-panel-name');
@@ -924,6 +793,7 @@ function _fillOwnSheetStats() {
   if (curEl) curEl.style.color = typeof hpBarColor === 'function'
     ? hpBarColor(max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0)
     : 'var(--verdigris)';
+  _hpBarSync(max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0);
   const tempWrap = document.getElementById('hp-temp-display-wrap');
   if (tempWrap) tempWrap.style.display = temp > 0 ? '' : 'none';
   set('hp-temp-display', temp);
@@ -1009,12 +879,12 @@ async function loadSideQroll() {
 
   if (targetId === _sideQrollTokenId) return; // already rendered (data unchanged)
   // Only reset section/tab state when switching to a genuinely different token
-  if (targetId !== _sidePrevTokenId) { _sideOpenSections.clear(); _sideSpellQuery = ''; _sideActiveTab = 'skills'; _sideCombatTab = 'attacks'; }
+  if (targetId !== _sidePrevTokenId) { _sideSpellQuery = ''; _sideActiveTab = 'attack'; }
   _sidePrevTokenId = targetId;
   _sideQrollTokenId = targetId;
 
   const activeTok = targetId ? tokens.find(t => t.id === targetId) : null;
-  if (!activeTok) { content.innerHTML = ''; qrollCharName = ''; qrollData = null; _sideCharId = null; return; }
+  if (!activeTok) { content.innerHTML = sideBlank(''); qrollCharName = ''; qrollData = null; _sideCharId = null; return; }
 
   const subtitleEl = document.getElementById('rp-subtitle');
 
@@ -1035,11 +905,7 @@ async function loadSideQroll() {
         const mon = _monsterList.find(m => m.id === activeTok.linkedId) || await ensureTableMonster(activeTok.linkedId);
         if (mon) {
           const md = mon.data || {};
-          if (subtitleEl) {
-            const parts = [md.size, md.type].filter(Boolean);
-            if (md.subtype) parts.push(`(${md.subtype})`);
-            subtitleEl.textContent = parts.join(' ') || 'Monster';
-          }
+          if (subtitleEl) subtitleEl.textContent = monsterSubtitle(md, activeTok);
           content.innerHTML = renderMonsterFullStats(md, activeTok);
           return;
         }
@@ -1050,10 +916,7 @@ async function loadSideQroll() {
           if (r.ok) {
             const mon = await r.json();
             const md = mon.data || {};
-            if (subtitleEl) {
-              const parts = [md.size, md.type].filter(Boolean);
-              subtitleEl.textContent = parts.join(' ') || 'Monster';
-            }
+            if (subtitleEl) subtitleEl.textContent = monsterSubtitle(md, activeTok);
             content.innerHTML = renderMonsterFullStats(md, activeTok);
             return;
           }
@@ -1062,7 +925,7 @@ async function loadSideQroll() {
     }
     // Other players — no stat block shown, subtitle placeholder
     if (subtitleEl) subtitleEl.textContent = 'Monster';
-    content.innerHTML = '';
+    content.innerHTML = sideBlank(canSeeMonsterStats ? 'This token has no stat block.' : '');
     return;
   }
 
@@ -1072,7 +935,7 @@ async function loadSideQroll() {
     qrollData = null; _sideCharId = null;
     if (subtitleEl) subtitleEl.textContent = 'Companion';
     content.innerHTML = isMyToken(activeTok) && typeof renderCompanionPanel === 'function'
-      ? renderCompanionPanel(activeTok) : '';
+      ? renderCompanionPanel(activeTok) : sideBlank('');
     return;
   }
 
@@ -1082,7 +945,7 @@ async function loadSideQroll() {
     qrollCharName = tokDisplayName(activeTok);
     qrollData = null; _sideCharId = null;
     if (subtitleEl) subtitleEl.textContent = '';
-    content.innerHTML = '';
+    content.innerHTML = sideBlank('');
     return;
   }
   if (activeTok.linkedId) {
@@ -1097,23 +960,7 @@ async function loadSideQroll() {
         qrollCharName = char.name || activeTok.name;
         qrollData = char.data || {};
         _sideCharId = activeTok.linkedId;
-        // Build subtitle: race · class level
-        if (subtitleEl) {
-          const d = qrollData;
-          const race  = d.race || d['race-name'] || '';
-          const cls   = d.class || d['class-name'] || d['class-1'] || '';
-          const sub   = d.subclass || d['subclass-1'] || '';
-          const lvl   = d.level || d['total-level'] || d['char-level'] || '';
-          const parts = [];
-          if (race) parts.push(race);
-          if (cls) {
-            const clsPart = sub ? `${cls} (${sub})` : cls;
-            parts.push(lvl ? `${clsPart} ${lvl}` : clsPart);
-          } else if (lvl) {
-            parts.push(`Level ${lvl}`);
-          }
-          subtitleEl.textContent = parts.join(' · ');
-        }
+        if (subtitleEl) subtitleEl.textContent = _sideSubtitleFor(qrollData);
         content.innerHTML = renderSideCharacter();
         // Fills the Handouts tab and its badge without blocking the sheet.
         if (typeof loadSideHandouts === 'function') loadSideHandouts(_sideCharId);
@@ -1124,7 +971,7 @@ async function loadSideQroll() {
   qrollCharName = activeTok.name;
   qrollData = null; _sideCharId = null;
   if (subtitleEl) subtitleEl.textContent = '';
-  content.innerHTML = '';
+  content.innerHTML = sideBlank('This token has no character sheet.');
 }
 
 // Item 2: rolls fire immediately using the persistent diceMode toggle — no modal.

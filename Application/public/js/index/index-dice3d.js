@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -62,7 +62,7 @@ async function sendChatInput() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert('Message not sent: ' + (err.error || res.status));
+      alertDialog(String(err.error || res.status), { title: 'Message not sent' });
       return;
     }
     // Back to Everyone, so nobody keeps whispering by accident.
@@ -94,6 +94,7 @@ function chatToggle() {
     updateChatBadge();
     scrollChatLog();
   }
+  if (typeof phonePanelSync === 'function') phonePanelSync();
 }
 
 /** Show chatUnread on the collapsed chat header, or hide the badge at zero. */
@@ -102,6 +103,7 @@ function updateChatBadge() {
   if (!badge) return;
   if (chatUnread > 0) { badge.textContent = chatUnread > 9 ? '9+' : String(chatUnread); badge.style.display = ''; }
   else badge.style.display = 'none';
+  if (typeof phoneBadges === 'function') phoneBadges();
 }
 
 function getChatSender() {

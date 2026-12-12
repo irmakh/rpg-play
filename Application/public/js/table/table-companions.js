@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:50
+// Written by Irmak Hakman — 2026-12-12 05:09
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -36,42 +36,34 @@ function renderCompanionPanel(tok) {
   const id = escJs(tok.id);
   const own = c.initMode === 'own';
   const inTracker = !!(tok.initiativeId && (initData.entries || []).some(e => e.id === tok.initiativeId));
-  const initStat = own
-    ? `<div class="rp-sec-stat" onclick="rollCompanionInitiative('${id}')" title="Roll initiative for ${esc(tok.name)}">`
-      + `<div class="rp-sec-val">${esc(_cmpSigned(c.initBonus))}</div><div class="rp-sec-lbl">${inTracker ? 'REROLL INIT' : 'INITIATIVE'}</div></div>`
-    : `<div class="rp-sec-stat" title="Acts on its owner's turn"><div class="rp-sec-val">—</div><div class="rp-sec-lbl">SHARES TURN</div></div>`;
-  const stats = `<div class="rp-sec-stats">${initStat}<div class="rp-sec-divider"></div>`
-    + `<div class="rp-sec-stat"><div class="rp-sec-val">${esc(String(tok.tokenSize || 1))}</div><div class="rp-sec-lbl">SIZE (CELLS)</div></div></div>`;
-
   const attacks = Array.isArray(c.attacks) ? c.attacks : [];
   const atkHtml = attacks.length
-    ? `<div class="rp-atk-list">` + attacks.map((a, i) => {
+    ? attacks.map((a, i) => {
         const hit = a.toHit !== '' && a.toHit != null ? _cmpSigned(a.toHit) : '';
-        const atk = `companionAttack('${id}',${i})`;
-        return `<div class="rp-atk-row">`
-          + `<span class="rp-atk-name" onclick="${atk}" title="${esc(a.name)}">${esc(a.name || 'Attack')}</span>`
-          + (hit ? `<span class="rp-atk-hit" onclick="${atk}" title="Attack: d20${esc(hit)}">${esc(hit)}</span>` : '')
-          + (a.damage ? `<span class="rp-atk-sep">·</span><span class="rp-atk-dmg" onclick="companionDamage('${id}',${i})" title="Damage: ${esc(a.damage)}">${esc(a.damage)}</span>` : '')
-          + `</div>`;
-      }).join('') + `</div>`
+        return sideRow(esc(a.name || 'Attack'), esc(a.damage || ''),
+          (hit ? sideBtn(`Hit <span class="num">${esc(hit)}</span>`, `companionAttack('${id}',${i})`, { title: `${a.name || 'Attack'}: roll to hit` }) : '')
+          + (a.damage ? sideBtn('Damage', `companionDamage('${id}',${i})`, { title: `${a.name || 'Attack'}: ${a.damage}` }) : ''));
+      }).join('')
     : `<div class="rp-tab-empty">No attacks. Add them on the character sheet.</div>`;
 
-  const notes = c.notes ? `<div class="rp-flat-hdr">Notes</div><div class="cmp-notes">${esc(c.notes)}</div>` : '';
   const sb = c.statBlock && typeof c.statBlock === 'object' ? c.statBlock : null;
-  const share = `<button class="btn sm cmp-share" onclick="shareCompanionToken('${id}')"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg> Send to chat</button>`;
-  if (sb) {
-    return stats + _cmpBlockTop(sb, tok) + `<div class="rp-flat-hdr">Attacks</div>${atkHtml}` + _cmpBlockRest(sb) + notes
-      + share + `<button class="btn sm danger cmp-dismiss" onclick="dismissCompanion('${id}')">Dismiss ${esc(tok.name)}</button>`;
-  }
-  return stats + `<div class="rp-flat-hdr">Attacks</div>${atkHtml}${notes}`
-    + share + `<button class="btn sm danger cmp-dismiss" onclick="dismissCompanion('${id}')">Dismiss ${esc(tok.name)}</button>`;
+  const block = sb ? _cmpBlock(sb, tok) : { actions: '', abilities: '', skills: [], facts: '', traits: '', line: '' };
+  const init = own ? [{ name: inTracker ? 'Initiative (roll again)' : 'Initiative', val: _cmpSigned(c.initBonus), click: `rollCompanionInitiative('${id}')` }] : [];
+  return sidePanes([
+    { key: 'attack', html: atkHtml + block.actions },
+    { key: 'rolls', html: block.abilities + sideRollsHTML([...init, ...block.skills])
+        + (own ? '' : sideFactsHTML([['Turn', "acts on its owner's turn"]])) + block.facts },
+    { key: 'features', label: 'About', html: (block.line ? `<div class="cmp-block-line">${block.line}</div>` : '')
+        + (c.notes ? `<div class="rp-flat-hdr">Notes</div><div class="cmp-notes">${esc(c.notes)}</div>` : '') + block.traits
+        + sideFactsHTML([['Size', `${parseInt(tok.tokenSize) || 1} cell${(parseInt(tok.tokenSize) || 1) === 1 ? '' : 's'} wide`]])
+        + `<div class="rp-act-rest">${sideBtn(_sideIcon('chat') + ' Send to chat', `shareCompanionToken('${id}')`)}</div>` },
+  ]);
 }
 
 // ── A companion made from a monster: its full stat block ──────────────────────
 // A summon spell keeps the monster's stat block on the companion (statBlock,
 // lib/summon.js), so its panel reads like a monster's: what it is, abilities
-// and saves to roll, skills, then its attacks, its other actions, traits and
-// senses. Everything shown is escaped: the block is the player's sheet data.
+// and saves to roll, skills, its other actions, traits and senses. Everything shown is escaped: the block is the player's sheet data.
 const _CMP_ABIL = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']];
 
 function _cmpMod(score) {
@@ -90,7 +82,7 @@ function _cmpList(v, key) {
   return [].concat(v || []).map(i => (typeof i === 'string' ? i : [].concat((i && i[key]) || []).join('/'))).filter(Boolean).join(', ');
 }
 
-function _cmpBlockTop(sb, tok) {
+function _cmpBlock(sb, tok) {
   const id = escJs(tok.id);
   const SZ = { T: 'Tiny', S: 'Small', M: 'Medium', L: 'Large', H: 'Huge', G: 'Gargantuan' };
   const type = typeof sb.type === 'string' ? sb.type : (sb.type && typeof sb.type.type === 'string' ? sb.type.type : '');
@@ -102,32 +94,17 @@ function _cmpBlockTop(sb, tok) {
   const what = [[].concat(sb.size || []).map(x => SZ[x] || x).join('/'), type].filter(Boolean).join(' ');
   const line = [what, cr != null && cr !== '' ? 'CR ' + cr : '', speed].filter(Boolean).map(x => esc(String(x))).join(' · ');
 
-  const abil = `<div class="rp-ability-grid">` + _CMP_ABIL.map(([k, n]) => {
-    const ms = _cmpMod(sb[k]);
-    return `<div class="rp-ability-block rp-ability-clickable" onclick="companionCheck('${id}','${n} Check','${ms}')" title="${n} Check (d20${ms})">`
-      + `<div class="rp-ability-name">${n}</div><div class="rp-ability-mod">${esc(ms)}</div>`
-      + `<div class="rp-ability-score">${esc(String(parseInt(sb[k]) || 10))}</div></div>`;
-  }).join('') + `</div>`;
+  const abilities = sideAbilitiesHTML(_CMP_ABIL.map(([k, n]) => {
+    const own = sb.save && sb.save[k], mod = _cmpMod(sb[k]), save = own ? String(own) : mod;
+    return { n, score: parseInt(sb[k]) || 10, check: mod, checkClick: `companionCheck('${id}','${n} Check','${mod}')`,
+             save, saveClick: `companionCheck('${id}','${n} Save','${escJs(save)}')`, prof: !!own };
+  }));
+  const skills = Object.entries(sb.skill && typeof sb.skill === 'object' ? sb.skill : {}).map(([k, v]) => {
+    const name = k.charAt(0).toUpperCase() + k.slice(1);
+    return { name, val: String(v), click: `companionCheck('${id}','${escJs(name)}','${escJs(String(v))}')` };
+  });
 
-  const saves = `<div class="rp-save-grid">` + _CMP_ABIL.map(([k, n]) => {
-    const own = sb.save && sb.save[k];
-    const v = own ? String(own) : _cmpMod(sb[k]);
-    return `<div class="rp-save-cell${own ? ' rp-save-prof' : ''}" onclick="companionCheck('${id}','${n} Save','${escJs(v)}')" title="${n} Saving Throw${own ? ' (proficient)' : ''}">`
-      + `<div class="rp-save-val">${esc(v)}</div><div class="rp-save-name">${n}</div></div>`;
-  }).join('') + `</div>`;
-
-  const skills = sb.skill && typeof sb.skill === 'object' && Object.keys(sb.skill).length
-    ? `<div class="rp-flat-hdr">Skills</div><div class="rp-skill-grid">` + Object.entries(sb.skill).map(([k, v]) => {
-        const lbl = k.charAt(0).toUpperCase() + k.slice(1);
-        return `<div class="qroll-row" onclick="companionCheck('${id}','${escJs(lbl)}','${escJs(String(v))}')"><span>${esc(lbl)}</span><span class="qroll-val">${esc(String(v))}</span></div>`;
-      }).join('') + `</div>` : '';
-
-  return (line ? `<div class="cmp-block-line">${line}</div>` : '')
-    + `<div class="rp-flat-hdr rp-abil-hdr">Abilities</div>${abil}`
-    + `<div class="rp-flat-hdr">Saving Throws</div>${saves}${skills}`;
-}
-
-function _cmpBlockRest(sb) {
+  // Its attacks are listed as the companion's own; the rest of its actions here.
   const isAttack = a => /\{@(?:hit|atk|atkr)\b/i.test(JSON.stringify((a && a.entries) || ''));
   const group = (items, title) => {
     const list = [].concat(items || []).filter(x => x && typeof x === 'object');
@@ -136,16 +113,17 @@ function _cmpBlockRest(sb) {
       `<div class="rp-mon-trait"><div class="rp-mon-trait-name">${parseEntry(t.name || '')}</div>`
       + `<div class="rp-mon-trait-body">${_cmpText(t.entries)}</div></div>`).join('');
   };
-  const defs = [
-    ['Immune', _cmpList(sb.immune, 'immune')], ['Resist', _cmpList(sb.resist, 'resist')],
-    ['Vulnerable', _cmpList(sb.vulnerable, 'vulnerable')], ['Cond. Immune', _cmpList(sb.conditionImmune, 'conditionImmune')],
-    ['Senses', [[].concat(sb.senses || []).join(', '), sb.passive ? 'Passive Perception ' + sb.passive : ''].filter(Boolean).join(', ')],
-    ['Languages', [].concat(sb.languages || []).join(', ')],
-  ].filter(([, v]) => v);
-  return group([].concat(sb.action || []).filter(a => !isAttack(a)), 'Actions')
-    + group(sb.bonus, 'Bonus Actions') + group(sb.reaction, 'Reactions') + group(sb.trait, 'Traits')
-    + (defs.length ? `<div class="rp-flat-hdr">Defenses &amp; Senses</div><div class="rp-mon-defense">`
-        + defs.map(([l, v]) => `<div><span class="rp-mon-defense-lbl">${esc(l)}</span> ${esc(String(v))}</div>`).join('') + `</div>` : '');
+  return {
+    line, abilities, skills,
+    actions: group([].concat(sb.action || []).filter(a => !isAttack(a)), 'Actions') + group(sb.bonus, 'Bonus Actions') + group(sb.reaction, 'Reactions'),
+    traits: group(sb.trait, 'Traits'),
+    facts: sideFactsHTML([
+      ['Immune', _cmpList(sb.immune, 'immune')], ['Resist', _cmpList(sb.resist, 'resist')],
+      ['Vulnerable', _cmpList(sb.vulnerable, 'vulnerable')], ['Cannot be', _cmpList(sb.conditionImmune, 'conditionImmune')],
+      ['Senses', [[].concat(sb.senses || []).join(', '), sb.passive ? 'Passive Perception ' + sb.passive : ''].filter(Boolean).join(', ')],
+      ['Languages', [].concat(sb.languages || []).join(', ')],
+    ]),
+  };
 }
 
 /** An ability check, save or skill from a companion's stat block. */
@@ -204,9 +182,7 @@ async function dismissCompanion(tokId) {
   const tok = tokens.find(t => t.id === tokId);
   if (!tok || !isMyToken(tok)) return;
   // Asked first (v385), and still Undo on the notice.
-  const ok = typeof confirmDialog === 'function'
-    ? await confirmDialog({ title: `Dismiss ${tok.name}?`, message: 'It leaves the map; it stays on your sheet.', confirmText: 'Dismiss', danger: true })
-    : confirm(`Dismiss ${tok.name}?`);
+  const ok = await confirmDialog({ title: `Dismiss ${tok.name}?`, message: 'It leaves the map; it stays on your sheet.', confirmText: 'Dismiss', danger: true });
   if (!ok) return;
   if (selectedTokenId === tokId) { selectedTokenId = null; if (typeof closeHpPanel === 'function') closeHpPanel(); }
   _tokQ.run(async () => {

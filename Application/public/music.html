@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-10-22 09:18 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:25 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en">
 <head>
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/range.css">
@@ -60,18 +61,18 @@ body.embed #hdr{display:none}
 
 /* Now playing */
 #np{display:flex; align-items:center; gap:calc(7px*var(--fs, 1)); min-height:calc(18px*var(--fs, 1))}
-#np-state{font-size:calc(10px * var(--fs, 1)); color:var(--ash); white-space:nowrap; flex-shrink:0}
+#np-state{font-size:calc(12px * var(--fs, 1)); color:var(--ash); white-space:nowrap; flex-shrink:0}
 #np-icon{color:var(--bone); flex-shrink:0}
 #np-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
 /* Seek + volume */
-#pos,#dur{font-size:calc(10px * var(--fs, 1)); white-space:nowrap; min-width:calc(30px*var(--fs, 1)); font-variant-numeric:tabular-nums}
+#pos,#dur{font-size:calc(12px * var(--fs, 1)); white-space:nowrap; min-width:calc(30px*var(--fs, 1)); font-variant-numeric:tabular-nums}
 #pos{color:var(--bone); text-align:right}
 #dur{color:var(--ash)}
 input[type=range]{cursor:pointer; accent-color:var(--bone); min-width:0}
 #seek{flex:1}
 #vol{width:calc(80px*var(--fs, 1)); flex:1; max-width:calc(120px*var(--fs, 1))}
-#vol-pct{font-size:calc(10px * var(--fs, 1)); color:var(--bone); min-width:calc(30px*var(--fs, 1)); text-align:right}
+#vol-pct{font-size:calc(12px * var(--fs, 1)); color:var(--bone); min-width:calc(30px*var(--fs, 1)); text-align:right}
 body.readonly #seek{pointer-events:none; cursor:default; opacity:.75}
 
 select,.btn{
@@ -84,8 +85,8 @@ select{width:100%}
 .btn:disabled{opacity:.45; cursor:default}
 .btn.primary{background:var(--rule); border-color:var(--bone); color:var(--bone); font-weight:bold}
 .btn.danger{color:var(--blood); border-color:rgba(255,136,136,.4)}
-.btn.sm{padding:calc(3px*var(--fs, 1)) calc(7px*var(--fs, 1)); font-size:calc(11px * var(--fs, 1))}
-.btn.lnk{background:none; border:none; color:var(--bone); text-decoration:none; padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1)); font-size:calc(11px * var(--fs, 1))}
+.btn.sm{padding:calc(3px*var(--fs, 1)) calc(7px*var(--fs, 1)); font-size:calc(12px * var(--fs, 1))}
+.btn.lnk{background:none; border:none; color:var(--bone); text-decoration:none; padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1)); font-size:calc(12px * var(--fs, 1))}
 .btn.lnk:hover{text-decoration:underline; background:none}
 
 #transport{display:flex; justify-content:center; gap:calc(8px*var(--fs, 1))}
@@ -97,10 +98,10 @@ select{width:100%}
 .trk{display:flex; align-items:center; gap:calc(6px*var(--fs, 1)); padding:calc(5px*var(--fs, 1)) calc(8px*var(--fs, 1)); border-radius:calc(3px*var(--fs, 1)); cursor:pointer; font-size:calc(12px * var(--fs, 1))}
 .trk:hover{background:var(--wash)}
 .trk.active{background:var(--rule)}
-.trk-idx{font-size:calc(11px * var(--fs, 1)); color:var(--ash); flex-shrink:0; min-width:calc(14px*var(--fs, 1))}
+.trk-idx{font-size:calc(12px * var(--fs, 1)); color:var(--ash); flex-shrink:0; min-width:calc(14px*var(--fs, 1))}
 .trk.active .trk-idx{color:var(--bone)}
 .trk-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.empty{font-size:calc(11px * var(--fs, 1)); color:var(--ash); text-align:center; padding:calc(10px*var(--fs, 1))}
+.empty{font-size:calc(12px * var(--fs, 1)); color:var(--ash); text-align:center; padding:calc(10px*var(--fs, 1))}
 
 /* Anything DM-only is hidden up front and removed from the DOM entirely for
    players, so a compact player window is exactly as tall as the three rows it
@@ -112,7 +113,7 @@ body.dm #loops{display:flex}
 body.dm #tracks-wrap{display:flex}
 body.dm #lnk-playlists{display:inline-block}
 
-#owner-note{font-size:calc(10px * var(--fs, 1)); color:var(--ash); text-align:center; min-height:calc(12px*var(--fs, 1))}
+#owner-note{font-size:calc(12px * var(--fs, 1)); color:var(--ash); text-align:center; min-height:calc(12px*var(--fs, 1))}
 </style>
 </head>
 <body>
@@ -145,7 +146,7 @@ body.dm #lnk-playlists{display:inline-block}
   <!-- Everyone: position (DM can drag to seek for all clients) -->
   <div class="row">
     <span id="pos">0:00</span>
-    <input type="range" id="seek" min="0" max="100" value="0" step="0.5"
+    <input aria-label="Position in the track" type="range" id="seek" min="0" max="100" value="0" step="0.5"
            oninput="onSeekInput(this.value)" onchange="onSeekCommit(this.value)">
     <span id="dur">0:00</span>
   </div>
@@ -167,8 +168,8 @@ body.dm #lnk-playlists{display:inline-block}
 
   <!-- Everyone: this machine's own volume (never broadcast to other players) -->
   <div class="row">
-    <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);flex-shrink:0">Vol</span>
-    <input type="range" id="vol" min="0" max="100" value="100"
+    <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash);flex-shrink:0">Vol</span>
+    <input aria-label="Volume" type="range" id="vol" min="0" max="100" value="100"
            oninput="onVolInput(this.value)" onchange="onVolInput(this.value)">
     <span id="vol-pct">100%</span>
   </div>

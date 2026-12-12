@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 17:45
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -152,7 +152,7 @@
       '', 'popout-' + id,
       `width=${s.w},height=${s.h},left=${s.left},top=${s.top},resizable=yes,scrollbars=yes,menubar=no,toolbar=no,location=no,status=no`
     );
-    if (!win) { alert('Pop-out was blocked by the browser. Allow pop-ups for this site, then try again.'); return; }
+    if (!win) { alertDialog('Allow pop-ups for this site, then try again.', { title: 'The browser blocked the pop-out' }); return; }
 
     const theme = document.body.dataset.theme || 'classic';
     const v = _assetVer();
@@ -175,6 +175,8 @@
       '<link rel="stylesheet" href="/css/base.css' + v + '">' +
       '<link rel="stylesheet" href="/css/table.css' + v + '">' +
       '<link rel="stylesheet" href="/css/table-theme-modern.css' + v + '">' +
+      // The HP row, condition list and turn marks (v409; they were unstyled here).
+      '<link rel="stylesheet" href="/css/table-ux.css' + v + '">' +
       '<link rel="stylesheet" href="/css/table-sheet-popout.css' + v + '">' +
       // The Cast a Spell button and chat spell cards (js/lib/spell-cast.js, chat-render.js).
       '<link rel="stylesheet" href="/css/spell-cast.css' + v + '">' +
@@ -224,6 +226,7 @@
     try {
       if (typeof lkAttach === 'function') lkAttach(win.document);
       if (typeof _ftStyle === 'function') _ftStyle(win.document);
+      if (typeof keyRowsWatch === 'function') keyRowsWatch(win.document);
     } catch {}
     _markBtn(id, true);
     _nudgeLayout();
@@ -288,5 +291,7 @@
   window.dockAllPopouts = function () { for (const id in _popouts) _dock(id); };
   // Lets callers ask before docking — a waiting screen docks the left panel so
   // its pop-out cannot show players what the image is meant to be covering.
+  // The popped-out window being used right now, so a question opens there.
+  window.popoutActiveDoc = function () { return _popupDocs().find(d => d.hasFocus()) || null; };
   window.isPoppedOut = function (id) { return !!_popouts[id]; };
 })();

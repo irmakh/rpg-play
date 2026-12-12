@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 02:55
+// Written by Irmak Hakman — 2026-12-12 04:01
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -231,7 +231,7 @@ function phoneRenderMore() {
     <div class="ph-lab">Go to</div>
     <div class="ph-grid">
       ${dm ? link('i-shield', 'DM page', '/dm.html') : ''}
-      ${link('i-document', dm ? 'Sheets' : 'My sheet', '/index.html')}
+      ${link('i-document', dm ? 'Characters' : 'My sheet', '/index.html')}
       ${dm ? link('i-skull', 'Monsters', '/monsters.html') + link('i-coins', 'Treasury', '/treasury.html') : ''}
     </div>`;
 }
@@ -332,6 +332,26 @@ function _phCloseDetails() {
   else phoneSetTab('map');
 }
 
+// ── Where the map opens (v408) ───────────────────────────────────────────────
+// The map used to open at its top-left corner, often an empty patch on a phone.
+// The first time tokens are drawn it opens on the player's own token, or for
+// the DM on the token whose turn it is. Once per page load, never again: after
+// that the map is where the user put it.
+let _phCentred = false;
+function phoneOpenOnToken() {
+  if (_phCentred || !_phOn() || typeof tokens === 'undefined' || !tokens.length) return;
+  // Behind a waiting screen the map has no size yet: wait for the next draw.
+  if (typeof canvasArea === 'undefined' || !canvasArea || !canvasArea.clientWidth) return;
+  _phCentred = true;
+  const turnId = typeof getActiveTurnTokenId === 'function' ? getActiveTurnTokenId() : null;
+  const dm = typeof isDM === 'function' && isDM();
+  const mine = dm ? [] : tokens.filter(t => isMyToken(t));
+  // A player's companion whose turn it is comes before their own token.
+  const tok = dm ? tokens.find(t => t.id === turnId)
+    : mine.find(t => t.id === turnId) || mine.find(t => t.type !== 'monster' && t.type !== 'companion') || mine[0];
+  if (tok) panToToken(tok.id, true);
+}
+
 // ── Hooks into the desktop functions ─────────────────────────────────────────
 function _phWrap(name, after) {
   const orig = typeof window[name] === 'function' ? window[name] : null;
@@ -385,6 +405,7 @@ function _phInstallHooks() {
   _phWrap('renderTokens', (orig, args) => {
     const out = orig.apply(null, args);
     if (_phOn() && phoneTab === 'details' && _phPeek) phoneRenderPeek();
+    phoneOpenOnToken();
     return out;
   });
   _phWrap('setTool', (orig, args) => {
@@ -421,6 +442,8 @@ function phoneApply() {
   } else {
     document.body.classList.remove('ph-peek');
     document.body.style.removeProperty('--ph-lift');
+    // Back on a wide screen the chat is open or closed as it was left there.
+    if (typeof uxGet === 'function' && uxGet('chatOpen', '1') !== '0' && !chatOpen && _phOrig.chatToggle) _phOrig.chatToggle();
   }
   try { window.dispatchEvent(new Event('resize')); } catch {}
 }

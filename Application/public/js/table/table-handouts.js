@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-12 05:09
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -283,12 +283,7 @@ function refreshSideHandoutsPane() {
   if (!charId) return;
   const pane = document.getElementById('rp-tab-handouts');
   if (pane) pane.innerHTML = renderSideHandoutsPane(charId);
-  const btn = document.getElementById('rp-tabbtn-handouts');
-  if (btn) {
-    const n = sideHandoutBadge(charId);
-    btn.textContent = n ? 'Handouts (' + n + ')' : 'Handouts';
-    btn.classList.toggle('rp-tab-alert', n > 0);
-  }
+  sideRailBadge('handouts', sideHandoutBadge(charId));   // table-details.js
 }
 
 function renderSideHandoutsPane(charId) {

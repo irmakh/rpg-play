@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:05
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -634,7 +634,7 @@ function selectToken(id) {
   loadSideQroll();
 }
 
-function panToToken(id) {
+function panToToken(id, instant) {
   const tok = tokens.find(t => t.id === id);
   if (!tok || !canvasArea) return;
   const cs = tableState.cellSize || 50;
@@ -644,7 +644,7 @@ function panToToken(id) {
   canvasArea.scrollTo({
     left: pixX - canvasArea.clientWidth / 2,
     top:  pixY - canvasArea.clientHeight / 2,
-    behavior: 'smooth'
+    behavior: instant ? 'instant' : 'smooth'
   });
 }
 
@@ -684,9 +684,7 @@ async function deleteSelectedToken() {
   // Asked first (v385), and the notice still offers Undo (lib/undo.js puts it
   // back with its initiative entry).
   const name = (typeof tokDisplayName === 'function' ? tokDisplayName(tok) : '') || tok.name || 'this token';
-  const ok = typeof confirmDialog === 'function'
-    ? await confirmDialog({ title: `Remove ${name}?`, message: 'It is taken off the map, with its initiative entry.', confirmText: 'Remove', danger: true })
-    : confirm(`Remove ${name} from the map?`);
+  const ok = await confirmDialog({ title: `Remove ${name}?`, message: 'It is taken off the map, with its initiative entry.', confirmText: 'Remove', danger: true });
   if (!ok || selectedTokenId !== tok.id) return;
   const id = selectedTokenId;
   selectedTokenId = null;

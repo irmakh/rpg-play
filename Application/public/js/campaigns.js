@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 19:38
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -186,7 +186,7 @@ function renderDetail() {
         <div id="char-login-step">
           <div class="field">
             <label>Character</label>
-            <select id="char-select">
+            <select aria-label="Character" id="char-select">
               ${chars.length
                 ? chars.map(ch => `<option value="${esc(ch.id)}">${esc(ch.name)}</option>`).join('')
                 : '<option value="">No characters in this campaign</option>'}
@@ -194,7 +194,7 @@ function renderDetail() {
           </div>
           <div class="field">
             <label>Password</label>
-            <input type="password" id="char-pw" placeholder="Enter password…" autocomplete="current-password"
+            <input aria-label="Password" type="password" id="char-pw" placeholder="Enter password…" autocomplete="current-password"
                    onkeydown="if(event.key==='Enter')loginCharacter()">
           </div>
           <div id="char-cap"></div>
@@ -204,15 +204,15 @@ function renderDetail() {
 
         <div id="char-setup-step" style="display:none">
           <div style="font-size:calc(13px * var(--fs, 1));color:var(--bone);font-weight:bold;margin-bottom:calc(4px*var(--fs, 1))" id="setup-char-name"></div>
-          <div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-bottom:calc(14px*var(--fs, 1))">This character has no password yet.<br>Set one to continue.</div>
+          <div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-bottom:calc(14px*var(--fs, 1))">This character has no password yet.<br>Set one to continue.</div>
           <div class="field">
             <label>New Password</label>
-            <input type="password" id="setup-pw1" autocomplete="new-password"
+            <input aria-label="New Password" type="password" id="setup-pw1" autocomplete="new-password"
                    onkeydown="if(event.key==='Enter')document.getElementById('setup-pw2').focus()">
           </div>
           <div class="field">
             <label>Confirm Password</label>
-            <input type="password" id="setup-pw2" autocomplete="new-password"
+            <input aria-label="Confirm Password" type="password" id="setup-pw2" autocomplete="new-password"
                    onkeydown="if(event.key==='Enter')setupPassword()">
           </div>
           <div class="err-msg" id="setup-err"></div>
@@ -224,7 +224,7 @@ function renderDetail() {
       <div class="tab-pane" id="pane-dm">
         <div class="field">
           <label>DM Password</label>
-          <input type="password" id="dm-pw" placeholder="This campaign's DM password" autocomplete="current-password"
+          <input aria-label="DM Password" type="password" id="dm-pw" placeholder="This campaign's DM password" autocomplete="current-password"
                  onkeydown="if(event.key==='Enter')loginDM()">
         </div>
         <div id="dm-cap"></div>

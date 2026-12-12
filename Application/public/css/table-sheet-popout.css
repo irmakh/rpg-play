@@ -1,296 +1,34 @@
-/* Written by Irmak Hakman — 2026-10-15 15:41 */
+/* Written by Irmak Hakman — 2026-12-12 05:10 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
-/* ============================================================================
-   Popped-out Character Sheet (table screen)
-   ----------------------------------------------------------------------------
-   Restyles ONLY the Character/Details panel after it is popped out into its own
-   window (table-popout.js adds `po-sheet-window` to that window's <body>).
-   Everything is scoped under `body.po-sheet-window`, so the docked side panel in
-   the main table view and the other pop-outs (initiative, chat) are untouched.
-
-   Design: the reference character-sheet layout (banner header, stat shields,
-   ability circles, framed magazine sections) in the app's dark-blue/gold palette
-   ("hybrid"). Targets the Modern HUD render path (the app default).
-
-   `body.po-sheet-window` is used as the prefix so these rules tie or beat the
-   `body[data-theme="modern"] .x` base rules; this file loads last, so ties go
-   to us.
-   ============================================================================ */
-
-/* ── Scrollable stage ──────────────────────────────────────────────────────
-   The pop-out's inline CSS makes #po-host a fixed flex column; switch it to a
-   single scrolling block so the whole sheet scrolls as one document. */
-.po-sheet-window,
-.po-sheet-window #po-host { height: 100%; }
-.po-sheet-window #po-host {
-  display: block;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch; /* momentum scroll on iOS */
-}
-.po-sheet-window { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-
+/* The Details panel in a window of its own (table-popout.js adds
+   `po-sheet-window` to that window's <body>). Same layout as docked (table.css):
+   the pinned top, the strip of sections, one section at a time. A window has
+   more room, so everything is larger and the section sits in a centred column
+   with more to a row. v412 replaced the one long page this used to be. */
 body.po-sheet-window #side-panel {
   width: 100% !important;
   max-width: none !important;
-  height: auto !important;
-  overflow: visible;
-  box-sizing: border-box;
-  padding: 0 0 calc(48px*var(--fs, 1));
-  background:
-    radial-gradient(1100px 620px at 50% -14%, rgba(96, 108, 178, .20), transparent 62%),
-    radial-gradient(700px 500px at 100% 0%, rgba(150, 90, 160, .10), transparent 60%),
-    linear-gradient(180deg, var(--slate), var(--ink));
-}
-
-body.po-sheet-window #rp-token-details { max-width: calc(1080px*var(--fs, 1)); margin: 0 auto; padding: calc(8px*var(--fs, 1)) 0; }
-body.po-sheet-window #rp-placeholder { margin-top: 16vh; text-align: center; }
-
-/* A monster's action row (Info, Initiative) floats at the very top-right. */
-body.po-sheet-window .rp-action-row {
-  border: none;
-  padding: calc(10px*var(--fs, 1)) clamp(calc(12px*var(--fs, 1)), 3vw, calc(26px*var(--fs, 1))) 0;
-}
-
-/* ── Banner header (Name · Lvl · Class) ────────────────────────────────────── */
-body.po-sheet-window .rp-portrait-area {
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: calc(9px*var(--fs, 1));
-  padding: calc(6px*var(--fs, 1)) calc(16px*var(--fs, 1)) calc(16px*var(--fs, 1));
-  position: relative;
-}
-body.po-sheet-window .rp-portrait-area::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  left: 50%; bottom: calc(4px*var(--fs, 1));
-  width: min(calc(420px*var(--fs, 1)), 80%);
-  height: 1px;
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent, var(--bone), transparent);
-}
-body.po-sheet-window #rp-portrait-img,
-body.po-sheet-window #rp-portrait-ph {
-  width: calc(86px*var(--fs, 1)) !important;
-  height: calc(86px*var(--fs, 1)) !important;
-  font-size: calc(34px * var(--fs, 1)) !important;
-  box-shadow: 0 0 0 4px rgba(11, 17, 36, .8), 0 0 18px var(--rule-hi);
-}
-body.po-sheet-window #hp-panel-name {
-  font-size: calc(24px * var(--fs, 1)) !important;
-  letter-spacing: 1px;
-  white-space: normal !important;
-  overflow: visible !important;
-  line-height: 1.15;
-}
-body.po-sheet-window #rp-subtitle { font-size: calc(12px * var(--fs, 1)) !important; letter-spacing: .5px; }
-
-/* ── Stat shields: HP / AC / Speed ─────────────────────────────────────────── */
-body.po-sheet-window .rp-stats-row {
-  border: none;
-  gap: clamp(calc(8px*var(--fs, 1)), 2vw, calc(16px*var(--fs, 1)));
-  justify-content: center;
-  padding: calc(4px*var(--fs, 1)) clamp(calc(12px*var(--fs, 1)), 3vw, calc(26px*var(--fs, 1))) calc(8px*var(--fs, 1));
-}
-body.po-sheet-window .rp-stat-divider { display: none; }
-body.po-sheet-window .rp-stat-block {
-  position: relative;
-  flex: 0 1 calc(118px*var(--fs, 1));
-  padding: calc(12px*var(--fs, 1)) calc(8px*var(--fs, 1)) calc(14px*var(--fs, 1));
-  border-radius: calc(12px*var(--fs, 1)) calc(12px*var(--fs, 1)) calc(9px*var(--fs, 1)) calc(9px*var(--fs, 1));
-  border: 1.5px solid var(--rule-hi);
-  background: linear-gradient(180deg, rgba(46, 58, 98, .55), rgba(18, 26, 50, .65));
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
-}
-/* Decorative shield point at the bottom. */
-body.po-sheet-window .rp-stat-block::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  left: 50%; bottom: calc(-8px*var(--fs, 1));
-  transform: translateX(-50%);
-  border-left: 9px solid transparent;
-  border-right: 9px solid transparent;
-  border-top: 9px solid var(--rule-hi);
-}
-body.po-sheet-window .rp-stat-cur { font-size: calc(28px * var(--fs, 1)) !important; }
-body.po-sheet-window #hp-cur-display { font-size: calc(28px * var(--fs, 1)) !important; }
-body.po-sheet-window .rp-stat-lbl { color: var(--bone); letter-spacing: 1px; }
-
-/* ── Top edit controls (conditions / damage-heal / init) ───────────────────── */
-body.po-sheet-window #hp-conditions-row,
-body.po-sheet-window #hp-edit-area,
-body.po-sheet-window #hp-init-row,
-body.po-sheet-window #hp-vis-row {
-  border-top: 1px solid var(--wash);
-  padding-left: clamp(calc(12px*var(--fs, 1)), 3vw, calc(26px*var(--fs, 1)));
-  padding-right: clamp(calc(12px*var(--fs, 1)), 3vw, calc(26px*var(--fs, 1)));
-}
-
-/* ── Sheet body: full-width header zone, then a single centered tab column ───── */
-body.po-sheet-window #side-qroll-content {
-  margin-top: calc(8px*var(--fs, 1));
-  padding: 0 clamp(calc(12px*var(--fs, 1)), 3vw, calc(26px*var(--fs, 1)));
-}
-
-/* Tab bar sits on its own centered row, pinned to the top of the scroll area. */
-body.po-sheet-window .rp-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  max-width: calc(460px*var(--fs, 1));
-  margin: calc(6px*var(--fs, 1)) auto calc(12px*var(--fs, 1));
-  border-radius: calc(8px*var(--fs, 1));
-  border: 1px solid var(--wash);
-}
-body.po-sheet-window .rp-tab { padding: calc(10px*var(--fs, 1)) calc(6px*var(--fs, 1)); font-size: calc(12px * var(--fs, 1)); }
-
-/* Tab content is a single comfortable-width column, centered in the window. */
-body.po-sheet-window .rp-tab-pane {
-  max-width: calc(460px*var(--fs, 1));
-  margin: 0 auto;
-}
-/* Combat sub-tab bar centered to match. */
-body.po-sheet-window .rp-subtabs { max-width: calc(460px*var(--fs, 1)); margin: 0 auto; }
-
-/* ── Secondary-stat shields: Initiative / Prof / Passive Perc / Spell DC ────── */
-body.po-sheet-window .rp-sec-stats {
-  border: none;
-  background: transparent;
-  justify-content: center;
-  gap: clamp(calc(8px*var(--fs, 1)), 2vw, calc(16px*var(--fs, 1)));
-  padding: calc(14px*var(--fs, 1)) 0 calc(6px*var(--fs, 1));
-  flex-wrap: wrap;
-}
-body.po-sheet-window .rp-sec-divider { display: none; }
-body.po-sheet-window .rp-sec-stat {
-  position: relative;
-  flex: 0 1 calc(104px*var(--fs, 1));
-  padding: calc(10px*var(--fs, 1)) calc(6px*var(--fs, 1)) calc(13px*var(--fs, 1));
-  border-radius: calc(11px*var(--fs, 1)) calc(11px*var(--fs, 1)) calc(8px*var(--fs, 1)) calc(8px*var(--fs, 1));
-  border: 1.4px solid var(--rule-hi);
-  background: linear-gradient(180deg, rgba(40, 52, 90, .5), rgba(16, 24, 46, .6));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
-}
-body.po-sheet-window .rp-sec-stat::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  left: 50%; bottom: calc(-8px*var(--fs, 1));
-  transform: translateX(-50%);
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 8px solid var(--rule-hi);
-}
-body.po-sheet-window .rp-sec-val { font-size: calc(20px * var(--fs, 1)); }
-body.po-sheet-window .rp-sec-lbl { color: var(--bone); font-size: calc(8px * var(--fs, 1)); letter-spacing: .8px; }
-
-/* ── Ability circles ───────────────────────────────────────────────────────── */
-body.po-sheet-window .rp-ability-grid {
-  grid-template-columns: repeat(6, 1fr);
-  gap: calc(10px*var(--fs, 1));
-  padding: calc(16px*var(--fs, 1)) calc(4px*var(--fs, 1)) calc(18px*var(--fs, 1));
-  max-width: calc(660px*var(--fs, 1));
-  margin: 0 auto;
-}
-body.po-sheet-window .rp-ability-block {
-  aspect-ratio: 1 / 1;
-  justify-content: center;
-  border-radius: 50%;
-  border: 2px solid var(--bone);
-  background: radial-gradient(circle at 50% 34%, rgba(46, 58, 98, .75), rgba(13, 19, 40, .92));
-  box-shadow: 0 3px 9px rgba(0, 0, 0, .4), inset 0 0 14px rgba(0, 0, 0, .45);
-  padding: calc(4px*var(--fs, 1));
-}
-body.po-sheet-window .rp-ability-name { font-size: calc(9px * var(--fs, 1)); color: var(--bone); }
-body.po-sheet-window .rp-ability-mod { font-size: calc(23px * var(--fs, 1)); }
-body.po-sheet-window .rp-ability-score { font-size: calc(11px * var(--fs, 1)); }
-
-/* ── Framed section headers ────────────────────────────────────────────────── */
-body.po-sheet-window .rp-flat-hdr {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(9px*var(--fs, 1));
-  background: transparent;
-  border: none;
-  text-align: center;
-  color: var(--bone);
-  font-size: calc(12px * var(--fs, 1));
-  letter-spacing: 2px;
-  padding: calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));
-  margin-top: calc(12px*var(--fs, 1));
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink);
 }
-body.po-sheet-window .rp-flat-hdr::before,
-body.po-sheet-window .rp-flat-hdr::after {
-  content: "";
-  height: 1px;
-  flex: 1;
-  max-width: calc(54px*var(--fs, 1));
-  pointer-events: none;
-}
-body.po-sheet-window .rp-flat-hdr::before { background: linear-gradient(90deg, transparent, var(--bone)); }
-body.po-sheet-window .rp-flat-hdr::after  { background: linear-gradient(90deg, var(--bone), transparent); }
+body.po-sheet-window #rp-hdr { display: none; }
+body.po-sheet-window #rp-top { padding: calc(4px*var(--fs, 1)) max(calc(6px*var(--fs, 1)), (100% - calc(760px*var(--fs, 1))) / 2); }
+body.po-sheet-window #rp-portrait-img,
+body.po-sheet-window #rp-portrait-ph { width: calc(58px*var(--fs, 1)); height: calc(58px*var(--fs, 1)); font-size: calc(26px * var(--fs, 1)); }
+body.po-sheet-window #hp-panel-name { font-size: calc(20px * var(--fs, 1)); }
+body.po-sheet-window #rp-subtitle { font-size: calc(13px * var(--fs, 1)); }
+body.po-sheet-window .rp-st { min-width: calc(56px*var(--fs, 1)); }
+body.po-sheet-window .rp-st b { font-size: calc(24px * var(--fs, 1)); }
+body.po-sheet-window #rp-rail { width: calc(92px*var(--fs, 1)); }
+html.lamplit body.po-sheet-window #rp-rail button { min-height: calc(56px*var(--fs, 1)); font-size: calc(13px * var(--fs, 1)); }
+body.po-sheet-window .rp-tab-pane { max-width: calc(760px*var(--fs, 1)); margin: 0 auto; }
 
-/* ── Framed section content panels ─────────────────────────────────────────── */
-body.po-sheet-window .rp-skill-grid,
-body.po-sheet-window .rp-save-grid,
-body.po-sheet-window .rp-atk-list,
-body.po-sheet-window .rp-slot-list,
-body.po-sheet-window .rp-spell-slots {
-  background: rgba(9, 14, 28, .5);
-  border: 1px solid var(--wash);
-  border-radius: calc(9px*var(--fs, 1));
-  padding: calc(6px*var(--fs, 1));
-  margin: 0 0 calc(14px*var(--fs, 1));
-}
-/* Skills read as a single-column list (matches the reference). */
-body.po-sheet-window .rp-skill-grid { grid-template-columns: 1fr; }
-body.po-sheet-window .rp-skill-grid .qroll-row { font-size: calc(12px * var(--fs, 1)); padding: calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1)); }
-body.po-sheet-window .rp-atk-row { padding: calc(6px*var(--fs, 1)) calc(10px*var(--fs, 1)); }
-
-/* Spacing for any remaining flowed blocks (actions, items, spells). */
-body.po-sheet-window #side-qroll-content > div { margin-bottom: calc(14px*var(--fs, 1)); }
-
-/* ── Responsive / mobile ───────────────────────────────────────────────────── */
-@media (max-width: 760px) {
-  body.po-sheet-window #side-qroll-content { columns: 2 220px; }
-}
-@media (max-width: 540px) {
-  body.po-sheet-window #side-qroll-content { columns: 1; }
-  body.po-sheet-window .rp-ability-grid { grid-template-columns: repeat(3, 1fr); max-width: calc(320px*var(--fs, 1)); }
-  body.po-sheet-window #hp-panel-name { font-size: calc(21px * var(--fs, 1)) !important; }
-  body.po-sheet-window .rp-stat-block { flex-basis: calc(96px*var(--fs, 1)); }
-}
-
-/* ── Touch polish ───────────────────────────────────────────────────────────
-   Comfortable tap targets and readable controls on phones/tablets. Applies to
-   coarse pointers (touch) regardless of width, plus a small-screen fallback. */
 @media (pointer: coarse), (max-width: 760px) {
-  body.po-sheet-window .rp-stats-row { flex-wrap: wrap; }
-  /* Condition chips: real tap targets */
-  body.po-sheet-window #hp-conditions-grid .cond-btn {
-    padding: calc(6px*var(--fs, 1)) calc(9px*var(--fs, 1));
-    font-size: calc(12px * var(--fs, 1));
-    min-height: calc(30px*var(--fs, 1));
-  }
-  /* Damage / heal / quick / set / init buttons */
-  body.po-sheet-window #hp-edit-area .btn,
-  body.po-sheet-window #hp-init-row .btn,
-  body.po-sheet-window #hp-vis-row .btn,
-  body.po-sheet-window .rp-action-row .btn {
-    min-height: calc(34px*var(--fs, 1));
-    padding: calc(6px*var(--fs, 1)) calc(12px*var(--fs, 1));
-    font-size: calc(13px * var(--fs, 1));
-  }
-  /* Clickable roll rows / save & ability cells get a taller hit area */
-  body.po-sheet-window .qroll-row { padding-top: calc(7px*var(--fs, 1)); padding-bottom: calc(7px*var(--fs, 1)); }
-  body.po-sheet-window .rp-save-cell { padding: calc(8px*var(--fs, 1)) calc(2px*var(--fs, 1)); }
-  body.po-sheet-window .rp-atk-row { padding-top: calc(9px*var(--fs, 1)); padding-bottom: calc(9px*var(--fs, 1)); }
+  html.lamplit body.po-sheet-window .rp-b,
+  html.lamplit body.po-sheet-window .rp-rolls button { min-height: calc(40px*var(--fs, 1)); }
   /* Numeric inputs at >=16px so iOS Safari doesn't zoom on focus */
-  body.po-sheet-window #hp-amount,
-  body.po-sheet-window #hp-temp-input { font-size: calc(16px * var(--fs, 1)); height: calc(34px*var(--fs, 1)); width: calc(64px*var(--fs, 1)); }
+  body.po-sheet-window #hp-amount { font-size: calc(16px * var(--fs, 1)); min-height: calc(40px*var(--fs, 1)); }
 }

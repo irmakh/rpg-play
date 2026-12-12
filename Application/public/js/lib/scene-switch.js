@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:40
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -39,9 +39,7 @@ async function sceneActivate(id, name, headers) {
       const what = [b.tokens ? `${b.tokens} token${b.tokens !== 1 ? 's' : ''}` : '',
         b.initiative ? `${b.initiative} initiative entr${b.initiative !== 1 ? 'ies' : 'y'}` : ''].filter(Boolean).join(' and ');
       const msg = `"${name}" loads a map. The ${what} on the table will be deleted, and initiative cleared.`;
-      const ok = typeof confirmDialog === 'function'
-        ? await confirmDialog({ title: 'Switch scene?', message: msg, confirmText: 'Delete tokens & switch', danger: true })
-        : confirm(msg + '\n\nSwitch scene?');
+      const ok = await confirmDialog({ title: 'Switch scene?', message: msg, confirmText: 'Delete tokens & switch', danger: true });
       if (!ok) return null;
       res = await post(true);
     }

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:45
+// Written by Irmak Hakman — 2026-12-12 05:14
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -19,6 +19,8 @@ async function openHpPanel(tok) {
   if (placeholder) placeholder.style.display = 'none';
   const sp = document.getElementById('side-panel');
   if (sp) { sp.style.display = ''; sp.classList.add('rp-open'); sp.scrollTop = 0; }
+  const body = document.getElementById('rp-body');
+  if (body) body.scrollTop = 0;
   if (typeof rightPanelFold === 'function') rightPanelFold(false, true);
 
   _refreshHpPanel(tok);
@@ -71,7 +73,14 @@ function closeHpPanel() {
   if (document.getElementById('right-strip') && typeof rightPanelFold === 'function') rightPanelFold(true, true);
   else document.getElementById('side-panel')?.classList.remove('rp-open');
 }
+// The hit point bar and its colour, from 0 to 1.
+function _hpBarSync(pct) {
+  const bar = document.getElementById('hp-bar-fill');
+  if (bar) { bar.style.width = Math.round(pct * 100) + '%'; bar.style.background = hpBarColor(pct); }
+}
+
 function _refreshHpPanel(tok) {
+  const v412 = !!document.getElementById('rp-rail');   // the table screen; the console keeps its own panel
   setTimeout(_hpPreview, 0);   // after patchToken: the preview reads the token's new HP
   const hpPct = (tok.hpMax || 0) > 0 ? Math.max(0, Math.min(1, (tok.hpCurrent || 0) / tok.hpMax)) : 0;
   // Prefer the token's live AC (kept current by SSE token-updated) over the cache
@@ -97,13 +106,13 @@ function _refreshHpPanel(tok) {
   const speedVal = document.getElementById('rp-speed-val');
   if (speedVal) speedVal.textContent = tok.speed || 30;
 
-  // The name wraps onto up to three lines (.rp-name-main, table.css). For the
-  // DM a labelled monster leads with its player-facing identifier, and its
-  // monster type sits on a line of its own underneath (was "[Type]" after it).
+  // The name wraps onto up to two lines (.rp-name-main, table.css). For the DM
+  // a labelled monster leads with its player-facing identifier; its kind starts
+  // the line underneath (monsterSubtitle, table-monsters.js).
   const hpNameEl = document.getElementById('hp-panel-name');
   if (isDM() && tok.type === 'monster' && tok.label) {
     const baseName = tok.name.slice(0, tok.name.length - tok.label.length).trimEnd() || tok.name;
-    hpNameEl.innerHTML = `<span class="rp-name-main">${esc(tok.label)}</span><span class="rp-name-type">${esc(baseName)}</span>`;
+    hpNameEl.innerHTML = `<span class="rp-name-main">${esc(tok.label)}</span>` + (v412 ? '' : `<span class="rp-name-type">${esc(baseName)}</span>`);
   } else {
     hpNameEl.innerHTML = `<span class="rp-name-main">${esc(tokDisplayName(tok))}</span>`;
   }
@@ -111,8 +120,10 @@ function _refreshHpPanel(tok) {
   // A player runs their own companion (table-companions.js) as the DM runs a
   // monster: dismiss, rename, picture, hide, its own initiative.
   const ownCompanion = tok.type === 'companion' && isMyToken(tok);
+  sideTokenAccess(isDM() || ownCompanion);
   const delBtn = document.getElementById('hp-del-btn');
   if (delBtn) {
+    if (v412) delBtn.textContent = tok.type === 'companion' ? 'Dismiss' : 'Remove';
     delBtn.style.display = isDM() || ownCompanion ? '' : 'none';
     delBtn.title = tok.type === 'companion' ? 'Dismiss companion' : 'Delete token';
   }
@@ -125,16 +136,24 @@ function _refreshHpPanel(tok) {
   const hpEditArea = document.getElementById('hp-edit-area');
   if (hpEditArea) hpEditArea.style.display = canEdit ? '' : 'none';
   const labelRow = document.getElementById('hp-label-row');
-  if (labelRow) labelRow.style.display = 'none';
+  const labelInput = document.getElementById('hp-label-input');
+  if (labelRow && !v412) labelRow.style.display = 'none';
+  // In the Token section the box is always there; not refilled while typed in.
+  else if (labelInput && (labelInput.dataset.tok !== tok.id || labelInput.ownerDocument.activeElement !== labelInput)) {
+    labelInput.dataset.tok = tok.id;
+    labelInput.value = tok.type === 'companion' ? tok.name : tok.label || '';
+  }
   const curEl = document.getElementById('hp-cur-display');
   curEl.textContent = tok.hpCurrent || 0;
   curEl.style.color = hpBarColor(hpPct);
+  _hpBarSync(hpPct);
   document.getElementById('hp-max-display').textContent = tok.hpMax || 0;
   const temp = tok.hpTemp || 0;
   const tempWrap = document.getElementById('hp-temp-display-wrap');
   tempWrap.style.display = temp > 0 ? '' : 'none';
   document.getElementById('hp-temp-display').textContent = temp;
-  document.getElementById('hp-temp-input').value = temp;
+  const tempInput = document.getElementById('hp-temp-input');
+  if (tempInput) tempInput.value = temp;
   // Visibility toggle — DM only
   const visRow = document.getElementById('hp-vis-row');
   const visBtn = document.getElementById('hp-vis-btn');
@@ -144,9 +163,13 @@ function _refreshHpPanel(tok) {
       const isVisible = tok.visible !== false;
       const who = isDM() ? 'players' : 'the others';
       visBtn.innerHTML = isVisible ? `<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Visible to ${who}` : `<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye-off"></use></svg> Hidden from ${who}`;
-      visBtn.style.background = isVisible ? 'var(--verdigris)' : 'var(--blood)';
-      visBtn.style.color = 'var(--ink)';
-      visBtn.style.border = 'none';
+      const visLbl = document.getElementById('hp-vis-lbl');
+      if (visLbl) {
+        visLbl.textContent = isDM() ? 'Players can see it' : 'The others can see it';
+        visBtn.textContent = isVisible ? 'Visible' : 'Hidden';
+        visBtn.setAttribute('aria-pressed', String(isVisible));
+      } else visBtn.style.background = isVisible ? 'var(--verdigris)' : 'var(--blood)';
+      if (!visLbl) { visBtn.style.color = 'var(--ink)'; visBtn.style.border = 'none'; }
     } else {
       visRow.style.display = 'none';
     }
@@ -155,12 +178,18 @@ function _refreshHpPanel(tok) {
   const condGrid = document.getElementById('hp-conditions-grid');
   if (condGrid) {
     const active = parseConditions(tok.conditions);
+    // v409, the table screen: active conditions are listed by name with their
+    // rounds (renderCombatPanel) and this grid, with full names, opens from
+    // "Add condition". The console has no such button and keeps the short grid.
+    const full = _condPickerSync(tok.id);
     condGrid.innerHTML = '';
     for (const c of CONDITIONS) {
       const btn = document.createElement('button');
       btn.className = 'cond-btn' + (active.includes(c) ? ' active' : '');
-      btn.textContent = COND_ABBREV[c];
+      btn.type = 'button';
+      btn.textContent = full ? c : COND_ABBREV[c];
       btn.title = c;
+      btn.setAttribute('aria-pressed', active.includes(c) ? 'true' : 'false');
       btn.onclick = () => toggleCondition(c);
       condGrid.appendChild(btn);
     }
@@ -169,7 +198,8 @@ function _refreshHpPanel(tok) {
     // button shows it and lets it be set or dropped by hand.
     const con = document.createElement('button');
     con.className = 'cond-btn cond-conc' + (tok.concentration ? ' active' : '');
-    con.textContent = 'CON';
+    con.type = 'button';
+    con.textContent = full ? 'Concentration' : 'CON';
     con.title = tok.concentration ? `Concentrating on ${tok.concentration}. Click to drop it.` : 'Concentration (click to mark)';
     con.setAttribute('aria-pressed', tok.concentration ? 'true' : 'false');
     con.onclick = () => toggleConcentration(tok.id);
@@ -180,6 +210,8 @@ function _refreshHpPanel(tok) {
   // takes its own turn (one that shares its owner's turn has no row).
   const initRow = document.getElementById('hp-init-row');
   const initBtn = document.getElementById('hp-init-btn');
+  const statRow = document.getElementById('hp-stat-row');
+  if (statRow) statRow.style.display = isDM() && tok.type === 'monster' && tok.linkedId ? '' : 'none';
   if (initRow && initBtn) {
     const companionTurn = tok.type === 'companion' && companionOf(tok).initMode === 'own';
     if (isDM() || (ownCompanion && companionTurn)) {
@@ -188,7 +220,12 @@ function _refreshHpPanel(tok) {
       if (labelBtn) labelBtn.innerHTML = '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> '
         + (tok.type === 'companion' ? 'Rename' : 'Edit Identifier');
       const hasEntry = !!initData.entries.find(e => e.id === tok.initiativeId);
-      if (tok.type === 'companion' && !companionTurn) {
+      if (v412) {
+        const sub = document.getElementById('hp-init-sub');
+        if (tok.type === 'companion' && !companionTurn) initRow.style.display = 'none';   // it shares its owner's turn
+        if (sub) sub.textContent = hasEntry ? 'In the turn order' : 'Not in the turn order';
+        initBtn.textContent = hasEntry ? 'Roll again' : 'Roll';
+      } else if (tok.type === 'companion' && !companionTurn) {
         initBtn.innerHTML = '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Shares its owner\'s turn';
       } else if (tok.type === 'monster') {
         initBtn.innerHTML = '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-dice"></use></svg> Roll Monster Initiative';
@@ -314,12 +351,22 @@ function openEditLabel() {
   if (input) input.value = tok.type === 'companion' ? tok.name : tok.label || '';
   const row = document.getElementById('hp-label-row');
   if (row) row.style.display = '';
+  setSideTab('token');
   setTimeout(() => input?.focus(), 30);
 }
 
 function cancelEditLabel() {
   const row = document.getElementById('hp-label-row');
-  if (row) row.style.display = 'none';
+  if (row && !document.getElementById('rp-rail')) { row.style.display = 'none'; return; }
+  const input = document.getElementById('hp-label-input');
+  const tok = tokens.find(t => t.id === selectedTokenId);
+  if (input && tok) { input.blur(); input.value = tok.type === 'companion' ? tok.name : tok.label || ''; }
+}
+
+// The "Full stat block" button of the Token section.
+function openSelectedStatBlock() {
+  const tok = tokens.find(t => t.id === selectedTokenId);
+  if (tok && tok.linkedId) showMonsterInfoModal(tok.linkedId);
 }
 
 async function saveEditLabel() {
@@ -713,6 +760,26 @@ function _conditionRemovedNotice(tok, name) {
   });
 }
 
+// The "Add condition" list: open or closed for the token it was opened on, so
+// several can be ticked in a row; another token starts with it closed.
+let _condPickerTok = null;
+function _condPickerSync(tokId) {
+  const btn = document.getElementById('hp-cond-add');
+  if (!btn) return false;
+  if (_condPickerTok && _condPickerTok !== tokId) _condPickerTok = null;
+  const open = _condPickerTok === tokId;
+  const grid = document.getElementById('hp-conditions-grid');
+  if (grid) grid.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Close the list' : '+ Condition';
+  return true;
+}
+function toggleCondPicker() {
+  if (!selectedTokenId) return;
+  _condPickerTok = _condPickerTok === selectedTokenId ? null : selectedTokenId;
+  _condPickerSync(selectedTokenId);
+}
+
 function toggleCondition(name) {
   const tok = tokens.find(t => t.id === selectedTokenId);
   if (!tok) return;
@@ -768,7 +835,7 @@ async function unassignToken() {
 function applyHpChange(mode) {
   const m = /\d+/.exec(document.getElementById('hp-amount').value || '');
   const amount = m ? parseInt(m[0], 10) : 0;
-  if (amount === 0) return;
+  if (amount === 0) { document.getElementById('hp-amount').focus(); return; }
   _applyHpEntryToSelected({ mode: mode === 'dmg' ? 'dmg' : 'heal', n: amount });
 }
 
@@ -783,21 +850,23 @@ function _applyHpEntryToSelected(entry) {
   _hpChangeNotice(tok, before, after);
   if (r.damage > 0 && typeof concentrationCheckAfterDamage === 'function') concentrationCheckAfterDamage(tok, r.damage);
   const box = document.getElementById('hp-amount');
-  if (box) { box.value = ''; _hpPreview(); }
+  if (box) { box.value = ''; _hpPreview(true); }
 }
 
 // Quick-set buttons: fill the amount field without applying — user then clicks Dmg/Heal.
 function setHpAmount(n) {
   const el = document.getElementById('hp-amount');
-  if (el) { el.value = n; _hpPreview(); }
+  if (el) { el.value = n; _hpPreview(false); }
 }
 
 // Under the box, what Enter would do: "Enter: 7 damage → 20 HP (temp 3 → 0)".
-function _hpPreview() {
+// `done`: a change was just applied, so the helper closes until the next key or click.
+function _hpPreview(done) {
   const out = document.getElementById('hp-preview');
   const box = document.getElementById('hp-amount');
   const tok = tokens.find(t => t.id === selectedTokenId);
   if (!out || !box) return;
+  if (done !== undefined) box.toggleAttribute('data-done', done === true);
   const raw = box.value.trim();
   if (!raw) { out.textContent = 'Type −7 for damage, +5 to heal, 20 to set HP, then Enter.'; out.classList.remove('bad'); return; }
   const entry = parseHpEntry(raw);
@@ -808,6 +877,19 @@ function _hpPreview() {
   const what = entry.mode === 'dmg' ? `${entry.n} damage` : entry.mode === 'heal' ? `heal ${entry.n}` : `set to ${entry.n}`;
   const temp = r.hpTemp !== before.hpTemp ? ` (temp ${before.hpTemp} → ${r.hpTemp})` : '';
   out.textContent = `Enter: ${what} → ${r.hpCurrent} HP${temp}`;
+}
+// "Temp": the number in the box becomes the temporary hit points; 0 clears them.
+function applyHpTemp() {
+  const box = document.getElementById('hp-amount');
+  const tok = tokens.find(t => t.id === selectedTokenId);
+  const m = /\d+/.exec(box?.value || '');
+  if (!tok || !m) { box?.focus(); return; }
+  const before = { hpCurrent: tok.hpCurrent || 0, hpTemp: tok.hpTemp || 0 };
+  const hpTemp = parseInt(m[0], 10);
+  _putHp({ hpTemp });
+  _hpChangeNotice(tok, before, { hpTemp });
+  box.value = '';
+  _hpPreview(true);
 }
 async function applyTempHp() {
   const val = Math.max(0, parseInt(document.getElementById('hp-temp-input').value) || 0);
@@ -823,9 +905,11 @@ document.getElementById('hp-amount')?.addEventListener('keydown', e => {
   e.preventDefault();
   const entry = parseHpEntry(e.target.value);
   if (entry) _applyHpEntryToSelected(entry);
-  else _hpPreview();
+  else _hpPreview(false);
 });
 document.getElementById('hp-amount')?.addEventListener('input', _hpPreview);
+document.getElementById('hp-amount')?.addEventListener('focus', _hpPreview);
+document.getElementById('hp-amount')?.addEventListener('click', _hpPreview);
 
 // ── Bulk selection (DM only) ──────────────────────────────────────────────────
 function clearBulkSelection() {
@@ -864,7 +948,7 @@ function renderBulkPanel() {
   const namesList = document.getElementById('bulk-names-list');
   if (namesList) {
     namesList.innerHTML = selected.map(tok =>
-      `<span style="font-size:calc(10px * var(--fs, 1));background:var(--slate-hi);border:1px solid #00e5ff44;border-radius:calc(2px*var(--fs, 1));padding:1px calc(5px*var(--fs, 1));cursor:pointer;display:inline-flex;align-items:center;gap:calc(3px*var(--fs, 1))" onclick="bulkDeselectToken('${escJs(tok.id)}')" title="Remove from selection">${esc(tokDisplayName(tok))} <span style="color:var(--ash);font-size:calc(9px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></span></span>`
+      `<span style="font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid #00e5ff44;border-radius:calc(2px*var(--fs, 1));padding:1px calc(5px*var(--fs, 1));cursor:pointer;display:inline-flex;align-items:center;gap:calc(3px*var(--fs, 1))" onclick="bulkDeselectToken('${escJs(tok.id)}')" title="Remove from selection">${esc(tokDisplayName(tok))} <span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></span></span>`
     ).join('');
   }
 
@@ -1118,7 +1202,7 @@ function _postGroupRolls(heading, rows, { dmOnly = false } = {}) {
       const color = r.isCrit ? 'var(--verdigris)' : r.isFail ? 'var(--blood)' : 'inherit';
       html += `<div style="display:flex;justify-content:space-between;gap:calc(10px*var(--fs, 1));align-items:baseline">`
         + `<span>${esc(r.name)}</span>`
-        + `<span><span style="font-size:calc(10px * var(--fs, 1));opacity:.55">${esc(r.detail)}</span> <strong style="color:${color};font-size:calc(14px * var(--fs, 1))">${r.total}</strong></span></div>`;
+        + `<span><span style="font-size:calc(12px * var(--fs, 1));opacity:.55">${esc(r.detail)}</span> <strong style="color:${color};font-size:calc(14px * var(--fs, 1))">${r.total}</strong></span></div>`;
     }
   }
   html += `</div>`;

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 18:11
+// Written by Irmak Hakman — 2026-12-12 03:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -50,7 +50,7 @@ function updateHandoutBadge() {
   const btn = document.getElementById('tab-btn-handouts');
   if (!btn) return;
   const n = unreadHandoutCount();
-  btn.textContent = n ? `📜 Handouts (${n})` : '📜 Handouts';
+  btn.textContent = n ? `Handouts (${n})` : 'Handouts';
   btn.classList.toggle('has-unread', n > 0);
 }
 

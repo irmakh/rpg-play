@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 17:50
+// Written by Irmak Hakman — 2026-12-12 04:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -68,7 +68,7 @@ function startSSE() {
         case 'items-updated':
           applyHiddenItems(d.hiddenItems); break;
         case 'notes-updated':   // sent to the DM alone
-          applyMapNotes(d.mapNotes); break;
+          if (typeof applyMapNotes === 'function') applyMapNotes(d.mapNotes); break;
         case 'ping':
           renderPing(d.x, d.y, d.color); break;
         case 'image-reveal':
@@ -279,7 +279,7 @@ async function refreshAfterReconnect() {
       tokens = tok;
       applyFogRegions(state.fogRegions || []);
       applyHiddenItems(state.hiddenItems || []);
-      applyMapNotes(state.mapNotes || []);
+      if (typeof applyMapNotes === 'function') applyMapNotes(state.mapNotes || []);
       renderFog();
       renderItems();
       renderTokens();
@@ -317,7 +317,7 @@ async function fetchAll() {
     }
     applyFogRegions(state.fogRegions || []);
     applyHiddenItems(state.hiddenItems || []);
-    applyMapNotes(state.mapNotes || []);
+    if (typeof applyMapNotes === 'function') applyMapNotes(state.mapNotes || []);
     renderGrid();
     renderFog();
     renderItems();

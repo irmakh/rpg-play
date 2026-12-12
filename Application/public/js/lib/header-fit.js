@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 15:37
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -16,12 +16,12 @@
  * The character sheet's bar uses the menu at every width, since it also holds
  * what used to be its "More" menu.
  *
- * The map toolbar and the character sheet's bar, which hold the most, may take
- * a SECOND row on a phone first; only what does not fit on two rows goes into
- * the menu.
+ * The map toolbar, which holds the most, may take a SECOND row on a phone
+ * first; only what does not fit on two rows goes into the menu. (The character
+ * sheet's bar is one slim row on a phone since v411.)
  *
  * The map screen's toolbar also frees space in steps first, at every width
- * (icon-only buttons, then the weather text and badges),
+ * (the names beside the DM's icons, then the other buttons' words, then the weather text and badges),
  * and on a wider screen, instead of a menu, scales itself down to at most 60%.
  *
  * The console has its own headers and does not load this file.
@@ -36,14 +36,14 @@
   const INSIDE_POPUP = '[role="menu"], .ux-pop, .hf-menu, .tpl-pop';
 
   const HEADERS = [
-    // These two hold the most, so on a phone they may take a second row
-    // before anything goes into the menu.
+    // Holds the most, so on a phone it may take a second row before anything
+    // goes into the menu.
     { sel: '#toolbar', only: () => !!document.getElementById('toolbar-strip'),
-      burgerBefore: '#btn-toolbar-hide', steps: ['tb-fit-1', 'tb-fit-2'], shrink: true,
+      burgerBefore: '#btn-toolbar-hide', steps: ['tb-fit-0', 'tb-fit-1', 'tb-fit-2'], shrink: true,
       rows: 2, prepare: wrapToolbarLabels },
     // The sheet's bar holds the old More menu's items too, so it uses the menu
     // at every width, not only on a phone.
-    { sel: '.char-bar', rows: 2, menuAlways: true },
+    { sel: '.char-bar', menuAlways: true },
     { sel: '.hdr', burgerIn: '.hdr-right' },
     { sel: '.stories-hdr', burgerIn: '.hdr-right' },
     { sel: 'body > .top' },          // not the maintenance page's card headings

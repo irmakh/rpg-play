@@ -21,6 +21,106 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [414] — 2026-12-12 — DM page as a session overview, one Menu on phones
+
+- **The DM page starts with what needs you**: the running combat and whose turn it is, the
+  party with hit points, AC, conditions and concentration, and the loot requests with Give
+  and Decline. It follows changes at the table by itself. On the map a token's hit points
+  count, otherwise the sheet's.
+- **Setup of a new campaign is one line** with the next step, under the requests.
+- **One Menu button on phones** replaces the strip of links you scrolled sideways. It names the
+  page you are on and opens Search and every page in three groups: At the table, Prepare and
+  Campaign.
+- **The bar on a computer** keeps its place, in the same grouped order, and now has Music.
+  Scenes and Stories have a tile on the DM page too.
+- **My Monsters has filters** for challenge rating, type and size, offering only what your
+  library holds.
+
+## [413] — 2026-12-12 — Monster attacks in plain text can be rolled
+
+- **Monster attacks written as plain text can be rolled**: "Melee Attack Roll: +4 … Hit: 5
+  (1d6 + 2) Bludgeoning damage" now gets Hit and Damage buttons, on the console too. Breath
+  weapons and other effects with a saving throw get a Damage button beside Use. Extra damage
+  described in a later sentence ("If it charged, … takes an extra 5 (2d4)") is no longer
+  added to every roll.
+
+## [412] — 2026-12-12 — Table: a Details panel where things have a place
+
+- **Named buttons down the side** of the Details panel: Attack, Spells, Rolls, Items,
+  Features, Handouts and, for the DM, Token. One section shows at a time, and the panel
+  stays on your section when you pick another token.
+- **Hit points, conditions and turn marks stay on top** whichever section is open. Conditions
+  are small labels with their rounds and an ✕ to end them; "+ Condition" opens the full list.
+- **One number box for hit points** with Damage, Heal and Temp. Typing -7, +5 or 20 and Enter
+  works as before, and the line under the box says what Enter will do.
+- **Token** holds what the DM changes about the token itself: visible or hidden, the name on
+  the map, picture, who controls it (saved when picked), initiative, stat block, remove.
+- **Monsters and companions use the same layout**: Attack has every action with its Hit and
+  Damage buttons; spells, rolls and traits have their own buttons.
+- The popped-out window and the phone have the same sections. The panel is at least 280 pixels
+  wide.
+
+## [411] — 2026-12-12 — Character sheet: phone screen, slots, items
+
+- **More room on the phone sheet**: one slim bar on top and a compact hit point strip with
+  large Damage and Heal buttons and your portrait. The sheet now has about 70% of the
+  screen when it opens, up from 36%. The computer layout is the same.
+- **Chat is a page of the phone's bottom bar**, full screen and with a count of unread
+  messages. Initiative, the Table, Search and Settings are under More.
+- **Spell slots are dots**: tap a full one to spend it, an empty one to get it back. Only the
+  levels you have show, and a Warlock's pact slots too. "Edit slots" brings the numbers back.
+  A slot spent on the map empties its dot at once.
+- **Items**: search and "Add item" on top, then Equipped and Carried. Give stays on the row;
+  Send to chat, Edit and Delete are in its "⋯" menu, and Delete now asks first.
+
+## [410] — 2026-12-12 — Easier to read, tap and reach
+
+- **Larger small print**: nothing in the app is under 12 pixels any more, and the labels and
+  values read in play are 13. The text size setting still works on top. Names on the map
+  are unchanged.
+- **Tick boxes** are at least 24 pixels. On a phone the whole line ticks the box, including
+  the skill and saving throw names.
+- **Keyboard and screen readers**: every field has a name, and Tab reaches initiative rows,
+  spells, calendar days, skill rolls and everything else that reacts to a click. Enter or
+  Space does what a click does.
+- **The app's own pop-ups** replace the browser's on every page. The questions are the same,
+  and the buttons say what they do. A question asked from a popped-out window opens in that
+  window. Importing a character that already exists now offers "Update it" or "Create a
+  copy", and closing the question stops the import.
+- Fixed: the console map screen stopped partway through loading.
+
+## [409] — 2026-12-12 — More room and fewer steps in combat
+
+- **Chat on the right** (computer): chat sits under Details, so the map keeps its full
+  height. Drag the line between them to share the space. Selecting or deselecting a token
+  never opens or closes the chat. With no token selected, Details is one bar and the chat
+  takes the column; with both closed, a thin strip has a button for each and counts new
+  messages. View has "Chat at the bottom" for the old place, which windows under 1000 pixels
+  wide also use.
+- **Details panel** order is now this turn, HP, temporary HP, conditions. Active conditions
+  show by full name with rounds left and a ✕ to remove them. "Add condition" opens the full
+  list. Short codes stay on the map.
+- **Table toolbar**: Music, Handouts, Waiting, Scenes, Search and Dice show their names when
+  there is room.
+- The popped-out Details window shows the HP row, conditions and turn marks with their proper
+  styling.
+
+## [408] — 2026-12-12 — Nothing cut off or hidden
+
+- **Initiative list**: names are no longer cut off. "On deck" and the A · BA · R marks moved
+  to the second line, and the list uses the whole height of the panel. The red ✕ shows when
+  you point at a row, or on the selected row on a touch screen.
+- **Damage and Heal** in the Details panel have their own row, in full words.
+- **The map on a phone** opens on your own token. For the DM it opens on the token whose
+  turn it is.
+- **Character sheet**: closed Initiative and Chat are two small buttons in the corner and no
+  longer cover the Cast, edit and delete buttons.
+- **Temporary hit points** on the sheet show beside the total ("31 of 44 +5 temp"), the same
+  as on the table, instead of being added into it.
+- **DM menu bar**: the Search button always stays in view.
+- **One name per page** everywhere: Table, Calendar, Map Prep, Characters, Waiting Screens
+  and Music Library. "Loots" on the sheet is now "Loot".
+
 ## [407] — 2026-12-11 — Feature names instead of book codes in book text
 
 - Book text that points at a class or subclass feature now shows the feature's name. It used

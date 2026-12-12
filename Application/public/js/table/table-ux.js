@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 23:05
+// Written by Irmak Hakman — 2026-12-12 04:01
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -623,7 +623,9 @@ function uxSyncViewMenu() {
   const set = (id, on) => document.getElementById(id)?.setAttribute('aria-checked', on ? 'true' : 'false');
   set('ux-follow', uxFollowOn());
   set('ux-hints', uxHintsOn());
+  if (typeof chatAtBottomPref === 'function') set('ux-chat-bottom', chatAtBottomPref());
 }
+function uxToggleChatBottom() { chatSetAtBottom(!chatAtBottomPref()); uxSyncViewMenu(); }
 function uxToggleFollow() { uxSet('followTurn', uxFollowOn() ? '0' : '1'); uxSyncViewMenu(); }
 
 // ── Dice settings: the roll mode shows on the button that opens them ──────────
@@ -679,7 +681,9 @@ window.setTool = function (name) {
 const _uxChatToggle = chatToggle;
 window.chatToggle = function () {
   _uxChatToggle();
-  uxSet('chatOpen', chatOpen ? '1' : '0');
+  // On a phone the chat is a tab: opening and closing it there is not the choice
+  // remembered for the computer layout.
+  if (!document.body.classList.contains('tbl-phone')) uxSet('chatOpen', chatOpen ? '1' : '0');
 };
 
 function uxRestoreView() {

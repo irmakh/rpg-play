@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 19:28
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -77,12 +77,12 @@ $('btn-logout').addEventListener('click', () => {
   _toGate('');
 });
 
-$('btn-reload-all').addEventListener('click', () => {
-  if (confirm('Force EVERY connected client to reload now?')) sendReload('all');
+$('btn-reload-all').addEventListener('click', async () => {
+  if (await confirmDialog({ title: 'Reload every connected client now?', confirmText: 'Reload all' })) sendReload('all');
 });
-$('btn-reload-outdated').addEventListener('click', () => {
+$('btn-reload-outdated').addEventListener('click', async () => {
   if (_outdatedCount === 0) return;
-  if (confirm(`Reload ${_outdatedCount} client(s) running an old version?`)) sendReload('outdated');
+  if (await confirmDialog({ title: `Reload ${_outdatedCount} client${_outdatedCount === 1 ? '' : 's'} running an old version?`, confirmText: 'Reload' })) sendReload('outdated');
 });
 
 async function sendReload(mode) {
@@ -93,10 +93,10 @@ async function sendReload(mode) {
       headers: { 'Content-Type': 'application/json', 'X-Master-Password': _pw },
       body: JSON.stringify({ mode }),
     });
-    if (!res.ok) { alert('Reload request failed.'); return; }
+    if (!res.ok) { alertDialog('The clients were not told to reload.', { title: 'Reload request failed' }); return; }
     // Give clients a moment to drop & reconnect, then refresh the list.
     setTimeout(loadClients, 2500);
-  } catch { alert('Reload request failed — network error.'); }
+  } catch { alertDialog('Network error.', { title: 'Reload request failed' }); }
 }
 
 // ── Polling ───────────────────────────────────────────────────────────────────
@@ -235,7 +235,7 @@ $('blocked').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-ip]');
   if (!btn || !_pw) return;
   const { ip, account, label } = btn.dataset;
-  if (!confirm(`Unblock ${label}?\n\nThey can try to log in again straight away.`)) return;
+  if (!await confirmDialog({ title: `Unblock ${label}?`, message: 'They can try to log in again straight away.', confirmText: 'Unblock' })) return;
   btn.disabled = true;
   try {
     const res = await fetch('/api/maintenance/unblock', {
@@ -244,10 +244,10 @@ $('blocked').addEventListener('click', async (e) => {
       body: JSON.stringify(account ? { ip, account } : { ip }),
     });
     if (res.status === 401) { _toGate('Session expired — log in again.'); return; }
-    if (!res.ok) { alert('Unblock failed.'); btn.disabled = false; return; }
+    if (!res.ok) { alertDialog('Nothing was changed.', { title: 'Unblock failed' }); btn.disabled = false; return; }
     await loadBlocked();
     loadAuthEvents();
-  } catch { alert('Unblock failed — network error.'); btn.disabled = false; }
+  } catch { alertDialog('Network error.', { title: 'Unblock failed' }); btn.disabled = false; }
 });
 
 // ── Active sessions ───────────────────────────────────────────────────────────
@@ -297,14 +297,14 @@ $('sessions').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-session]');
   if (!btn || !_pw) return;
   const { session, label } = btn.dataset;
-  if (!confirm(`End the session for ${label}?\n\nThat browser is signed out and has to log in again.`)) return;
+  if (!await confirmDialog({ title: `End the session for ${label}?`, message: 'That browser is signed out and has to log in again.', confirmText: 'End session', danger: true })) return;
   btn.disabled = true;
   await endSessions({ id: session }, btn);
 });
 
 $('btn-end-all').addEventListener('click', async () => {
   if (!_pw) return;
-  if (!confirm('End every session except your own?\n\nEveryone signed in anywhere has to log in again.')) return;
+  if (!await confirmDialog({ title: 'End every session except your own?', message: 'Everyone signed in anywhere has to log in again.', confirmText: 'End all', danger: true })) return;
   $('btn-end-all').disabled = true;
   await endSessions({ all: true }, $('btn-end-all'));
 });
@@ -319,14 +319,14 @@ async function endSessions(body, btn) {
     if (res.status === 401) { _toGate('Session expired — log in again.'); return; }
     if (!res.ok) {
       const msg = await res.json().catch(() => ({}));
-      alert(msg.error || 'Could not end the session.');
+      alertDialog(msg.error || 'Nothing was changed.', { title: 'Could not end the session' });
       if (btn) btn.disabled = false;
       return;
     }
     await loadSessions();
     loadAuthEvents();
   } catch {
-    alert('Could not end the session — network error.');
+    alertDialog('Network error.', { title: 'Could not end the session' });
     if (btn) btn.disabled = false;
   }
 }

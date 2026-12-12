@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-11-17 14:20 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:25 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit">
 <head>
@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/dm.css">
@@ -40,7 +41,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg> </div>
     <h2>Stories</h2>
     <p>Enter your password to continue.</p>
-    <input type="password" id="gate-pw" placeholder="Password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')storiesGateSubmit()">
     <div id="gate-cap" style="margin-top:calc(12px*var(--fs, 1));text-align:left"></div>
     <div id="gate-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(16px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1))"></div>
@@ -80,12 +81,12 @@ async function storiesGateSubmit() {
 <div class="stories-wrap">
 
   <div class="stories-hdr">
-    <a href="/dm.html" class="btn" style="padding:calc(4px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> Back</a>
+    <a href="/dm.html" class="btn" style="padding:calc(4px*var(--fs, 1)) calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> Back</a>
     <h1>Stories</h1>
     <div class="hdr-right">
       <button class="btn" data-notif-bell="connect" title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
       <span id="status-msg" class="status-msg"></span>
-      <select id="char-filter" class="stories-filter" onchange="renderGrid()">
+      <select aria-label="Show stories with" id="char-filter" class="stories-filter" onchange="renderGrid()">
         <option value="">All characters</option>
       </select>
       <button class="btn primary" onclick="openNewModal()">+ New Story</button>
@@ -107,14 +108,14 @@ async function storiesGateSubmit() {
     <div class="modal-body">
       <div class="field">
         <label class="lbl">Title</label>
-        <input type="text" id="new-title" maxlength="120" placeholder="e.g. The Battle of the Bridge"
+        <input aria-label="Title" type="text" id="new-title" maxlength="120" placeholder="e.g. The Battle of the Bridge"
                onkeydown="if(event.key==='Enter')createStory()">
       </div>
       <div class="field">
         <label class="lbl">Description <span style="font-weight:normal;color:var(--ash)">(optional)</span></label>
-        <textarea id="new-desc" rows="2" placeholder="A short summary of this story…"></textarea>
+        <textarea aria-label="Description (optional)" id="new-desc" rows="2" placeholder="A short summary of this story…"></textarea>
       </div>
-      <div id="new-err" style="color:var(--blood);font-size:calc(11px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
+      <div id="new-err" style="color:var(--blood);font-size:calc(12px * var(--fs, 1));min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeNewModal()">Cancel</button>

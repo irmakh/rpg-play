@@ -1,12 +1,10 @@
-/* Written by Irmak Hakman — 2026-11-21 18:23 */
+/* Written by Irmak Hakman — 2026-12-12 05:11 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ════════════════════════════════════════════════════════════
    MODERN HUD THEME — clean, high-contrast panels for play at the table
    All layout rules are scoped to body[data-theme="modern"]
 ════════════════════════════════════════════════════════════ */
-
-/* ════════════════ MODERN THEME BELOW ════════════════ */
 
 /* ── CSS variable overrides for modern theme ── */
 body[data-theme="modern"] {
@@ -121,7 +119,7 @@ body[data-theme="modern"] #left-panel.lp-open {
 /* Section headers — gold left-border accent + subtle dark gradient */
 body[data-theme="modern"] .lp-section-hdr {
   padding: calc(10px*var(--fs, 1)) calc(14px*var(--fs, 1));
-  font-size: calc(10px * var(--fs, 1));
+  font-size: calc(12px * var(--fs, 1));
   
   
   background: var(--slate);
@@ -142,7 +140,18 @@ body[data-theme="modern"] .init-panel-btns {
   background: var(--ink);
   border-bottom: 1px solid var(--wash);
 }
-body[data-theme="modern"] #init-tracker-list { max-height: calc(380px*var(--fs, 1)) }
+/* v408: the list fills the panel and scrolls on its own, so Start/Prev/Next
+   stay in view. Bulk edit below it keeps its height. */
+body[data-theme="modern"] #left-panel.lp-open > .lp-section:first-child {
+  flex: 0 1 auto;
+  min-height: calc(220px*var(--fs, 1));
+  display: flex;
+  flex-direction: column;
+}
+body[data-theme="modern"] #left-panel.lp-open > .lp-section:first-child > .lp-section-hdr { flex-shrink: 0 }
+body[data-theme="modern"] #left-panel #init-body-wrap.open { flex: 1 1 auto; min-height: 0 }
+body[data-theme="modern"] #left-panel .init-panel-btns { flex-shrink: 0 }
+body[data-theme="modern"] #init-tracker-list { max-height: none; flex: 1 1 auto; min-height: 0 }
 
 body[data-theme="modern"] .init-row {
   padding: calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1)) calc(7px*var(--fs, 1)) calc(12px*var(--fs, 1));
@@ -150,7 +159,26 @@ body[data-theme="modern"] .init-row {
   border-bottom: 1px solid var(--wash);
   border-left: 3px solid transparent;
   align-items: center;
+  position: relative;
   transition: background .12s, border-color .12s;
+}
+/* Remove (✕): over the end of the name, when the row is pointed at, holds the
+   keyboard focus, or (touch) is the one selected. */
+body[data-theme="modern"] .init-row .init-del {
+  position: absolute;
+  right: calc(54px*var(--fs, 1));
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: calc(26px*var(--fs, 1));
+  min-height: calc(26px*var(--fs, 1));
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-theme="modern"] .init-row:hover .init-del,
+body[data-theme="modern"] .init-row .init-del:focus-visible { opacity: 1; pointer-events: auto }
+@media (hover: none) {
+  body[data-theme="modern"] .init-row.init-viewing .init-del { opacity: 1; pointer-events: auto }
 }
 body[data-theme="modern"] .init-row:hover {
   background: var(--arc-fill);
@@ -206,11 +234,19 @@ body[data-theme="modern"] .init-meta-name {
   line-height: 1.2;
 }
 body[data-theme="modern"] .init-meta-stats {
-  font-size: calc(10px * var(--fs, 1));
+  font-size: calc(12px * var(--fs, 1));
   color: var(--ash);
   margin-top: calc(2px*var(--fs, 1));
   white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));
 }
+/* Beside AC, HP and the turn marks there is no room for spaced capitals (v410). */
+body[data-theme="modern"] .init-meta-stats .init-deck-tag { letter-spacing: 0; text-transform: none; padding: 0 calc(3px*var(--fs, 1)) }
+body[data-theme="modern"] .init-meta-stats .init-deck-tag,
+body[data-theme="modern"] .init-meta-stats .tu-pips.small { margin-left: 0 }
 /* Roll number — bigger, bolder */
 body[data-theme="modern"] .init-row-roll {
   font-size: calc(18px * var(--fs, 1));
@@ -230,11 +266,6 @@ body[data-theme="modern"] .init-roll-input {
   text-align: right;
 }
 
-/* ── HP panel — large stat numbers ── */
-body[data-theme="modern"] #hp-cur-display { font-size: calc(30px * var(--fs, 1)) !important; line-height: 1 }
-body[data-theme="modern"] #hp-max-display { font-size: calc(18px * var(--fs, 1)) !important }
-body[data-theme="modern"] #hp-ac-display  { font-size: calc(22px * var(--fs, 1)) !important; font-weight: 700 }
-
 /* ── Right panel ── */
 body[data-theme="modern"] #side-panel {
   width: calc(240px*var(--fs, 1));
@@ -243,10 +274,7 @@ body[data-theme="modern"] #side-panel {
 }
 
 /* ── Quick roll sections ── */
-body[data-theme="modern"] .qroll-section-hdr {
-  
-  font-size: calc(9px * var(--fs, 1));
-}
+
 body[data-theme="modern"] .qroll-row { padding: calc(5px*var(--fs, 1)) calc(12px*var(--fs, 1)) }
 body[data-theme="modern"] .qroll-val { font-size: calc(13px * var(--fs, 1)) }
 
@@ -258,7 +286,7 @@ body[data-theme="modern"] #chat-bar-hdr {
   background: var(--slate);
   border-left: 3px solid var(--rule-hi);
   
-  font-size: calc(11px * var(--fs, 1));
+  font-size: calc(13px * var(--fs, 1));
 }
 body[data-theme="modern"] #chat-bar-hdr:hover { background: var(--slate) }
 body[data-theme="modern"] .chat-entry {
@@ -322,67 +350,6 @@ body[data-theme="modern"] #side-panel {
   border-left: 1px solid var(--wash);
 }
 body[data-theme="modern"] #rp-placeholder { color: var(--ash-dim) }
-body[data-theme="modern"] .rp-action-row {
-  background: var(--ink);
-  border-bottom: 1px solid var(--wash);
-}
-body[data-theme="modern"] .rp-portrait-area {
-  background: linear-gradient(180deg, var(--slate) 0%, var(--ink) 100%);
-  padding: calc(14px*var(--fs, 1)) calc(12px*var(--fs, 1)) calc(10px*var(--fs, 1));
-}
-body[data-theme="modern"] #rp-portrait-img {
-  width: calc(64px*var(--fs, 1));
-  height: calc(64px*var(--fs, 1));
-  border: 2px solid var(--rule-hi);
-  box-shadow: 0 0 14px var(--rule-hi);
-}
-body[data-theme="modern"] #rp-portrait-ph {
-  width: calc(64px*var(--fs, 1));
-  height: calc(64px*var(--fs, 1));
-  background: var(--slate);
-  border: 2px solid var(--rule-hi);
-  font-size: calc(26px * var(--fs, 1));
-}
-body[data-theme="modern"] #hp-panel-name { font-size: calc(14px * var(--fs, 1)); color: var(--bone) }
-body[data-theme="modern"] #rp-subtitle { color: var(--ash); font-size: calc(11px * var(--fs, 1)) }
-body[data-theme="modern"] .rp-stats-row {
-  background: var(--ink);
-  border-color: var(--wash);
-}
-body[data-theme="modern"] .rp-stat-block { padding: calc(10px*var(--fs, 1)) calc(4px*var(--fs, 1)) }
-body[data-theme="modern"] .rp-stat-cur { font-size: calc(26px * var(--fs, 1)) !important }
-body[data-theme="modern"] #hp-ac-display  { font-size: calc(26px * var(--fs, 1)) !important; font-weight: 700 }
-body[data-theme="modern"] .rp-stat-lbl { color: var(--ash-dim); }
-body[data-theme="modern"] .rp-stat-divider { background: var(--wash) }
-
-/* Right panel — ability scores */
-body[data-theme="modern"] .rp-ability-grid { padding: calc(6px*var(--fs, 1)) calc(10px*var(--fs, 1)) calc(10px*var(--fs, 1)); gap: calc(5px*var(--fs, 1)) }
-body[data-theme="modern"] .rp-ability-block {
-  background: var(--slate);
-  border-color: var(--wash);
-  border-radius: calc(5px*var(--fs, 1));
-  padding: calc(6px*var(--fs, 1)) calc(3px*var(--fs, 1));
-}
-body[data-theme="modern"] .rp-ability-name { color: var(--ash-dim); font-size: calc(8px * var(--fs, 1)) }
-body[data-theme="modern"] .rp-ability-mod { font-size: calc(16px * var(--fs, 1)) }
-body[data-theme="modern"] .rp-ability-score { color: var(--ash) }
-
-/* Right panel — section labels */
-body[data-theme="modern"] #hp-conditions-row,
-body[data-theme="modern"] #hp-edit-area,
-body[data-theme="modern"] #hp-vis-row,
-body[data-theme="modern"] #hp-init-row,
-body[data-theme="modern"] #hp-portrait-row,
-body[data-theme="modern"] #hp-label-row,
-body[data-theme="modern"] #hp-assign-row {
-  border-top-color: var(--wash);
-}
-body[data-theme="modern"] .rp-num-input { background: var(--slate); border-color: var(--rule-hi); }
-body[data-theme="modern"] .rp-num-input:focus { border-color: var(--arc); background: var(--slate); }
-
-/* HP panel bigger numbers override (they're now in rp-stats-row) */
-body[data-theme="modern"] #hp-cur-display { font-size: calc(26px * var(--fs, 1)) !important; line-height: 1 }
-body[data-theme="modern"] #hp-max-display { font-size: calc(16px * var(--fs, 1)) !important }
 
 /* ── Right panel auto-hide: collapsed by default, expands when rp-open ── */
 body[data-theme="modern"] #side-panel {
@@ -395,19 +362,12 @@ body[data-theme="modern"] #side-panel {
   padding: 0;
 }
 body[data-theme="modern"] #side-panel.rp-open {
-  width: var(--rp-width, calc(264px*var(--fs, 1)));
-  min-width: var(--rp-width, calc(264px*var(--fs, 1)));
-  overflow-y: auto;
+  /* v412: never narrower than the section strip and its buttons need. */
+  width: max(calc(280px*var(--fs, 1)), var(--rp-width, calc(320px*var(--fs, 1))));
+  min-width: max(calc(280px*var(--fs, 1)), var(--rp-width, calc(320px*var(--fs, 1))));
+  overflow: hidden;
   border-left: 1px solid var(--wash);
 }
-
-/* ── Secondary stats row (modern) ── */
-body[data-theme="modern"] .rp-sec-stats { background: var(--ink); border-color: var(--wash) }
-body[data-theme="modern"] .rp-sec-stat { padding: calc(8px*var(--fs, 1)) calc(2px*var(--fs, 1)) }
-body[data-theme="modern"] .rp-sec-stat[onclick]:hover { background: var(--arc-fill); cursor: pointer }
-body[data-theme="modern"] .rp-sec-val { font-size: calc(17px * var(--fs, 1)); color:var(--bone) }
-body[data-theme="modern"] .rp-sec-lbl { color: var(--ash-dim); font-size: calc(8px * var(--fs, 1)); }
-body[data-theme="modern"] .rp-sec-divider { background: var(--wash) }
 
 /* ── Flat section headers (modern, no collapse) ── */
 body[data-theme="modern"] .rp-flat-hdr {
@@ -418,94 +378,22 @@ body[data-theme="modern"] .rp-flat-hdr {
   padding: calc(6px*var(--fs, 1)) calc(10px*var(--fs, 1)) calc(4px*var(--fs, 1));
 }
 
-/* ── Right-panel sheet tabs (Skills / Combat / Spells / Items) ── */
-body[data-theme="modern"] .rp-tabs {
-  display: flex;
-  /* Wraps: a sixth tab (Companions) or a "Handouts (3)" badge made the bar
-     wider than the panel, and the whole panel then scrolled sideways. */
-  flex-wrap: wrap;
-  gap: calc(2px*var(--fs, 1));
-  padding: calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1)) 0;
-  background: var(--ink);
-  border-bottom: 1px solid var(--wash);
-}
-body[data-theme="modern"] .rp-tab {
-  flex: 1;
-  padding: calc(7px*var(--fs, 1)) calc(4px*var(--fs, 1));
-  font-size: calc(11px * var(--fs, 1));
-  font-weight: 600;
-  
-  color: var(--ash);
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: calc(5px*var(--fs, 1)) calc(5px*var(--fs, 1)) 0 0;
-  cursor: pointer;
-  transition: color .12s, background .12s, border-color .12s;
-}
-body[data-theme="modern"] .rp-tab:hover { color: var(--bone); background: var(--wash) }
-body[data-theme="modern"] .rp-tab.active {
-  color: var(--arc);
-  border-bottom-color: var(--arc);
-  background: var(--arc-fill);
-}
-body[data-theme="modern"] .rp-tab-pane { padding-bottom: calc(4px*var(--fs, 1)) }
-
 /* ── Combat sub-tabs (Attacks / Actions / Bonus / Reaction / Other) ── */
-body[data-theme="modern"] .rp-subtabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(3px*var(--fs, 1));
-  padding: calc(7px*var(--fs, 1)) calc(8px*var(--fs, 1)) calc(4px*var(--fs, 1));
-}
-body[data-theme="modern"] .rp-subtab {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: calc(4px*var(--fs, 1)) calc(8px*var(--fs, 1));
-  font-size: calc(10px * var(--fs, 1));
-  font-weight: 600;
-  
-  color: var(--ash);
-  background: var(--wash);
-  border: 1px solid var(--wash);
-  border-radius: calc(5px*var(--fs, 1));
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color .12s, background .12s, border-color .12s;
-}
-body[data-theme="modern"] .rp-subtab:hover { color: var(--bone) }
-body[data-theme="modern"] .rp-subtab.active {
-  color: var(--arc);
-  border-color: var(--arc);
-  background: var(--arc-fill);
-}
+
 body[data-theme="modern"] .rp-tab-empty {
   padding: calc(18px*var(--fs, 1)) calc(10px*var(--fs, 1));
-  font-size: calc(11px * var(--fs, 1));
+  font-size: calc(13px * var(--fs, 1));
   color: var(--ash-dim);
   text-align: center;
 }
 
-/* ── Skills 2-col grid (modern) ── */
-body[data-theme="modern"] .rp-skill-grid .qroll-row { padding: calc(3px*var(--fs, 1)) calc(10px*var(--fs, 1)); font-size: calc(11px * var(--fs, 1)) }
-
-/* ── Spell slots (modern) ── */
-body[data-theme="modern"] .rp-spell-slots { padding: calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1)); gap: calc(10px*var(--fs, 1)) }
-body[data-theme="modern"] .rp-spell-pip { background: var(--rule-hi) }
-body[data-theme="modern"] .rp-spell-pip.used { background: transparent; border-color: var(--rule-hi) }
-body[data-theme="modern"] .rp-spell-lvl-num { color: var(--bone) }
-
 /* ── Monster info — modern HUD ── */
 
 /* Proficient saves: full opacity + star; non-proficient: dimmed */
-body[data-theme="modern"] .rp-save-cell:not(.rp-save-prof) { opacity: .55 }
-body[data-theme="modern"] .rp-save-cell:not(.rp-save-prof):hover { opacity: 1 }
-body[data-theme="modern"] .rp-save-prof .rp-save-val { color: var(--bone) }
-.rp-save-star { font-size: calc(6px * var(--fs, 1)); color:var(--bone); opacity: .8; vertical-align: middle; margin-left: 1px }
 
 /* Use button in action rows */
 .rp-mon-use-btn {
-  font-size: calc(10px * var(--fs, 1));
+  font-size: calc(12px * var(--fs, 1));
   padding: 1px calc(6px*var(--fs, 1));
   border-radius: calc(3px*var(--fs, 1));
   cursor: pointer;
@@ -525,30 +413,16 @@ body[data-theme="modern"] .rp-save-prof .rp-save-val { color: var(--bone) }
   border-bottom: 1px solid var(--wash);
 }
 .rp-mon-trait-name {
-  font-size: calc(11px * var(--fs, 1));
+  font-size: calc(13px * var(--fs, 1));
   color:var(--bone);
   font-weight: bold;
   font-style: italic;
   margin-bottom: calc(2px*var(--fs, 1));
 }
-.rp-mon-trait-body { font-size: calc(11px * var(--fs, 1)); color: var(--ash); line-height: 1.45 }
+.rp-mon-trait-body { font-size: calc(13px * var(--fs, 1)); color: var(--ash); line-height: 1.45 }
 .rp-mon-trait-body p { margin: 0; white-space: pre-wrap }
 
 /* Defenses & Senses section */
-.rp-mon-defense {
-  padding: calc(5px*var(--fs, 1)) calc(10px*var(--fs, 1));
-  font-size: calc(11px * var(--fs, 1));
-  color: var(--ash);
-  line-height: 1.7;
-  display: flex;
-  flex-direction: column;
-}
-.rp-mon-defense-lbl { color:var(--bone); font-weight: bold }
-
-/* Footer link */
-.rp-mon-link { padding: calc(6px*var(--fs, 1)) calc(10px*var(--fs, 1)); border-top: 1px solid var(--wash) }
-.rp-mon-link a { color:var(--bone); font-size: calc(10px * var(--fs, 1)); opacity: .55; text-decoration: none }
-.rp-mon-link a:hover { opacity: 1 }
 
 /* ── Modal box backgrounds ── */
 body[data-theme="modern"] #dice-roller-modal > div,

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -602,7 +602,7 @@ function renderNoteList() {
   }
   el.innerHTML = rows.length
     ? rows.join('')
-    : '<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No notes yet. Click "Add Note", then click the map.</div>';
+    : '<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No notes yet. Click "Add Note", then click the map.</div>';
 }
 
 function updateNoteTitle(i, val) {
@@ -631,8 +631,8 @@ function deleteNote(i) {
 // Undo affordance shown in place of a just-deleted row (fog / token / item).
 function _undoRowHTML(name) {
   return `<div style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) calc(7px*var(--fs, 1));margin-bottom:calc(4px*var(--fs, 1));border:1px dashed var(--rule-hi);border-radius:calc(4px*var(--fs, 1));background:var(--wash)">
-    <span style="flex:1;font-size:calc(11px * var(--fs, 1));color:var(--ash);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Deleted "${esc(name)}"</span>
-    <button class="btn sm" onclick="undoDelete()" style="flex-shrink:0;font-size:calc(10px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg> Undo</button>
+    <span style="flex:1;font-size:calc(12px * var(--fs, 1));color:var(--ash);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Deleted "${esc(name)}"</span>
+    <button class="btn sm" onclick="undoDelete()" style="flex-shrink:0;font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-undo"></use></svg> Undo</button>
   </div>`;
 }
 
@@ -669,8 +669,8 @@ function renderFogList() {
   const rows = prepState.fogRegions.map((r, i) => `
     <div class="fog-row">
       <input type="text" value="${esc(r.label)}" onchange="updateFogLabel(${i}, this.value)"
-        style="flex:1;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
-      <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);white-space:nowrap">${esc(r.w)}×${esc(r.h)} cells</span>
+        style="flex:1;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+      <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash);white-space:nowrap">${esc(r.w)}×${esc(r.h)} cells</span>
       <button class="btn danger sm" onclick="deleteFogRegion(${i})"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
     </div>`);
   if (_lastDeleted && _lastDeleted.type === 'fog') {
@@ -678,7 +678,7 @@ function renderFogList() {
   }
   el.innerHTML = rows.length
     ? rows.join('')
-    : '<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No regions yet. Enable draw mode and drag on the map.</div>';
+    : '<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No regions yet. Enable draw mode and drag on the map.</div>';
 }
 
 function updateFogLabel(i, val) {
@@ -711,15 +711,15 @@ function renderItemList() {
       <div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));padding:calc(4px*var(--fs, 1)) calc(5px*var(--fs, 1))">
         <span style="font-size:calc(12px * var(--fs, 1));flex-shrink:0">${ITEM_TYPE_ICONS[item.type] || '?'}</span>
         <input type="text" value="${esc(item.label)}" onchange="updateItemLabel(${i}, this.value)"
-          style="flex:1;min-width:0;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
+          style="flex:1;min-width:0;padding:calc(2px*var(--fs, 1)) calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(3px*var(--fs, 1))">
         <button class="btn sm" onclick="toggleItemExpand('${escJs(item.id)}')" title="${expanded ? 'Collapse' : 'Edit description'}"
-          style="padding:1px calc(6px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));flex-shrink:0;${hasDesc && !expanded ? 'color:var(--bone)' : ''}">${expanded ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-up"></use></svg>' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>'}</button>
+          style="padding:1px calc(6px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex-shrink:0;${hasDesc && !expanded ? 'color:var(--bone)' : ''}">${expanded ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-up"></use></svg>' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>'}</button>
         <button class="btn sm" onclick="cloneItem(${i})" title="Clone item" style="flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-popout"></use></svg></button>
         <button class="btn danger sm" onclick="deleteItem(${i})" style="flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
       </div>
       ${expanded ? `<div style="padding:0 calc(5px*var(--fs, 1)) calc(5px*var(--fs, 1))">
         <textarea placeholder="DM description (players never see this)…" rows="2" onchange="updateItemDesc(${i}, this.value)"
-          style="width:100%;box-sizing:border-box;font-size:calc(10px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--ash);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));resize:vertical">${esc(item.description || '')}</textarea>
+          style="width:100%;box-sizing:border-box;font-size:calc(12px * var(--fs, 1));background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--ash);border-radius:calc(3px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1));resize:vertical">${esc(item.description || '')}</textarea>
       </div>` : ''}
     </div>`;
   });
@@ -728,7 +728,7 @@ function renderItemList() {
   }
   el.innerHTML = rows.length
     ? rows.join('')
-    : '<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No items yet. Enable place mode and drag on the map.</div>';
+    : '<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No items yet. Enable place mode and drag on the map.</div>';
 }
 
 function updateItemLabel(i, val) {
@@ -1188,7 +1188,7 @@ async function deleteMap() {
   if (!currentMapId) return;
   // Asked first, and still Undo on the notice (v384); the image stays until
   // the undo runs out.
-  if (!confirm('Delete this map?')) return;
+  if (!await confirmDialog({ title: 'Delete this map?', confirmText: 'Delete', danger: true })) return;
   const name = prepState.name || 'the map';
   try {
     const res = await fetch(`/api/prepared-maps/${currentMapId}`, {
@@ -1423,12 +1423,12 @@ function pmRenderMonsterList(query) {
   const q = (query || '').toLowerCase().trim();
   const own = pmMonsterList.filter(m => !m.official);
   const list = q ? own.filter(m => m.name.toLowerCase().includes(q)) : own;
-  if (!pmMonsterLoaded) { el.innerHTML = '<div style="padding:calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)">Loading…</div>'; return; }
-  el.innerHTML = (!list.length ? `<div style="padding:calc(8px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)">${q ? 'None of your monsters match.' : 'No monsters of your own yet.'}</div>` : list.slice(0, 60).map(m =>
+  if (!pmMonsterLoaded) { el.innerHTML = '<div style="padding:calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)">Loading…</div>'; return; }
+  el.innerHTML = (!list.length ? `<div style="padding:calc(8px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)">${q ? 'None of your monsters match.' : 'No monsters of your own yet.'}</div>` : list.slice(0, 60).map(m =>
     `<div onclick="pmSelectMonster('${escJs(m.id)}')" data-mid="${esc(m.id)}"
-      style="padding:calc(5px*var(--fs, 1)) calc(8px*var(--fs, 1));border-bottom:1px solid var(--rule);font-size:calc(11px * var(--fs, 1));cursor:pointer;display:flex;align-items:center;gap:calc(6px*var(--fs, 1))">
+      style="padding:calc(5px*var(--fs, 1)) calc(8px*var(--fs, 1));border-bottom:1px solid var(--rule);font-size:calc(12px * var(--fs, 1));cursor:pointer;display:flex;align-items:center;gap:calc(6px*var(--fs, 1))">
       <span style="flex:1">${esc(m.name)}</span>
-      <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash)">CR ${esc(String(m.cr||'?'))}</span>
+      <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash)">CR ${esc(String(m.cr||'?'))}</span>
     </div>`
   ).join('')) + '<div id="pm-official"></div>';
   if (typeof OfficialMonsters !== 'undefined') {
@@ -1822,11 +1822,11 @@ function renderTokenList() {
     return `<div style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));padding:calc(3px*var(--fs, 1)) 0;border-bottom:1px solid var(--rule)${sel ? ';background:var(--wash)' : ''}">
       <input type="checkbox" ${sel ? 'checked' : ''} onchange="toggleTokenSelect('${escJs(tok.id)}', this.checked)" title="Select for recolor" style="cursor:pointer;flex-shrink:0;width:calc(13px*var(--fs, 1));height:calc(13px*var(--fs, 1))">
       <div style="width:calc(11px*var(--fs, 1));height:calc(11px*var(--fs, 1));border-radius:50%;background:${esc(tok.color)};flex-shrink:0;border:1px solid rgba(255,255,255,.3);${hidden ? 'opacity:0.4' : ''}"></div>
-      <span style="flex:1;font-size:calc(11px * var(--fs, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(tok.name)}">${esc(tok.name)}</span>
-      <span title="${hidden ? 'Hidden from players' : 'Visible to players'}" style="font-size:calc(10px * var(--fs, 1));flex-shrink:0;${hidden ? 'color:var(--ash)' : 'color:var(--verdigris)'}">${hidden ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye-off"></use></svg>' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg>'}</span>
-      <button class="btn sm" onclick="cloneToken(${i})" title="Duplicate token" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-popout"></use></svg></button>
-      <button class="btn sm" onclick="openPmTokModal(${i})" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));flex-shrink:0" title="Edit"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg></button>
-      <button class="btn danger sm" onclick="deleteToken(${i})" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
+      <span style="flex:1;font-size:calc(12px * var(--fs, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(tok.name)}">${esc(tok.name)}</span>
+      <span title="${hidden ? 'Hidden from players' : 'Visible to players'}" style="font-size:calc(12px * var(--fs, 1));flex-shrink:0;${hidden ? 'color:var(--ash)' : 'color:var(--verdigris)'}">${hidden ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye-off"></use></svg>' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg>'}</span>
+      <button class="btn sm" onclick="cloneToken(${i})" title="Duplicate token" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-popout"></use></svg></button>
+      <button class="btn sm" onclick="openPmTokModal(${i})" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex-shrink:0" title="Edit"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg></button>
+      <button class="btn danger sm" onclick="deleteToken(${i})" style="padding:1px calc(5px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex-shrink:0"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
     </div>`;
   });
   if (_lastDeleted && _lastDeleted.type === 'token') {
@@ -1835,18 +1835,18 @@ function renderTokenList() {
   if (!count) {
     el.innerHTML = rows.length
       ? rows.join('')
-      : '<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No tokens yet. Click + Add Token above.</div>';
+      : '<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(4px*var(--fs, 1)) 0">No tokens yet. Click + Add Token above.</div>';
     return;
   }
   const selCount = _selectedTokenCount();
   const allChecked = selCount > 0 && selCount === count;
   const controls = `<div style="display:flex;align-items:center;gap:calc(6px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) 0 calc(5px*var(--fs, 1));border-bottom:1px solid var(--rule);margin-bottom:calc(3px*var(--fs, 1))">
-    <label style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));color:var(--ash);cursor:pointer">
+    <label style="display:flex;align-items:center;gap:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash);cursor:pointer">
       <input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleSelectAllTokens(this.checked)" style="cursor:pointer;width:calc(13px*var(--fs, 1));height:calc(13px*var(--fs, 1))"> all
     </label>
     <span style="flex:1"></span>
     <button class="btn sm" onclick="openRecolorPopup()" ${selCount ? '' : 'disabled'} title="Recolor selected tokens"
-      style="font-size:calc(10px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));flex-shrink:0;${selCount ? '' : 'opacity:.45'}"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Recolor${selCount ? ` (${selCount})` : ''}</button>
+      style="font-size:calc(12px * var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));flex-shrink:0;${selCount ? '' : 'opacity:.45'}"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg> Recolor${selCount ? ` (${selCount})` : ''}</button>
   </div>`;
   el.innerHTML = controls + rows.join('');
 }

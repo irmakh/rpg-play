@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -56,8 +56,17 @@
 
   /** Ask before throwing away typed input. Clean modals close with no prompt. */
   function mayClose(el) {
-    if (!isDirty(el)) return true;
-    return window.confirm(DISCARD_PROMPT);
+    if (!isDirty(el)) return Promise.resolve(true);
+    if (typeof confirmDialog !== 'function') return Promise.resolve(window.confirm(DISCARD_PROMPT));
+    return confirmDialog({ title: DISCARD_PROMPT, confirmText: 'Discard', cancelText: 'Keep editing', danger: true });
+  }
+
+  let asking = false;
+  async function tryClose(el) {
+    if (!isDirty(el)) { close(el); return; }
+    if (asking) return;
+    asking = true;
+    try { if (await mayClose(el) && isVisible(el)) close(el); } finally { asking = false; }
   }
 
   function close(el) {
@@ -96,7 +105,7 @@
         if (e.target !== el) return;          // click landed inside the box
         if (!pressedBackdrop) return;         // drag started inside — not a dismissal
         pressedBackdrop = false;
-        if (mayClose(el)) close(el);
+        tryClose(el);
       });
     }
     return el;
@@ -117,7 +126,7 @@
       if (!isVisible(el)) continue;
       e.stopImmediatePropagation();
       e.preventDefault();
-      if (!g.touched || window.confirm(DISCARD_PROMPT)) close(el);
+      if (!g.touched) close(el); else tryClose(el);
       return;
     }
   }, true);

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 02:40
+// Written by Irmak Hakman — 2026-12-12 05:09
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -201,23 +201,26 @@ function renderCombatPanel(tok) {
   if (!box) return;
   const conds = parseConditions(tok.conditions);
   const timers = tokTimers(tok);
+  // v412: one chip each, with the rounds left inside and ✕ to take it off.
+  const off = (label, call) => `<button type="button" class="cbt-off" onclick="${call}" aria-label="${esc(label)}" title="${esc(label)}"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>`;
   const rows = conds.map(c => {
     const t = timers[c];
-    return `<label class="cbt-row"><span class="cbt-row-name">${esc(c)}</span>
-      <input type="number" min="0" max="999" class="cbt-rounds" value="${t ? t.rounds : ''}" placeholder="—"
-        aria-label="${esc(c)}: rounds left (empty for no limit)"
-        onchange="combatSetRounds('${escJs(tok.id)}','${escJs(c)}', this.value)">
-      <span class="cbt-row-unit">rounds</span></label>`;
+    return `<span class="cbt-chip"><span class="cbt-chip-n">${esc(c)}</span>`
+      + `<input type="number" min="0" max="999" class="cbt-rounds" value="${t ? t.rounds : ''}" placeholder="∞"`
+      + ` aria-label="${esc(c)}: rounds left (empty for no limit)" title="Rounds left; empty: until removed"`
+      + ` onchange="combatSetRounds('${escJs(tok.id)}','${escJs(c)}', this.value)">`
+      + off(`Remove ${c}`, `toggleCondition('${escJs(c)}')`) + `</span>`;
   }).join('');
   const conc = tok.concentration
-    ? `<div class="cbt-conc"><span>Concentrating: <b>${esc(tok.concentration)}</b></span>
-        <button type="button" class="btn sm" onclick="combatDropConc('${escJs(tok.id)}')">Drop</button></div>`
+    ? `<span class="cbt-chip conc"><span class="cbt-chip-n">Concentrating: ${esc(tok.concentration)}</span>`
+      + off('Stop concentrating', `combatDropConc('${escJs(tok.id)}')`) + `</span>`
     : '';
   // v395: used this turn, editable by whoever controls the token.
   const pips = typeof turnUsePipsHTML === 'function' ? turnUsePipsHTML(tok, { edit: _combatCanAnswer(tok) }) : '';
-  const turn = pips ? `<div class="cbt-turn"><span>This turn</span>${pips}</div>` : '';
-  box.innerHTML = turn + (rows ? `<div class="cbt-rows-hint">Rounds left (empty: until removed)</div>${rows}` : '') + conc;
-  box.hidden = !rows && !conc && !turn;
+  const turnRow = document.getElementById('hp-turn-row');
+  if (turnRow) { turnRow.innerHTML = pips; turnRow.hidden = !pips; }
+  box.innerHTML = rows + conc;
+  box.hidden = !rows && !conc;
 }
 
 async function combatSetRounds(tokId, cond, value) {
@@ -348,13 +351,13 @@ async function turnUseToggle(tokId, key, used) {
 }
 
 /**
- * Before doing something that uses `keys`: true to go ahead. When something is
- * already spent, asks "...anyway?" first. Outside combat always true.
+ * Before doing something that uses `keys`: resolves true to go ahead. When
+ * something is already spent, asks "...anyway?" first. Outside combat always true.
  */
-function turnUseAsk(tok, keys, what) {
+async function turnUseAsk(tok, keys, what) {
   if (!tok || !inCombatNow() || !keys || !keys.length) return true;
   const problems = turnUseProblems(tok.turnUse, keys);
-  return !problems.length || confirm(problems.join('\n') + `\n\n${what} anyway?`);
+  return !problems.length || confirmDialog({ title: `${what} anyway?`, message: problems.join('\n'), confirmText: 'Go ahead' });
 }
 
 /** Mark `keys` used (combat only, the token's controller or the DM). */

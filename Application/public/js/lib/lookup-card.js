@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 17:15
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -329,7 +329,7 @@ function _lkStyle(doc = document) {
     '.lk-facts dd{margin:0}',
     '.lk-body p{margin:0 0 6px}',
     '.lk-body ul{margin:0 0 6px;padding-left:18px}',
-    '.lk-body table{border-collapse:collapse;margin:0 0 8px;font-size:calc(11.5px*var(--fs,1))}',
+    '.lk-body table{border-collapse:collapse;margin:0 0 8px;font-size:calc(12px*var(--fs,1))}',
     '.lk-body th,.lk-body td{border:1px solid var(--rule-hi,#ffffff22);padding:2px 6px;text-align:left}',
     '.lk-pre{white-space:pre-wrap}',
     '.lk-wait,.lk-none{color:var(--ash,#8c9ab3)}',

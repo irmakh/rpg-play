@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 05:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -26,6 +26,31 @@ export default function register(app, ctx) {
         .map(c => ({ id: c.id, name: c.name || 'Unnamed', has_password: !!c.passwordHash, char_type: c.charType || 'pc' }))
         .sort((a, b) => a.name.localeCompare(b.name)));
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
+  });
+
+  // The DM page's Party card (v414): each player character's HP, AC and
+  // conditions in one small answer. On the table the token is the live copy,
+  // so its HP wins over the sheet's, as it does in the turn order.
+  app.get('/api/party', (req, res) => {
+    if (!masterAuth(req)) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const int = v => parseInt(v, 10) || 0;
+      const tokens = ldb.listTableTokens().filter(t => t.type === 'character' && t.linkedId);
+      res.json(ldb.listCharacters().filter(c => (c.charType || 'pc') !== 'npc').map(c => {
+        let d = {}, conditions = [];
+        try { d = JSON.parse(c.dataJson || '{}') || {}; } catch {}
+        const tok = tokens.find(t => t.linkedId === c.id);
+        try { conditions = JSON.parse((tok && tok.conditions) || '[]'); } catch {}
+        const live = tok && int(tok.hpMax) > 0;
+        return {
+          id: c.id, name: c.name || 'Unnamed', onTable: !!tok, ac: String(d.ac ?? ''),
+          hp: live ? int(tok.hpCurrent) : int(d.hpcur), hpMax: live ? int(tok.hpMax) : int(d.hpmax),
+          hpTemp: live ? int(tok.hpTemp) : int(d.hptemp),
+          conditions: Array.isArray(conditions) ? conditions.filter(x => typeof x === 'string') : [],
+          concentration: String((tok && tok.concentration) || ''),
+        };
+      }).sort((a, b) => b.onTable - a.onTable || a.name.localeCompare(b.name)));
+    } catch (err) { console.error('GET /api/party:', err); res.status(500).json({ error: 'Server error' }); }
   });
 
   // The quick-roll stats the table and console show for any token's character

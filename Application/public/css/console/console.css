@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-10-15 17:36 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ============================================================================
@@ -210,13 +210,13 @@ html.pad-on .cx :focus,html.pad-on.console :focus{outline:2px solid var(--c-focu
 }
 .lg-logo{text-align:center;margin-bottom:calc(24px*var(--fs, 1))}
 .lg-logo h1{margin:0;color:var(--bone);font-family:var(--display);font-variation-settings:'opsz' 72,'WONK' 1;font-size:var(--t-xl);font-weight:600;line-height:1.15}
-.lg-logo p{margin:calc(4px*var(--fs, 1)) 0 0;color:var(--ash);font-size:calc(11px*var(--fs, 1))}
+.lg-logo p{margin:calc(4px*var(--fs, 1)) 0 0;color:var(--ash);font-size:calc(12px*var(--fs, 1))}
 .lg-tabs{display:flex;margin-bottom:calc(24px*var(--fs, 1));border-radius:calc(5px*var(--fs, 1));overflow:hidden;border:1px solid var(--rule-hi)}
 .lg-tabs button{flex:1;padding:calc(8px*var(--fs, 1));background:transparent;border:0;color:var(--ash);font:inherit;font-size:calc(12px*var(--fs, 1));font-weight:bold;cursor:pointer;transition:background .15s}
 .lg-tabs button[aria-selected="true"]{background:var(--arc);color:var(--ink)}
 .lg-tabs button[aria-selected="false"]:hover{background:var(--wash);color:var(--bone)}
 .lg-field{margin-bottom:calc(14px*var(--fs, 1))}
-.c-gate label{display:block;margin:0 0 calc(4px*var(--fs, 1));font-size:calc(10px*var(--fs, 1));color:var(--bone)}
+.c-gate label{display:block;margin:0 0 calc(4px*var(--fs, 1));font-size:calc(12px*var(--fs, 1));color:var(--bone)}
 .c-gate input,.c-gate select{
   width:100%;margin:0;background:var(--slate-hi);border:1px solid var(--rule-hi);color:var(--bone);
   border-radius:calc(4px*var(--fs, 1));padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1));
@@ -235,10 +235,10 @@ html.pad-on .cx :focus,html.pad-on.console :focus{outline:2px solid var(--c-focu
 .lg-btn-back:hover{background:var(--wash);color:var(--bone)}
 /* Gamepad and keyboard focus: the template's accent ring. */
 .c-gate :focus-visible,html.pad-on .c-gate :focus{outline:2px solid var(--arc);outline-offset:2px}
-.lg-err{margin:0 0 calc(10px*var(--fs, 1));min-height:calc(16px*var(--fs, 1));color:var(--blood);font-size:calc(11px*var(--fs, 1));text-align:center}
-.lg-step{margin-bottom:calc(16px*var(--fs, 1));font-size:calc(11px*var(--fs, 1));color:var(--ash)}
+.lg-err{margin:0 0 calc(10px*var(--fs, 1));min-height:calc(16px*var(--fs, 1));color:var(--blood);font-size:calc(12px*var(--fs, 1));text-align:center}
+.lg-step{margin-bottom:calc(16px*var(--fs, 1));font-size:calc(12px*var(--fs, 1));color:var(--ash)}
 .lg-step strong{display:block;margin-bottom:calc(4px*var(--fs, 1));font-size:calc(13px*var(--fs, 1));color:var(--bone)}
-.lg-hint{margin:calc(12px*var(--fs, 1)) 0 0;font-size:calc(11px*var(--fs, 1));color:var(--ash);text-align:center}
+.lg-hint{margin:calc(12px*var(--fs, 1)) 0 0;font-size:calc(12px*var(--fs, 1));color:var(--ash);text-align:center}
 .lg-tpl{display:flex;justify-content:center;margin-top:calc(16px*var(--fs, 1))}
 .lg-tpl:empty{display:none}
 .c-login-form[hidden]{display:none}

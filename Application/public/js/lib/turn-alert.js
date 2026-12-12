@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-07 00:50
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -224,7 +224,7 @@ function _turnStyle() {
     // v396: one line of chips, each opening its reminder; the banner folds to a pill.
     '.tb-chips{display:inline-flex;flex-wrap:wrap;gap:calc(4px*var(--fs, 1))}',
     '.tb-chip-wrap{position:relative;display:inline-block}',
-    '.tb-chip{font:inherit;font-size:calc(11px*var(--fs, 1));font-weight:bold;line-height:1.3;padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));border:0;background:rgba(255,140,0,.92);color:#000;cursor:pointer}',
+    '.tb-chip{font:inherit;font-size:calc(12px*var(--fs, 1));font-weight:bold;line-height:1.3;padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));border:0;background:rgba(255,140,0,.92);color:#000;cursor:pointer}',
     '.tb-chip:focus-visible{outline:2px solid var(--bone);outline-offset:1px}',
     '.tb-pop{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:2;width:max-content;max-width:min(calc(300px*var(--fs, 1)),80vw);padding:calc(8px*var(--fs, 1)) calc(10px*var(--fs, 1));border-radius:calc(6px*var(--fs, 1));background:var(--slate);border:1px solid var(--rule-hi);box-shadow:0 6px 18px #0009;font-size:calc(12px*var(--fs, 1));color:var(--ash);line-height:1.4;font-weight:normal;white-space:normal}',
     '.tb-pop b{color:var(--bone)}',

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-11-17 14:20 -->
+<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/templates.css">
 <script src="/js/lib/template.js"></script>
+<script src="/js/lib/key-rows.js" defer></script>
 <script src="/js/lib/header-fit.js" defer></script>
+<script src="/js/lib/confirm-dialog.js" defer></script>
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/app-shell.css">
@@ -26,7 +28,7 @@
 
 /* Sidebar */
 #pl-sidebar{width:calc(300px*var(--fs, 1));flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--rule-hi);background:var(--slate);min-height:0}
-.sb-hdr{flex-shrink:0;font-size:calc(10px * var(--fs, 1));color:var(--bone);font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:calc(6px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1));background:var(--wash);border-bottom:1px solid var(--rule-hi);user-select:none}
+.sb-hdr{flex-shrink:0;font-size:calc(12px * var(--fs, 1));color:var(--bone);font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:calc(6px*var(--fs, 1));padding:calc(7px*var(--fs, 1)) calc(10px*var(--fs, 1));background:var(--wash);border-bottom:1px solid var(--rule-hi);user-select:none}
 .sb-hdr .btn.sm{text-transform:none;letter-spacing:0}
 .sb-hdr-meta{font-weight:normal;color:var(--ash);text-transform:none;letter-spacing:0;flex:1;text-align:right}
 
@@ -38,16 +40,16 @@
 .pl-row.selected{background:var(--arc-fill);border-left:3px solid var(--arc);padding-left:calc(7px*var(--fs, 1))}
 .pl-row.drop-hint{outline:1px dashed var(--bone);outline-offset:-2px;background:var(--wash)}
 .pl-row-name{flex:1;min-width:0;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-row-meta{font-size:calc(10px * var(--fs, 1));color:var(--ash);flex-shrink:0;white-space:nowrap}
-.pl-live{color:var(--verdigris);font-size:calc(10px * var(--fs, 1));flex-shrink:0}
-.sb-empty{font-size:calc(11px * var(--fs, 1));color:var(--ash);padding:calc(12px*var(--fs, 1)) calc(10px*var(--fs, 1));text-align:center}
+.pl-row-meta{font-size:calc(12px * var(--fs, 1));color:var(--ash);flex-shrink:0;white-space:nowrap}
+.pl-live{color:var(--verdigris);font-size:calc(12px * var(--fs, 1));flex-shrink:0}
+.sb-empty{font-size:calc(12px * var(--fs, 1));color:var(--ash);padding:calc(12px*var(--fs, 1)) calc(10px*var(--fs, 1));text-align:center}
 
 /* Library controls */
 #lib-controls{flex-shrink:0;display:flex;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));border-bottom:1px solid var(--rule);flex-wrap:wrap}
 #lib-controls input[type=text]{flex:1;min-width:calc(90px*var(--fs, 1));width:auto}
-#lib-controls select{width:auto;font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));flex-shrink:0}
-#lib-bulk{flex-shrink:0;display:none;align-items:center;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));background:var(--wash);border-bottom:1px solid var(--rule-hi);font-size:calc(11px * var(--fs, 1));flex-wrap:wrap}
-#lib-bulk select{width:auto;flex:1;min-width:calc(80px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1))}
+#lib-controls select{width:auto;font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));flex-shrink:0}
+#lib-bulk{flex-shrink:0;display:none;align-items:center;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));background:var(--wash);border-bottom:1px solid var(--rule-hi);font-size:calc(12px * var(--fs, 1));flex-wrap:wrap}
+#lib-bulk select{width:auto;flex:1;min-width:calc(80px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1))}
 
 /* Library list */
 #lib-list{flex:1;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--rule-hi) transparent}
@@ -57,7 +59,7 @@
 .lib-row:hover{background:var(--arc-fill)}
 .lib-row input[type=checkbox]{width:calc(13px*var(--fs, 1));height:calc(13px*var(--fs, 1));cursor:pointer;flex-shrink:0;margin:0}
 .lib-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:grab}
-.lib-dur{font-size:calc(10px * var(--fs, 1));color:var(--ash);flex-shrink:0;font-variant-numeric:tabular-nums}
+.lib-dur{font-size:calc(12px * var(--fs, 1));color:var(--ash);flex-shrink:0;font-variant-numeric:tabular-nums}
 .lib-row .row-actions{display:none;gap:calc(2px*var(--fs, 1));flex-shrink:0}
 .lib-row:hover .row-actions{display:flex}
 .row-btn{background:none;border:none;color:var(--bone);cursor:pointer;font-size:calc(12px * var(--fs, 1));padding:1px calc(4px*var(--fs, 1));line-height:1;opacity:.75;flex-shrink:0}
@@ -73,8 +75,8 @@
 #det-name{flex:1;min-width:calc(140px*var(--fs, 1));width:auto;font-size:calc(16px * var(--fs, 1));font-weight:bold;background:transparent;border:1px solid transparent;color:var(--bone);padding:calc(3px*var(--fs, 1)) calc(6px*var(--fs, 1))}
 #det-name:hover{border-color:var(--rule-hi)}
 #det-name:focus{background:var(--slate-hi);border-color:var(--arc)}
-#det-hdr-row2{display:flex;align-items:center;gap:calc(8px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1));flex-wrap:wrap;font-size:calc(11px * var(--fs, 1))}
-#det-hdr-row2 select,#det-hdr-row2 input[type=text]{width:auto;font-size:calc(11px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1))}
+#det-hdr-row2{display:flex;align-items:center;gap:calc(8px*var(--fs, 1));margin-top:calc(6px*var(--fs, 1));flex-wrap:wrap;font-size:calc(12px * var(--fs, 1))}
+#det-hdr-row2 select,#det-hdr-row2 input[type=text]{width:auto;font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1))}
 #det-stats{color:var(--ash);margin-left:auto;white-space:nowrap}
 
 /* Track list */
@@ -83,9 +85,9 @@
 .trk-row:hover{background:var(--arc-fill)}
 .trk-row.drag-over{border-top:2px solid var(--bone)}
 .trk-grip{cursor:grab;color:var(--ash);font-size:calc(13px * var(--fs, 1));flex-shrink:0;user-select:none}
-.trk-num{width:calc(20px*var(--fs, 1));text-align:right;color:var(--ash);font-size:calc(10px * var(--fs, 1));flex-shrink:0;font-variant-numeric:tabular-nums}
+.trk-num{width:calc(20px*var(--fs, 1));text-align:right;color:var(--ash);font-size:calc(12px * var(--fs, 1));flex-shrink:0;font-variant-numeric:tabular-nums}
 .trk-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.trk-dur{font-size:calc(10px * var(--fs, 1));color:var(--ash);flex-shrink:0;font-variant-numeric:tabular-nums}
+.trk-dur{font-size:calc(12px * var(--fs, 1));color:var(--ash);flex-shrink:0;font-variant-numeric:tabular-nums}
 .trk-row .trk-btns{display:flex;gap:calc(2px*var(--fs, 1));flex-shrink:0}
 .trk-row .row-btn:disabled{opacity:.2;cursor:default}
 .det-empty-tracks{padding:calc(26px*var(--fs, 1)) calc(14px*var(--fs, 1));text-align:center;color:var(--ash);font-size:calc(12px * var(--fs, 1))}
@@ -94,7 +96,7 @@
 .trk-row.live .trk-name{color:var(--verdigris);font-weight:bold}
 
 /* Table (live) badge */
-#table-badge{display:none;align-items:center;gap:calc(4px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));background:var(--wash);border:1px solid var(--rule-hi);border-radius:calc(3px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))}
+#table-badge{display:none;align-items:center;gap:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));background:var(--wash);border:1px solid var(--rule-hi);border-radius:calc(3px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(6px*var(--fs, 1))}
 #tb-name{max-width:calc(140px*var(--fs, 1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--verdigris);font-weight:bold}
 
 /* Modals */
@@ -104,8 +106,8 @@
 #up-queue{margin-top:calc(10px*var(--fs, 1));max-height:calc(240px*var(--fs, 1));overflow-y:auto}
 .up-row{display:flex;align-items:center;gap:calc(6px*var(--fs, 1));padding:calc(5px*var(--fs, 1)) 0;border-bottom:1px solid var(--rule);font-size:calc(12px * var(--fs, 1));flex-wrap:wrap}
 .up-row input[type=text]{flex:1;min-width:calc(120px*var(--fs, 1));width:auto;font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(5px*var(--fs, 1))}
-.up-size{font-size:calc(10px * var(--fs, 1));color:var(--ash);flex-shrink:0}
-.up-state{font-size:calc(10px * var(--fs, 1));flex-shrink:0;min-width:calc(44px*var(--fs, 1));text-align:right}
+.up-size{font-size:calc(12px * var(--fs, 1));color:var(--ash);flex-shrink:0}
+.up-state{font-size:calc(12px * var(--fs, 1));flex-shrink:0;min-width:calc(44px*var(--fs, 1));text-align:right}
 .up-bar-wrap{flex-basis:100%;background:var(--wash);border-radius:calc(3px*var(--fs, 1));height:calc(4px*var(--fs, 1));overflow:hidden;display:none}
 .up-bar{height:100%;width:0%;background:var(--bone);transition:width .1s}
 #at-list{max-height:calc(260px*var(--fs, 1));overflow-y:auto;border:1px solid var(--rule-hi);border-radius:calc(3px*var(--fs, 1));background:var(--slate-hi);margin-top:calc(8px*var(--fs, 1))}
@@ -113,7 +115,7 @@
 #at-list label:hover{background:var(--arc-fill)}
 #at-list input[type=checkbox]{width:calc(13px*var(--fs, 1));height:calc(13px*var(--fs, 1));cursor:pointer;flex-shrink:0}
 #at-list .at-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#at-list .at-dur{font-size:calc(10px * var(--fs, 1));color:var(--ash)}
+#at-list .at-dur{font-size:calc(12px * var(--fs, 1));color:var(--ash)}
 
 /* Mobile: stack panes, restore page scroll */
 @media (max-width:860px){
@@ -133,7 +135,7 @@
     <div style="font-size:calc(36px * var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1))"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-music"></use></svg> </div>
     <h2>DM Playlists</h2>
     <p>Enter master password to manage sounds and playlists.</p>
-    <input type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
+    <input aria-label="Master password" type="password" id="gate-pw" placeholder="Master password…" autocomplete="off"
            onkeydown="if(event.key==='Enter')authenticate()">
     <div id="gate-cap"></div>
     <div id="gate-err"></div>
@@ -153,7 +155,7 @@
     </div>
     <div class="hdr-right">
       <button class="btn" data-notif-bell="connect" title="Notifications"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-bell"></use></svg> </button>
-      <span id="status-msg" style="font-size:calc(11px * var(--fs, 1));color:var(--ash)"></span>
+      <span id="status-msg" style="font-size:calc(12px * var(--fs, 1));color:var(--ash)"></span>
       <span id="table-badge">
         <svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg> <span id="tb-name"></span>
         <button class="row-btn" id="tb-pp" onclick="tablePauseResume()" title="Pause / resume on table"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> </button>
@@ -179,7 +181,7 @@
         <button class="btn sm" onclick="openUploadModal()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg> Upload</button>
       </div>
       <div id="lib-controls">
-        <input type="text" id="lib-search" placeholder="Search…" oninput="renderLibrary()">
+        <input aria-label="Search sounds" type="text" id="lib-search" placeholder="Search…" oninput="renderLibrary()">
         <select id="lib-sort" onchange="renderLibrary()" title="Sort">
           <option value="name">A–Z</option>
           <option value="newest">Newest</option>
@@ -192,7 +194,7 @@
       </div>
       <div id="lib-bulk">
         <span id="bulk-count"></span>
-        <select id="bulk-pl"></select>
+        <select aria-label="Playlist" id="bulk-pl"></select>
         <button class="btn sm primary" onclick="bulkAddToPl()">Add</button>
         <button class="btn sm" onclick="clearLibSel()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg> </button>
       </div>
@@ -214,21 +216,21 @@
     <div class="modal-body">
       <div class="field">
         <label class="lbl">Name *</label>
-        <input type="text" id="np-name" maxlength="80" placeholder="e.g. Combat Music"
+        <input aria-label="Name" type="text" id="np-name" maxlength="80" placeholder="e.g. Combat Music"
                onkeydown="if(event.key==='Enter')createPl()">
       </div>
       <div class="field">
         <label class="lbl">Type</label>
-        <select id="np-type" onchange="document.getElementById('np-map-field').style.display=this.value==='map'?'':'none'">
+        <select aria-label="Type" id="np-type" onchange="document.getElementById('np-map-field').style.display=this.value==='map'?'':'none'">
           <option value="generic">Generic</option>
           <option value="map">Map-based</option>
         </select>
       </div>
       <div class="field" id="np-map-field" style="display:none">
         <label class="lbl">Map Name</label>
-        <input type="text" id="np-mapname" maxlength="80" placeholder="Map name">
+        <input aria-label="Map Name" type="text" id="np-mapname" maxlength="80" placeholder="Map name">
       </div>
-      <div id="np-err" style="font-size:calc(11px * var(--fs, 1));color:var(--blood);min-height:calc(14px*var(--fs, 1))"></div>
+      <div id="np-err" style="font-size:calc(12px * var(--fs, 1));color:var(--blood);min-height:calc(14px*var(--fs, 1))"></div>
     </div>
     <div class="modal-btns">
       <button class="btn" onclick="closeNewPl()">Cancel</button>
@@ -253,7 +255,7 @@
       <div id="up-queue"></div>
     </div>
     <div class="modal-btns">
-      <span id="up-status" style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-right:auto;align-self:center"></span>
+      <span id="up-status" style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-right:auto;align-self:center"></span>
       <button class="btn" id="up-close" onclick="closeUploadModal()">Close</button>
       <button class="btn primary" id="up-start" onclick="upStart()" disabled><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg> Upload all</button>
     </div>
@@ -265,7 +267,7 @@
   <div class="modal-box" style="max-width:calc(460px*var(--fs, 1))">
     <div class="ct">Add Tracks</div>
     <div class="modal-body">
-      <input type="text" id="at-search" placeholder="Search sounds…" oninput="renderAtList()">
+      <input aria-label="Search sounds" type="text" id="at-search" placeholder="Search sounds…" oninput="renderAtList()">
       <div id="at-list"></div>
     </div>
     <div class="modal-btns">
@@ -472,7 +474,7 @@ async function createPl() {
   await loadAll();
 }
 async function deletePl(id, name) {
-  if (!confirm('Delete playlist "' + name + '"?\n(Sounds stay in the library.)')) return;
+  if (!await confirmDialog({ title: 'Delete playlist "' + name + '"?', message: 'Sounds stay in the library.', confirmText: 'Delete', danger: true })) return;
   await fetch('/api/playlists/' + id, { method: 'DELETE', headers: authHeaders() });
   if (selectedPlId === id) selectedPlId = null;
   showStatus('Playlist deleted');
@@ -644,7 +646,7 @@ function renderAtList() {
         <span class="at-name">${esc(s.name)}</span>
         <span class="at-dur">${fmtDur(durations[s.id])}</span>
       </label>`).join('')
-    : '<div style="padding:calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)">' + (q ? 'No matches.' : 'All sounds are already in this playlist.') + '</div>';
+    : '<div style="padding:calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)">' + (q ? 'No matches.' : 'All sounds are already in this playlist.') + '</div>';
 }
 async function atAdd() {
   const ids = Array.from(document.querySelectorAll('#at-list input[type=checkbox]:checked')).map(cb => cb.value);
@@ -753,7 +755,7 @@ function startRename(id) {
   input.select();
 }
 async function deleteSound(id, name) {
-  if (!confirm('Delete "' + name + '"?\nIt is removed from all playlists too.')) return;
+  if (!await confirmDialog({ title: 'Delete "' + name + '"?', message: 'It is removed from all playlists too.', confirmText: 'Delete', danger: true })) return;
   await fetch('/api/sounds/' + id, { method: 'DELETE', headers: authHeaders() });
   delete durations[id];
   showStatus('Deleted: ' + name);

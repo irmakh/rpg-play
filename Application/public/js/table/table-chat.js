@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-03 22:40
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -36,7 +36,7 @@ function _clearChatUploading(thumbObjectUrl) {
 // client instead of posted inline. Players' images still post inline to chat.
 async function uploadChatImage(file, reveal = (typeof isDM === 'function' && isDM())) {
   if (!file || !file.type.startsWith('image/')) return;
-  if (file.size > 10 * 1024 * 1024) { alert('Image too large (max 10 MB)'); return; }
+  if (file.size > 10 * 1024 * 1024) { alertDialog('The largest size is 10 MB.', { title: 'Image too large' }); return; }
   const thumbUrl = URL.createObjectURL(file);
   _setChatUploading(thumbUrl);
   try {
@@ -57,9 +57,9 @@ async function uploadChatImage(file, reveal = (typeof isDM === 'function' && isD
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert('Failed to send image: ' + (err.error || res.status));
+      alertDialog(String(err.error || res.status), { title: 'Image not sent' });
     }
-  } catch { alert('Failed to send image.'); }
+  } catch { alertDialog('Check the connection and try again.', { title: 'Image not sent' }); }
   finally { _clearChatUploading(thumbUrl); }
 }
 
@@ -225,12 +225,63 @@ function rightPanelFold(fold, auto) {
   sp.classList.add('rp-open');   // the modern theme's width; folding is rp-collapsed now
   if (document.body.classList.contains('rp-collapsed') !== fold) {
     document.body.classList.toggle('rp-collapsed', fold);
+    chatDockSync();
     try { window.dispatchEvent(new Event('resize')); } catch {}
   }
   document.getElementById('rp-hdr')?.setAttribute('aria-expanded', String(!fold));
   if (typeof _setPanelToggleIcon === 'function')
     _setPanelToggleIcon(document.getElementById('btn-sidepanel-toggle'), { open: !fold, side: 'right' });
   if (!auto) document.getElementById(fold ? 'right-strip' : 'rp-hdr')?.focus();
+}
+// The Details header: folds the panel, and opens it again when only its header
+// is showing above the chat.
+function rightPanelHdr() {
+  if (document.body.classList.contains('rp-collapsed')) rightPanelOpen(); else rightPanelFold(true);
+}
+
+// ── Where the chat sits (v409) ───────────────────────────────────────────────
+// On a computer the chat shares the right column with Details, so the map keeps
+// its full height. Selecting or deselecting a token folds Details only: the chat
+// opens and closes by hand (chatToggle). With both closed the column becomes a
+// strip with a button for each. "Chat at the bottom" in the View menu, a window
+// under 1000px and a phone keep it along the bottom.
+const CHAT_RIGHT_MIN = 1000;
+function chatAtBottomPref() { try { return localStorage.getItem('tbl_chatPos') === 'bottom'; } catch { return false; } }
+function chatDockSync() {
+  const col = document.getElementById('right-col');
+  if (!col) return;                       // the console loads this file too
+  const b = document.body.classList;
+  const popped = id => typeof isPoppedOut === 'function' && isPoppedOut(id);
+  const right = !chatAtBottomPref() && !b.contains('tbl-phone') && window.innerWidth >= CHAT_RIGHT_MIN;
+  const bar = document.getElementById('chat-bar');
+  // A popped-out chat is in its own window; it is put in place when it docks.
+  if (bar && !popped('chat-bar') && (bar.parentNode === col) !== right) {
+    if (right) col.appendChild(bar); else document.getElementById('table-wrap').after(bar);
+    scrollChatLog();
+  }
+  // Reading the newest message? Then keep it in view as the chat changes height.
+  const log = document.getElementById('chat-log');
+  const atEnd = !!log && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const rpAway = popped('side-panel'), chatAway = popped('chat-bar');
+  const rpShown = !rpAway && !b.contains('rp-collapsed'), chatShown = !chatAway && chatOpen;
+  b.toggle('chat-right', right);
+  b.toggle('chat-shut', right && !chatOpen);
+  b.toggle('rp-away', right && rpAway);
+  b.toggle('chat-away', right && chatAway);
+  b.toggle('rc-none', right && !rpShown && !chatShown);
+  b.toggle('rc-chat-only', right && !rpShown && chatShown);
+  document.getElementById('chat-bar-hdr')?.setAttribute('aria-expanded', String(chatOpen));
+  if (right && chatShown && atEnd) scrollChatLog();
+}
+function chatSetAtBottom(on) {
+  try { localStorage.setItem('tbl_chatPos', on ? 'bottom' : 'right'); } catch {}
+  chatDockSync();
+  try { window.dispatchEvent(new Event('resize')); } catch {}
+}
+if (document.getElementById('right-col')) {
+  document.addEventListener('DOMContentLoaded', chatDockSync);
+  window.addEventListener('resize', chatDockSync);          // also sent by pop-outs and the phone layout
+  window.addEventListener('popout-docked', chatDockSync);
 }
 // Opened by hand (the strip, the View menu): a player always gets their own
 // sheet - this replaced the toolbar's "My sheet" button.
@@ -252,6 +303,9 @@ function chatToggle() {
   chatOpen = !chatOpen;
   body.classList.toggle('open', chatOpen);
   if (chev) chev.textContent = chatOpen ? '▼' : '▲';
+  chatDockSync();
+  // In the right column the map area changes width with it.
+  if (document.body.classList.contains('chat-right')) { try { window.dispatchEvent(new Event('resize')); } catch {} }
   if (chatOpen) {
     chatUnread = 0;
     updateChatBadge();
@@ -260,13 +314,15 @@ function chatToggle() {
 }
 
 function updateChatBadge() {
-  const badge = document.getElementById('chat-badge');
-  if (!badge) return;
-  if (chatUnread > 0) {
-    badge.style.display = '';
-    badge.textContent = chatUnread > 9 ? '9+' : String(chatUnread);
-  } else {
-    badge.style.display = 'none';
+  for (const id of ['chat-badge', 'chat-strip-badge']) {
+    const badge = document.getElementById(id);
+    if (!badge) continue;
+    if (chatUnread > 0) {
+      badge.style.display = '';
+      badge.textContent = chatUnread > 9 ? '9+' : String(chatUnread);
+    } else {
+      badge.style.display = 'none';
+    }
   }
 }
 
@@ -402,7 +458,7 @@ async function sendChatInput() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert('Message not sent: ' + (err.error || res.status));
+      alertDialog(String(err.error || res.status), { title: 'Message not sent' });
       return;
     }
     // Back to Everyone, so nobody keeps whispering by accident.
@@ -445,7 +501,7 @@ function openDiceRollerModal() {
   if (tbody && !tbody.hasChildNodes()) {
     tbody.innerHTML = DICE_ROLLER_TYPES.map(sides => {
       const cells = [1,2,3,4,5,6].map(n =>
-        `<td style="padding:calc(2px*var(--fs, 1)) calc(3px*var(--fs, 1));text-align:center"><button class="btn sm" onclick="rollDiceModal(${n},${sides})" style="min-width:calc(28px*var(--fs, 1));font-size:calc(11px * var(--fs, 1))">${n}</button></td>`
+        `<td style="padding:calc(2px*var(--fs, 1)) calc(3px*var(--fs, 1));text-align:center"><button class="btn sm" onclick="rollDiceModal(${n},${sides})" style="min-width:calc(28px*var(--fs, 1));font-size:calc(13px * var(--fs, 1))">${n}</button></td>`
       ).join('');
       return `<tr><td style="padding:calc(4px*var(--fs, 1)) calc(6px*var(--fs, 1));color:var(--bone);font-weight:bold;white-space:nowrap">d${sides}</td>${cells}</tr>`;
     }).join('');

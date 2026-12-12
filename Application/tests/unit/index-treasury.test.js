@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-12 03:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -721,7 +721,7 @@ describe('renderClaimedLoots — empty', () => {
   it('shows no-loots message when list is empty', () => {
     const { renderClaimedLoots, claimedBodyEl } = load({ claimedLoots: [] });
     renderClaimedLoots();
-    expect(claimedBodyEl.innerHTML).toContain('No loots claimed yet');
+    expect(claimedBodyEl.innerHTML).toContain('No loot claimed yet');
   });
 });
 

@@ -1,11 +1,11 @@
-/* Written by Irmak Hakman — 2026-12-04 01:40 */
+/* Written by Irmak Hakman — 2026-12-12 04:19 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* Scenes page (v387). The page frame, cards and buttons come from waiting-screens.css. */
 .sc-thumb{position:relative;height:calc(110px*var(--fs, 1));background:linear-gradient(160deg,var(--slate-hi),var(--ink));display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.sc-num{position:absolute;top:calc(7px*var(--fs, 1));left:calc(7px*var(--fs, 1));min-width:calc(22px*var(--fs, 1));height:calc(22px*var(--fs, 1));padding:0 calc(5px*var(--fs, 1));border-radius:calc(11px*var(--fs, 1));background:rgba(5,6,12,.75);color:var(--bone);font-size:calc(11px * var(--fs, 1));font-weight:700;display:flex;align-items:center;justify-content:center}
-.sc-now{position:absolute;top:calc(7px*var(--fs, 1));right:calc(7px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(10px * var(--fs, 1));font-weight:700;letter-spacing:.06em;background:var(--arc,#e0a93f);color:var(--ink)}
+.sc-num{position:absolute;top:calc(7px*var(--fs, 1));left:calc(7px*var(--fs, 1));min-width:calc(22px*var(--fs, 1));height:calc(22px*var(--fs, 1));padding:0 calc(5px*var(--fs, 1));border-radius:calc(11px*var(--fs, 1));background:rgba(5,6,12,.75);color:var(--bone);font-size:calc(12px * var(--fs, 1));font-weight:700;display:flex;align-items:center;justify-content:center}
+.sc-now{position:absolute;top:calc(7px*var(--fs, 1));right:calc(7px*var(--fs, 1));padding:calc(2px*var(--fs, 1)) calc(8px*var(--fs, 1));border-radius:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));font-weight:700;letter-spacing:.06em;background:var(--arc,#e0a93f);color:var(--ink)}
 .sc-body{padding:calc(10px*var(--fs, 1)) calc(12px*var(--fs, 1));display:flex;flex-direction:column;gap:calc(4px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));flex:1}
 .sc-body b{font-size:calc(13.5px * var(--fs, 1));display:flex;align-items:center;gap:calc(6px*var(--fs, 1))}
 .sc-body .sc-line{color:var(--ash);line-height:1.45}
@@ -20,6 +20,6 @@
 .modal-box .ct{padding:calc(12px*var(--fs, 1)) calc(16px*var(--fs, 1)) 0;font-weight:700;font-size:calc(14px * var(--fs, 1))}
 .modal-body{padding:calc(12px*var(--fs, 1)) calc(16px*var(--fs, 1)) calc(6px*var(--fs, 1))}
 .modal-btns{display:flex;gap:calc(8px*var(--fs, 1));justify-content:flex-end;padding:calc(10px*var(--fs, 1)) calc(16px*var(--fs, 1))}
-.sc-f{display:flex;flex-direction:column;gap:calc(3px*var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1));font-size:calc(11px * var(--fs, 1));color:var(--ash)}
+.sc-f{display:flex;flex-direction:column;gap:calc(3px*var(--fs, 1));margin-bottom:calc(10px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));color:var(--ash)}
 .sc-f input,.sc-f select{width:100%;background:var(--ink);border:1px solid var(--rule-hi);color:var(--bone);border-radius:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));font-size:calc(12.5px * var(--fs, 1));font-family:inherit}
 .sc-f input:focus,.sc-f select:focus{outline:none;border-color:var(--arc)}

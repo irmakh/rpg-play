@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 12:40
+// Written by Irmak Hakman — 2026-12-12 05:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -54,6 +54,7 @@ async function loadMonsters() {
     if (res.status === 401) { location.href = '/dm.html'; return; }
     if (!res.ok) { showStatus('Failed to load monsters.', true); return; }
     monsters = await res.json();
+    fillMonFilters();
     // The stat block on the right is built from the list, so it is rebuilt from
     // the fresh copy too - after an edit it went on showing the old monster
     // until the page was reloaded. (selectMonster also repaints the list.)
@@ -100,6 +101,55 @@ function getInitBonus(data) {
   return bonus;
 }
 
+// ── Filters of My Monsters: CR, type and size (v414) ─────────────────────────
+// Only what the library holds is offered, so no choice comes up empty by itself.
+const MON_SIZES = [['T', 'Tiny'], ['S', 'Small'], ['M', 'Medium'], ['L', 'Large'], ['H', 'Huge'], ['G', 'Gargantuan']];
+
+/** "1/4" → 0.25, for sorting; a CR that is no number goes last. */
+function monCrNum(cr) {
+  const m = /^(\d+)(?:\/(\d+))?$/.exec(String(cr).trim());
+  return m ? parseInt(m[1], 10) / (m[2] ? parseInt(m[2], 10) || 1 : 1) : Infinity;
+}
+
+/** What the filters compare: { cr, type, sizes } of one monster. */
+function monFacets(m) {
+  const d = m.data || {};
+  const cr = m.cr || (d.cr && typeof d.cr === 'object' ? d.cr.cr : d.cr);
+  let t = d.type && typeof d.type === 'object' ? d.type.type : d.type;
+  if (t && typeof t === 'object') t = (t.choose || []).join(' or ');       // "celestial or fiend"
+  // "humanoid (elf)" typed by hand is still a humanoid.
+  const type = String(t || '').split(/[(,]/)[0].trim().toLowerCase();
+  const sizes = [].concat(d.size || [])
+    .map(s => MON_SIZES.find(([k, n]) => k === s || n.toLowerCase() === String(s).toLowerCase())?.[0]).filter(Boolean);
+  return { cr: cr == null ? '' : String(cr), type, sizes };
+}
+
+function monMatches(m, q, f) {
+  const is = monFacets(m);
+  return (!q || m.name.toLowerCase().includes(q) || getTypeStr(m.data || {}).toLowerCase().includes(q))
+    && (!f.cr || is.cr === f.cr) && (!f.type || is.type === f.type) && (!f.size || is.sizes.includes(f.size));
+}
+
+function fillMonFilters() {
+  const all = monsters.map(monFacets);
+  const fill = (k, blank, opts) => {
+    const sel = document.getElementById('mon-' + k);
+    if (!sel) return;
+    const was = sel.value;
+    sel.innerHTML = `<option value="">${blank}</option>` + opts.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
+    sel.value = opts.some(([v]) => v === was) ? was : '';
+  };
+  const uniq = list => [...new Set(list.filter(Boolean))];
+  fill('cr', 'Any CR', uniq(all.map(a => a.cr)).sort((a, b) => (monCrNum(a) === monCrNum(b) ? a.localeCompare(b) : monCrNum(a) - monCrNum(b))).map(c => [c, 'CR ' + c]));
+  fill('type', 'Any type', uniq(all.map(a => a.type)).sort().map(t => [t, t.charAt(0).toUpperCase() + t.slice(1)]));
+  fill('size', 'Any size', MON_SIZES.filter(([k]) => all.some(a => a.sizes.includes(k))));
+}
+
+function clearMonFilters() {
+  for (const id of ['mon-cr', 'mon-type', 'mon-size', 'search-input']) document.getElementById(id).value = '';
+  renderTable();
+}
+
 let selectedMonsterId = null;
 
 // The sidebar list. Rows are selectable; the stat block renders into the detail
@@ -109,18 +159,16 @@ function renderTable() {
   if (monTab === 'official') { renderOfficialList(); return; }
   const wrap = document.getElementById('monster-table-wrap');
   const q = (document.getElementById('search-input').value || '').toLowerCase();
-  const filtered = monsters.filter(m => {
-    if (!q) return true;
-    const type = getTypeStr(m.data).toLowerCase();
-    return m.name.toLowerCase().includes(q) || type.includes(q);
-  });
+  const pick = k => document.getElementById('mon-' + k)?.value || '';
+  const f = { cr: pick('cr'), type: pick('type'), size: pick('size') };
+  const filtered = monsters.filter(m => monMatches(m, q.trim(), f));
   if (filtered.length === 0) {
     // An empty library says what goes here and offers the way to fill it.
     wrap.innerHTML = monsters.length === 0
       ? '<div class="app-empty"><div><b>No monsters yet</b><br>Monsters you create or import show here, ready to place on the map.'
         + '<br><br><button class="btn primary" onclick="openAddMonsterModal()">Create monster</button> '
         + '<button class="btn" onclick="openImportModal()">Import…</button></div></div>'
-      : '<div class="app-empty">No monsters match your search.</div>';
+      : '<div class="app-empty"><div>No monsters match.<br><br><button class="btn" onclick="clearMonFilters()">Clear search and filters</button></div></div>';
     return;
   }
   wrap.innerHTML = filtered.map(m => `
@@ -179,6 +227,7 @@ function switchMonTab(tab) {
     b.setAttribute('aria-selected', t === monTab ? 'true' : 'false');
   }
   document.getElementById('official-tools').style.display = monTab === 'official' ? '' : 'none';
+  document.getElementById('mine-filters').style.display = monTab === 'official' ? 'none' : '';
   if (monTab === 'official') { loadOfficialSources(); loadOfficial(true); loadOfficialBookNames(); }
   else renderTable();
 }
@@ -558,7 +607,7 @@ async function submitAddToInit() {
 async function deleteMonster(monsterId) {
   const m = monsters.find(x => x.id === monsterId);
   // Asked first, and still Undo on the notice (v384).
-  if (!m || !confirm(`Remove "${m.name}" from monster list?`)) return;
+  if (!m || !await confirmDialog({ title: `Remove "${m.name}" from the monster list?`, confirmText: 'Remove', danger: true })) return;
   try {
     const res = await fetch(`/api/monsters/${monsterId}`, {
       method: 'DELETE',

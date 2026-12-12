@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 17:00
+// Written by Irmak Hakman — 2026-12-12 04:43
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -71,6 +71,8 @@ function showTab(name, el) {
   if (name === 'handouts' && typeof loadHandouts === 'function') loadHandouts();
   if (name === 'calendar') pcalLoad();
   if (name === 'actions' && typeof renderActionsTab === 'function') renderActionsTab();
+  // On a phone Chat and Initiative are pages of their own: showing a tab leaves them.
+  if (typeof phoneClosePanels === 'function' && isPhoneView()) phoneClosePanels();
   if (typeof syncPhoneNav === 'function') syncPhoneNav(name);
 }
 
@@ -116,14 +118,18 @@ function syncVitals() {
   box.hidden = false;
 
   const ring = document.getElementById('vitals-ring');
-  const total = (isNaN(cur) ? 0 : cur) + tmp;
-  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((total / max) * 100))) : 100;
+  // v408: temporary hit points are shown beside the total, not added into it,
+  // the same as on the table.
+  const hp = isNaN(cur) ? 0 : cur;
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((hp / max) * 100))) : 100;
   ring.style.setProperty('--hp', pct);
-  ring.toggleAttribute('data-hurt', pct <= 50 && total > 0);
-  if (total <= 0) ring.setAttribute('data-state', 'down'); else ring.removeAttribute('data-state');
+  ring.toggleAttribute('data-hurt', pct <= 50 && hp > 0);
+  if (hp <= 0) ring.setAttribute('data-state', 'down'); else ring.removeAttribute('data-state');
 
-  document.getElementById('vitals-hp').textContent = isNaN(cur) ? '-' : String(total);
+  document.getElementById('vitals-hp').textContent = isNaN(cur) ? '-' : String(hp);
   document.getElementById('vitals-hpmax').textContent = max > 0 ? 'of ' + max : '';
+  const tmpEl = document.getElementById('vitals-temp');
+  if (tmpEl) tmpEl.textContent = tmp > 0 ? '+' + tmp + ' temp' : '';
   const ac = _vitEl('ac')?.value, sp = _vitEl('speed')?.value;
   document.getElementById('vitals-ac').textContent = ac || '-';
   document.getElementById('vitals-speed').textContent = sp || '-';

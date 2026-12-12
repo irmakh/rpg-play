@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 18:30
+// Written by Irmak Hakman — 2026-12-12 04:19
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -380,10 +380,10 @@ function _ftStyle(doc) {
     'span.ft-chip{color:var(--ash,#8c9ab3);border-style:dashed}',
     '.ft-empty{color:var(--ash,#8c9ab3);font-size:calc(12px*var(--fs,1))}',
     '.ft-edit{float:right;background:none;border:1px solid var(--rule-hi,#ffffff22);color:var(--ash,#8c9ab3);border-radius:6px;',
-    '  font:inherit;font-size:calc(11px*var(--fs,1));padding:0 8px;cursor:pointer;text-transform:none;letter-spacing:0}',
+    '  font:inherit;font-size:calc(12px*var(--fs,1));padding:0 8px;cursor:pointer;text-transform:none;letter-spacing:0}',
     '.ft-edit:hover{color:var(--arc,#e0a93f);border-color:var(--arc,#e0a93f)}',
     '.ft-sec{margin:0 0 10px}',
-    '.ft-sec-h{font-size:calc(11px*var(--fs,1));text-transform:uppercase;letter-spacing:.06em;color:var(--ash,#8c9ab3);margin:0 0 5px}',
+    '.ft-sec-h{font-size:calc(12px*var(--fs,1));text-transform:uppercase;letter-spacing:.06em;color:var(--ash,#8c9ab3);margin:0 0 5px}',
     '@media (max-width:760px){.ft-chip{padding:7px 12px;font-size:calc(13px*var(--fs,1))}.ft-edit{padding:4px 12px}}',
   ].join('\n');
   doc.head.appendChild(st);

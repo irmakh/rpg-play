@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:30
+// Written by Irmak Hakman — 2026-12-12 04:16
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -727,16 +727,17 @@ async function calSaveEvent() {
 }
 
 // The DM is asked first, and still gets Undo on the notice (v384).
-function calConfirmDelete(id) {
-  if (!confirm('Delete this event?')) return;
+async function calConfirmDelete(id) {
+  if (!await confirmDialog({ title: 'Delete this event?', confirmText: 'Delete', danger: true })) return;
   calDoDelete(id);
 }
 
-function calDeleteEditingEvent() {
-  if (!editingEventId) return;
-  if (!confirm('Delete this event?')) return;
+async function calDeleteEditingEvent() {
+  const id = editingEventId;
+  if (!id) return;
+  if (!await confirmDialog({ title: 'Delete this event?', confirmText: 'Delete', danger: true })) return;
   calCloseEventModal();
-  calDoDelete(editingEventId);
+  calDoDelete(id);
 }
 
 async function calDoDelete(id) {

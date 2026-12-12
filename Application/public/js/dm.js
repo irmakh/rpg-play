@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 02:20
+// Written by Irmak Hakman — 2026-12-12 05:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -57,7 +57,7 @@ const _gate = AuthUI.dmGate({
     masterPw = token;
     document.getElementById('gate').style.display = 'none';
     document.getElementById('main-content').style.display = '';
-    await loadInitiative();
+    await Promise.all([loadInitiative(), loadOverview()]);
     loadDmMonsters(); // non-blocking — loads in background while page is already interactive
     loadSetupChecklist();
   },
@@ -65,7 +65,7 @@ const _gate = AuthUI.dmGate({
 
 // ── New-campaign checklist (v360) ────────────────────────────────────────────
 // Four steps to a first session, each ticked by what is really there (not by
-// a click), with a link to where it is done. Dismissible per campaign; it also
+// a click); the page shows the next one with a link to it. Dismissible per campaign; it also
 // goes away by itself once every step is done.
 function _setupKey() {
   const c = typeof campaignFromCookie === 'function' ? campaignFromCookie() : '';
@@ -83,24 +83,18 @@ async function loadSetupChecklist() {
   if (!chars && !maps) { box.hidden = true; return; }
   const pcs = (chars || []).filter(c => c.char_type !== 'npc');
   const steps = [
-    { done: pcs.length > 0, label: 'Add characters', hint: 'Create a sheet for each player character.', href: '/index.html', go: 'Open sheets' },
-    { done: pcs.some(c => c.has_password), label: 'Invite players', hint: 'Give a character a password, then share it with its player so they can sign in.', href: '/index.html', go: 'Set a password' },
-    { done: (maps || []).length > 0 || !!(table && table.state && table.state.hasMap), label: 'Upload a map', hint: 'Add a battle map to prepare.', href: '/prepare-map.html', go: 'Prepare map' },
-    { done: (maps || []).some(m => (m.preparedTokens || []).length > 0), label: 'Prepare an encounter', hint: 'Place monsters and NPCs on a prepared map.', href: '/prepare-map.html', go: 'Place tokens' },
+    { done: pcs.length > 0, label: 'Add characters', hint: 'Create a sheet for each player character.', href: '/index.html' },
+    { done: pcs.some(c => c.has_password), label: 'Invite players', hint: 'Give a character a password, then share it with its player so they can sign in.', href: '/index.html' },
+    { done: (maps || []).length > 0 || !!(table && table.state && table.state.hasMap), label: 'Upload a map', hint: 'Add a battle map to prepare.', href: '/prepare-map.html' },
+    { done: (maps || []).some(m => (m.preparedTokens || []).length > 0), label: 'Prepare an encounter', hint: 'Place monsters and NPCs on a prepared map.', href: '/prepare-map.html' },
   ];
   const done = steps.filter(s => s.done).length;
   if (done === steps.length) { box.hidden = true; return; }
-  box.innerHTML = `
-    <div class="setup-hdr"><h2 id="setup-title">Get this campaign ready</h2>
-      <span class="setup-count">${done} of ${steps.length}</span>
-      <button type="button" class="btn sm" onclick="dismissSetupChecklist()">Hide</button></div>
-    <div class="setup-bar" aria-hidden="true"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div>
-    <ol class="setup-steps">${steps.map(s => `
-      <li class="${s.done ? 'done' : ''}">
-        <span class="setup-box" aria-hidden="true">${s.done ? '✓' : ''}</span>
-        <div class="setup-text"><b>${s.label}</b>${s.done ? '<span class="sr-only"> (done)</span>' : `<span class="setup-hint">${s.hint}</span>`}</div>
-        ${s.done ? '' : `<a class="btn sm" href="${s.href}">${s.go}</a>`}
-      </li>`).join('')}</ol>`;
+  // One line since v414: the next step and how far along, below the requests.
+  const next = steps.find(s => !s.done);
+  box.innerHTML = `<p>Next step: <a href="${next.href}" title="${next.hint}"><b>${next.label}</b></a></p>
+    <p class="setup-count">Setup ${done} of ${steps.length} done
+      <button type="button" class="setup-hide" onclick="dismissSetupChecklist()">Hide</button></p>`;
   box.hidden = false;
 }
 
@@ -150,7 +144,7 @@ function renderInitiative() {
 }
 
 async function refreshAll() {
-  await Promise.all([loadInitiative(), loadDmMonsters()]);
+  await Promise.all([loadInitiative(), loadDmMonsters(), loadOverview(), loadSetupChecklist()]);
   showStatus('Refreshed.', false);
 }
 
@@ -333,7 +327,7 @@ async function doImport(input) {
 
   if (archives.length) {
     const names = archives.map(f => `${f.name} (${_fmtBytes(f.size)})`).join('\n');
-    if (!confirm(`Restore these archives?\n\n${names}\n\nExisting records with the same ID will be renamed with an "_old" suffix and kept. Images are written back into place.`)) return;
+    if (!await confirmDialog({ title: 'Restore these archives?', confirmText: 'Restore', message: `${names}\n\nExisting records with the same ID will be renamed with an "_old" suffix and kept. Images are written back into place.` })) return;
     let ok = 0; const bad = [];
     for (const f of archives) {
       showStatus(`Restoring "${f.name}" — this can take a while for a large archive…`, false);
@@ -357,7 +351,7 @@ async function doImport(input) {
   if (!parsed.length) return;
 
   const labels = parsed.map(({ file, backup }) => backup.type ? `${backup.type} (${file.name})` : `full backup (${file.name})`);
-  if (!confirm(`Import the following sections?\n\n${labels.join('\n')}\n\nExisting records with the same ID will be renamed with an "_old" suffix and kept. New records will be added alongside them.`)) return;
+  if (!await confirmDialog({ title: 'Import these sections?', confirmText: 'Import', message: `${labels.join('\n')}\n\nExisting records with the same ID will be renamed with an "_old" suffix and kept. New records will be added alongside them.` })) return;
 
   let succeeded = 0, failed = [];
   for (const { file, backup } of parsed) {
@@ -447,7 +441,7 @@ async function prevTurn() {
 
 // ── Clear all ─────────────────────────────────────────────────────────────────
 async function clearInitiative() {
-  if (!confirm('Clear all initiative entries?')) return;
+  if (!await confirmDialog({ title: 'Clear all initiative entries?', confirmText: 'Clear all', danger: true })) return;
   try {
     const res = await fetch('/api/initiative/clear', {
       method: 'POST',
@@ -511,7 +505,7 @@ async function submitEdit() {
 async function deleteEntry(id) {
   const e = initDataMap[id];
   // Asked first, and still Undo on the notice (v384).
-  if (!e || !confirm(`Remove "${e.name}" from initiative?`)) return;
+  if (!e || !await confirmDialog({ title: `Remove "${e.name}" from initiative?`, confirmText: 'Remove', danger: true })) return;
   try {
     const res = await fetch(`/api/initiative/entries/${id}`, {
       method: 'DELETE',
@@ -729,7 +723,7 @@ async function sendChatInput() {
 }
 
 async function clearChat() {
-  if (!confirm('Clear all chat messages?')) return;
+  if (!await confirmDialog({ title: 'Clear all chat messages?', confirmText: 'Clear all', danger: true })) return;
   const pw = sessionStorage.getItem('dmMasterPw') || '';
   try {
     await fetch('/api/chat/clear', { method: 'POST', headers: { 'X-Master-Password': pw } });
@@ -764,8 +758,8 @@ function appendChatEntry(e) {
   const time = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const div = document.createElement('div');
   if (e.id) div.dataset.entryId = e.id;
-  const delBtn = e.id ? `<button onclick="deleteChatMsg('${escJs(e.id)}')" style="background:none;border:none;cursor:pointer;color:var(--ash);font-size:calc(11px * var(--fs, 1));padding:0 0 0 calc(4px*var(--fs, 1));opacity:.6;line-height:1;flex-shrink:0" title="Delete message">✕</button>` : '';
-  const timeCol = `<span style="display:flex;align-items:center"><span style="color:var(--ash);font-size:calc(10px * var(--fs, 1))">${time}</span>${delBtn}</span>`;
+  const delBtn = e.id ? `<button onclick="deleteChatMsg('${escJs(e.id)}')" style="background:none;border:none;cursor:pointer;color:var(--ash);font-size:calc(12px * var(--fs, 1));padding:0 0 0 calc(4px*var(--fs, 1));opacity:.6;line-height:1;flex-shrink:0" title="Delete message">✕</button>` : '';
+  const timeCol = `<span style="display:flex;align-items:center"><span style="color:var(--ash);font-size:calc(12px * var(--fs, 1))">${time}</span>${delBtn}</span>`;
 
   // A spell card (POST /api/characters/:id/cast) — the shared builder in chat-render.js.
   if (e.type === 'spell') {
@@ -780,7 +774,7 @@ function appendChatEntry(e) {
     div.className = 'chat-entry chat-text';
     if (e.to) { div.style.borderLeft = '2px solid var(--arc)'; div.style.paddingLeft = '6px'; }
     const pmTag = e.to
-      ? `<span style="font-size:calc(10px * var(--fs, 1));color:var(--arc);font-weight:normal"> 🔒 → ${esc(e.toName || (e.to === 'dm' ? 'DM' : 'someone'))}</span>`
+      ? `<span style="font-size:calc(12px * var(--fs, 1));color:var(--arc);font-weight:normal"> 🔒 → ${esc(e.toName || (e.to === 'dm' ? 'DM' : 'someone'))}</span>`
       : '';
     // Messages flagged html:true (e.g. spell descriptions with 5e.tools links)
     // render as HTML — but only what sanitizeChatHtml() (js/lib/chat-render.js)
@@ -810,10 +804,10 @@ function appendChatEntry(e) {
     } else {
       mediaEl = `<audio class="chat-media-audio" src="${esc(url)}" controls></audio>`;
     }
-    const cap = e.caption ? `<div style="font-size:calc(11px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">${esc(e.caption)}</div>` : '';
+    const cap = e.caption ? `<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(4px*var(--fs, 1))">${esc(e.caption)}</div>` : '';
     div.className = 'chat-entry';
     div.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:calc(4px*var(--fs, 1))">
-      <span class="ce-sender">${esc(e.sender)} <span style="font-size:calc(10px * var(--fs, 1));color:var(--ash);font-weight:normal">shared media</span></span>
+      <span class="ce-sender">${esc(e.sender)} <span style="font-size:calc(12px * var(--fs, 1));color:var(--ash);font-weight:normal">shared media</span></span>
       ${timeCol}
     </div>${mediaEl}${cap}`;
     log.appendChild(div);
@@ -826,10 +820,10 @@ function appendChatEntry(e) {
   const modStr   = e.modifier ? (e.modifier > 0 ? `+${e.modifier}` : `${e.modifier}`) : '';
   const multiStr = e.results && e.results.length > 1 ? ` <span style="color:var(--ash)">[${e.results.join(', ')}]</span>` : '';
   const labelStr = e.label ? ` <span style="color:var(--ash)">— ${esc(e.label)}</span>` : '';
-  const natStr   = isNat20 ? '<span style="color:var(--verdigris);font-size:calc(10px * var(--fs, 1));font-weight:bold"> ✨ NAT 20!</span>'
-                 : isNat1  ? '<span style="color:var(--blood);font-size:calc(10px * var(--fs, 1));font-weight:bold"> 💀 NAT 1</span>' : '';
+  const natStr   = isNat20 ? '<span style="color:var(--verdigris);font-size:calc(12px * var(--fs, 1));font-weight:bold"> ✨ NAT 20!</span>'
+                 : isNat1  ? '<span style="color:var(--blood);font-size:calc(12px * var(--fs, 1));font-weight:bold"> 💀 NAT 1</span>' : '';
   const descStr = e.description
-    ? `<div style="font-size:calc(10px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
+    ? `<div style="font-size:calc(12px * var(--fs, 1));color:var(--ash);margin-top:calc(3px*var(--fs, 1));font-style:italic;line-height:1.4;white-space:pre-wrap">${esc(e.description)}</div>`
     : '';
   // chatDamageParts() comes from js/lib/chat-render.js; '' for an ordinary roll,
   // in which case the original single-line dice/label row is kept.
@@ -907,7 +901,7 @@ function renderDmMonsters() {
     return `<tr>
       <td><strong>${esc(m.name)}</strong></td>
       <td><span class="cr-badge">${esc(m.cr || '?')}</span></td>
-      <td style="color:var(--ash);font-style:italic;font-size:calc(11px * var(--fs, 1))">${esc(typeStr)}</td>
+      <td style="color:var(--ash);font-style:italic;font-size:calc(12px * var(--fs, 1))">${esc(typeStr)}</td>
       <td>${esc(String(acVal))}</td>
       <td>${esc(String(hpVal))}</td>
       <td>${esc(spd)}</td>
@@ -963,7 +957,11 @@ connectRealtime({
   notification: (payload) => { typeof handleNotification === 'function' && handleNotification(payload); },
   initiative: () => {
     if (masterPw) loadInitiative();
+    ovSoon();
   },
+  table: () => ovSoon(),
+  characters: () => ovSoon(),
+  treasury: () => ovSoon(),
   chat: (entry) => {
     appendChatEntry(entry);
     scrollChatLog();
