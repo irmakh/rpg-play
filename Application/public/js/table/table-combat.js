@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 05:09
+// Written by Irmak Hakman — 2026-12-12 16:05
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -167,6 +167,12 @@ async function combatRollConc(tokId) {
         : `${name} lost concentration on ${out.spell} (${total} vs DC ${out.dc}).`, !out.passed);
     },
   };
+  // Ask mode asks for advantage or disadvantage, as every other roll does (v416).
+  // A page without the pop-up (the console) rolls normally.
+  if (diceMode === 'ask' && typeof _showAdvModal === 'function' && document.getElementById('adv-modal')) {
+    _showAdvModal(rollPending.label);
+    return;
+  }
   confirmRoll(diceMode === 'ask' ? 'norm' : diceMode);
 }
 

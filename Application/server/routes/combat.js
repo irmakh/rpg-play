@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 15:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -59,7 +59,8 @@ export default function register(app, ctx) {
     return Array.isArray(a) ? a.filter(c => c && c.dc > 0).map(c => ({ dc: parseInt(c.dc), damage: parseInt(c.damage) || 0 })) : [];
   }
 
-  const concentrationDc = (damage) => Math.max(10, Math.floor((parseInt(damage) || 0) / 2));
+  // DC 10 or half the damage, whichever is higher, up to DC 30 (2024 rules, v416).
+  const concentrationDc = (damage) => Math.min(30, Math.max(10, Math.floor((parseInt(damage) || 0) / 2)));
 
   /**
    * Extra fields to save with a token update: timers of removed conditions go,
@@ -73,7 +74,9 @@ export default function register(app, ctx) {
       const now = pruneTimers(was, update.conditions);
       if (Object.keys(now).length !== Object.keys(was).length) extra.condTimers = JSON.stringify(now);
     }
-    if (tok.concentration && (update.hpCurrent !== undefined || update.hpTemp !== undefined)) {
+    // Damage is a change to hit points. Temporary HP set on their own (the DM
+    // clearing what has run out) is not damage and asks for no save (v416).
+    if (tok.concentration && update.hpCurrent !== undefined) {
       const hpAfter = update.hpCurrent !== undefined ? update.hpCurrent : (tok.hpCurrent || 0);
       const before = (tok.hpCurrent || 0) + (tok.hpTemp || 0);
       const after = hpAfter + (update.hpTemp !== undefined ? update.hpTemp : (tok.hpTemp || 0));
@@ -85,6 +88,13 @@ export default function register(app, ctx) {
     }
     return extra;
   };
+
+  /**
+   * What a token-updated broadcast adds when an update ended concentration, so
+   * the table says so (v416: dropping to 0 HP ended it without a word).
+   */
+  ctx.concEndedNote = (tok, update) =>
+    tok && tok.concentration && update && update.concentration === '' ? { concEnded: tok.concentration } : {};
 
   /**
    * A concentration spell was cast: the caster's tokens now concentrate on it.

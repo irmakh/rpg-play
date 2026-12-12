@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 01:20
+// Written by Irmak Hakman — 2026-12-12 15:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -794,7 +794,14 @@ export default function register(app, ctx) {
         Object.assign(update, ctx.combatFieldsFor?.(tok, update) || {});
         ldb.updateTableToken(req.params.id, update);
         const updated = { ...tok, ...update };
-        broadcastToken(updated, { action: 'token-updated', token: updated });
+        broadcastToken(updated, { action: 'token-updated', token: updated, ...(ctx.concEndedNote?.(tok, update) || {}) });
+
+        // A renamed token renames its initiative entry too (v416), as the
+        // player's own rename below already did.
+        if (update.name && update.name !== tok.name && tok.initiativeId && ldb.getInitEntry(tok.initiativeId)) {
+          ldb.updateInitEntry(tok.initiativeId, { name: update.name });
+          broadcast('initiative', { action: 'updated' });
+        }
 
         // Conditions the DM put on a player's own token, named so they can see
         // what changed without hunting through the token panel.
@@ -869,7 +876,7 @@ export default function register(app, ctx) {
           Object.assign(update, ctx.combatFieldsFor?.(tok, update) || {});
           ldb.updateTableToken(req.params.id, update);
           const updated = { ...tok, ...update };
-          broadcastToken(updated, { action: 'token-updated', token: updated });
+          broadcastToken(updated, { action: 'token-updated', token: updated, ...(ctx.concEndedNote?.(tok, update) || {}) });
           if (update.name && tok.initiativeId && ldb.getInitEntry(tok.initiativeId)) {
             ldb.updateInitEntry(tok.initiativeId, { name: update.name });
           }
@@ -895,7 +902,7 @@ export default function register(app, ctx) {
           Object.assign(update, ctx.combatFieldsFor?.(tok, update) || {});
           ldb.updateTableToken(req.params.id, update);
           const updated = { ...tok, ...update };
-          broadcastToken(updated, { action: 'token-updated', token: updated });
+          broadcastToken(updated, { action: 'token-updated', token: updated, ...(ctx.concEndedNote?.(tok, update) || {}) });
           if (tok.linkedId) {
             try {
               const char = await getCharacter(tok.linkedId);
@@ -965,6 +972,8 @@ export default function register(app, ctx) {
       ldb.deleteTableToken(req.params.id);
 
       broadcast('table', { action: 'token-removed', id: req.params.id });
+      // The next creature's turn starts as it does on Next (v416).
+      if (wasCurrentTurn && nextAfter) ctx.beginTurn?.(tok.initiativeId, nextAfter);
       if (initiativeBroadcastNeeded) broadcast('initiative', { action: 'delete' });
 
       // Undo: put the token back exactly as it was, with its initiative entry,

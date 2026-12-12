@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 15:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -326,7 +326,8 @@ export default function register(app, ctx) {
       // In combat the cast uses the caster's action, bonus action or reaction,
       // and a slot spell counts against their turn (combat.js, v395).
       if (typeof ctx.spendCastTurnUse === 'function') {
-        try { ctx.spendCastTurnUse(casterToks(), sp.cast, mode); } catch (e) { console.error('spendCastTurnUse:', e); }
+        // Quickened Spell casts it as a bonus action instead (v416).
+        try { ctx.spendCastTurnUse(casterToks(), quick ? 'bonus' : sp.cast, mode); } catch (e) { console.error('spendCastTurnUse:', e); }
       }
       // Starting Innate Sorcery takes the bonus action.
       if (innateStart && typeof ctx.spendTurnUse === 'function') {

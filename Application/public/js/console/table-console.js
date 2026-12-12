@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-15 18:31
+// Written by Irmak Hakman — 2026-12-12 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -148,7 +148,7 @@ function _consoleUpdateTurn() {
   const tok = (tokens || []).find(t => t.id === getActiveTurnTokenId());
   let name;
   if (tok) name = tokDisplayName(tok);
-  else if (entry.monsterId && !isDM()) name = String(entry.name || '').trim().split(' ').pop();
+  else if (entry.monsterId && !isDM()) name = entry.masked ? entry.name : 'Creature';
   else name = entry.name || 'Someone';
   const mine = !!tok && !isDM() && isMyToken(tok);
   el.textContent = mine ? `Your turn, ${name}` : `${name}'s turn`;

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-01 17:30
+// Written by Irmak Hakman — 2026-12-12 16:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -178,12 +178,16 @@ describe('tokDisplayName', () => {
       expect(tokDisplayName({ type: 'monster', name: 'Goblin A3', label: 'A3' })).toBe('A3');
     });
 
-    it('returns the last word of name when monster has no label', () => {
-      expect(tokDisplayName({ type: 'monster', name: 'Goblin A3', label: '' })).toBe('A3');
+    // Bug 14 (v416): the last word of the name gave away "Dragon".
+    it('shows "Creature" for a monster with no label, never part of its name', () => {
+      expect(tokDisplayName({ type: 'monster', name: 'Goblin A3', label: '' })).toBe('Creature');
+      expect(tokDisplayName({ type: 'monster', name: 'Orc Brute B1' })).toBe('Creature');
     });
 
-    it('falls back to last word when label is undefined', () => {
-      expect(tokDisplayName({ type: 'monster', name: 'Orc Brute B1' })).toBe('B1');
+    it('takes "Creature N" from the initiative row the server masked', () => {
+      const { tokDisplayName: shown } = load({ masterPw: '', initData: {
+        entries: [{ id: 'e1', name: 'Creature 2', monsterId: 'm1', masked: true }], currentId: null } });
+      expect(shown({ type: 'monster', name: 'Adult Red Dragon', initiativeId: 'e1' })).toBe('Creature 2');
     });
 
     it('returns the full name for a character', () => {
@@ -195,7 +199,7 @@ describe('tokDisplayName', () => {
     });
 
     it('handles a monster with a single-word name and no label', () => {
-      expect(tokDisplayName({ type: 'monster', name: 'Dragon' })).toBe('Dragon');
+      expect(tokDisplayName({ type: 'monster', name: 'Dragon' })).toBe('Creature');
     });
   });
 });

@@ -21,6 +21,25 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [416] — 2026-12-12 — Combat turns, concentration and monster names
+
+- **Removing the creature whose turn it is starts the next turn properly.** Deleting its
+  token or its initiative entry now does what Next does: the next creature gets its
+  action, bonus action, reaction and movement back, its condition timers are checked, and
+  its player gets the "your turn" notice.
+- **Starting combat clears movement made before the fight.**
+- **Quickened Spell uses the Bonus Action**, as its chat card says, not the Action.
+  The Cast a Spell pop-up warns about the right one too.
+- **Concentration:**
+  - dropping to 0 HP now says that concentration ended;
+  - setting temporary HP by hand (clearing what has run out) no longer asks for a save;
+  - the save DC stops at 30;
+  - with dice set to Ask, the save asks for advantage or disadvantage like other rolls.
+- **Renaming a token renames its initiative entry too.**
+- **Players never see part of a monster's real name.** A monster with no identifier shows
+  as "Creature 1", "Creature 2" and so on, instead of the last word of its name
+  ("Dragon"). The real name no longer reaches a player's browser at all.
+
 ## [415] — 2026-12-12 — Attack ranges, doubled monster names, console map screen
 
 - **Attack ranges are right on the Actions tab.** A spell attack such as Fire Bolt shows its

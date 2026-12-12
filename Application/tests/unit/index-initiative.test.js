@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-12 16:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -128,7 +128,7 @@ describe('renderInitiativeTracker — monster filtering', () => {
     const { render, listEl } = load({
       entries: [
         { id: 'e1', name: 'Aria',     roll: 18, monsterId: '' },
-        { id: 'e2', name: 'Goblin G7', roll: 12, monsterId: 'mon-1' },
+        { id: 'e2', name: 'G7', roll: 12, monsterId: 'mon-1', masked: true }, // as the server sends it to a player (v416)
       ],
       currentId: 'e1',
     });
@@ -151,14 +151,15 @@ describe('renderInitiativeTracker — monster filtering', () => {
 
 // ── monster name masking (player vs DM) ───────────────────────────────────────
 describe('renderInitiativeTracker — monster name masking', () => {
-  it('shows only the identifier (last word) of a monster, hiding the type, for players', () => {
+  it('never shows part of a monster real name to a player (bug 14, v416)', () => {
     const { render, listEl } = load({
       entries: [{ id: 'e1', name: 'Ancient Red Dragon D3', roll: 20, monsterId: 'm1' }],
       currentId: 'e1',
     });
     render();
-    expect(listEl.innerHTML).toContain('D3');
+    expect(listEl.innerHTML).toContain('Creature');
     expect(listEl.innerHTML).not.toContain('Ancient Red Dragon');
+    expect(listEl.innerHTML).not.toContain('D3');
     expect(listEl.innerHTML).not.toContain('Dragon');
   });
 
@@ -241,7 +242,7 @@ describe('renderInitiativeTracker — active turn marker', () => {
     const { render, listEl } = load({
       entries: [
         { id: 'e1', name: 'Aria',      roll: 18, monsterId: '' },
-        { id: 'e2', name: 'Goblin G9', roll: 10, monsterId: 'mon-1' },
+        { id: 'e2', name: 'G9', roll: 10, monsterId: 'mon-1', masked: true },
       ],
       currentId: 'e1',
     });

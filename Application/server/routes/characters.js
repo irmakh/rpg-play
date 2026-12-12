@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 05:42
+// Written by Irmak Hakman — 2026-12-12 15:55
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -396,7 +396,7 @@ export default function register(app, ctx) {
         // Damage taken on the sheet asks a concentrating token for its save too.
         const fields = { ...updFields, ...(ctx.combatFieldsFor?.(t, updFields) || {}) };
         ldb.updateTableToken(t.id, fields);
-        broadcast('table', { action: 'token-updated', token: { ...t, ...fields } });
+        broadcast('table', { action: 'token-updated', token: { ...t, ...fields }, ...(ctx.concEndedNote?.(t, fields) || {}) });
       }
     } catch (syncErr) { console.error('token sync:', syncErr); }
   }

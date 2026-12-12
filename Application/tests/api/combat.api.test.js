@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 16:00
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -131,8 +131,28 @@ describe('concentration', () => {
     const { app, ldb } = setup();
     ldb.updateTableToken('t-mira', { hpTemp: 5 });
     await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Bless' });
-    await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpTemp: 2 });
+    // Damage from the table sends both values, as js/lib/combat-rules.js applies it.
+    await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpCurrent: 20, hpTemp: 2 });
     expect(JSON.parse(ldb.getTableToken('t-mira').concChecks)).toEqual([{ dc: 10, damage: 3 }]);
+  });
+
+  // Bug 10 (2026-12-12): clearing expired temporary HP by hand queued a save.
+  it('asks for no save when temporary HP alone is set by hand', async () => {
+    const { app, ldb } = setup();
+    ldb.updateTableToken('t-mira', { hpTemp: 10 });
+    await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Bless' });
+    await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpTemp: 0 });
+    expect(JSON.parse(ldb.getTableToken('t-mira').concChecks || '[]')).toEqual([]);
+    expect(ldb.getTableToken('t-mira').concentration).toBe('Bless');
+  });
+
+  // Bug 11 (2026-12-12): the DC had no upper limit; the 2024 rules stop at 30.
+  it('caps the DC at 30', async () => {
+    const { app, ldb } = setup();
+    ldb.updateTableToken('t-mira', { hpCurrent: 200, hpMax: 200 });
+    await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Bless' });
+    await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpCurrent: 100 });
+    expect(JSON.parse(ldb.getTableToken('t-mira').concChecks)[0].dc).toBe(30);
   });
 
   it('ends at 0 HP', async () => {
@@ -140,6 +160,22 @@ describe('concentration', () => {
     await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Bless' });
     await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpCurrent: 0 });
     expect(ldb.getTableToken('t-mira').concentration).toBe('');
+  });
+
+  // Bug 9 (2026-12-12): dropping to 0 HP ended it without a word.
+  it('says so when 0 HP ends it, on the table and from the sheet', async () => {
+    const { app, ldb, broadcasts } = setup();
+    await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Bless' });
+    await asDM(request(app).put('/api/table/tokens/t-mira')).send({ hpCurrent: 0 });
+    expect(broadcasts.some(b => b.payload && b.payload.concEnded === 'Bless')).toBe(true);
+
+    ldb.updateTableToken('t-mira', { hpCurrent: 10 });
+    await asDM(request(app).post('/api/table/tokens/t-mira/concentration')).send({ spell: 'Shield of Faith' });
+    broadcasts.length = 0;
+    const saved = await asMira(request(app).put('/api/characters/mira')).send({ name: 'Mira', data: { name: 'Mira', hpcur: '0', hpmax: '24' } });
+    expect(saved.status).toBe(200);
+    expect(ldb.getTableToken('t-mira').concentration).toBe('');
+    expect(broadcasts.some(b => b.payload && b.payload.concEnded === 'Shield of Faith')).toBe(true);
   });
 
   it('keeps the spell on a save at or above the DC', async () => {

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:16
+// Written by Irmak Hakman — 2026-12-12 15:40
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -318,7 +318,8 @@ function _spcRenderPick() {
 function _spcTurnCost(s, opt) {
   const t = _spc && _spc.opts.turn;
   if (!t || !opt || typeof spellTurnCost !== 'function') return null;
-  const keys = spellTurnCost(s.cast, opt.mode, !!t.onTurn());
+  // Quickened Spell makes it a bonus action (v416).
+  const keys = spellTurnCost(_spc.meta && _spc.meta.has('quickened') ? 'bonus' : s.cast, opt.mode, !!t.onTurn());
   // Starting Innate Sorcery takes the bonus action too.
   if (_spc.innate && !keys.includes('bonus')) keys.push('bonus');
   return { keys, problems: turnUseProblems(t.use(), keys) };

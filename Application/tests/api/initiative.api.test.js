@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-16 14:48
+// Written by Irmak Hakman — 2026-12-12 16:45
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -651,6 +651,39 @@ describe('GET /api/initiative — before combat starts', () => {
       .send({ name: 'Ambusher', roll: 15, monsterId: 'm1' });
     await request(app).post('/api/initiative/start').set('X-Master-Password', TEST_MASTER_PW).send({});
     const anon = await request(app).get('/api/initiative');
-    expect(anon.body.entries.map(e => e.name)).toContain('Ambusher');
+    // Shown, but under "Creature N", never its real name (bug 14, v416).
+    expect(anon.body.entries).toHaveLength(1);
+    expect(anon.body.entries[0]).toMatchObject({ name: 'Creature 1', masked: true });
+  });
+});
+
+// Bug 14 (2026-12-12): players got a monster's real name and the browser showed
+// its last word ("Adult Red Dragon" as "Dragon").
+describe('monster names for players', () => {
+  async function fight() {
+    const made = makeApp();
+    const { app, ldb } = made;
+    const dm = (r) => r.set('X-Master-Password', TEST_MASTER_PW);
+    await dm(request(app).post('/api/initiative/entries')).send({ name: 'Adult Red Dragon', roll: 20, monsterId: 'm-dragon' });
+    await dm(request(app).post('/api/initiative/entries')).send({ name: 'Goblin Boss', roll: 15, monsterId: 'm-gob' });
+    await dm(request(app).post('/api/initiative/entries')).send({ name: 'Goblin G7', roll: 10, monsterId: 'm-gob' });
+    const g7 = ldb.listInitEntries().find(e => e.name === 'Goblin G7');
+    ldb.createTableToken('t-g7', { name: 'Goblin G7', type: 'monster', label: 'G7', initiativeId: g7.id });
+    await dm(request(app).post('/api/initiative/start')).send({});
+    return made;
+  }
+
+  it('gives players the identifier, or "Creature N" when there is none', async () => {
+    const { app } = await fight();
+    const res = await request(app).get('/api/initiative');
+    const names = res.body.entries.map(e => e.name);
+    expect(names).toEqual(['Creature 1', 'Creature 2', 'G7']);
+    expect(JSON.stringify(res.body)).not.toMatch(/Dragon|Goblin/);
+  });
+
+  it('still gives the DM the real names', async () => {
+    const { app } = await fight();
+    const res = await request(app).get('/api/initiative').set('X-Master-Password', TEST_MASTER_PW);
+    expect(res.body.entries.map(e => e.name)).toEqual(['Adult Red Dragon', 'Goblin Boss', 'Goblin G7']);
   });
 });

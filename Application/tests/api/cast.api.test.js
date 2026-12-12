@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 15:45
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -82,6 +82,15 @@ describe('action economy (v395)', () => {
     const res = await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 3 });
     expect(res.status).toBe(200);
     expect(spent).toEqual([{ ids: ['t-wiz'], cast: 'action', mode: 'slot' }]);
+  });
+  // Bug 8 (2026-12-12): the card said "1 Bonus Action (Quickened)" but the action was used.
+  it('Quickened Spell spends the bonus action, not the action', async () => {
+    ldb.deleteCharacter('wiz'); ldb.deleteCharacter('other');
+    seed({ class: 'Sorcerer', 'sorc-points': '3', 'sorc-used': '0', 'mm-quickened': true });
+    ldb.createTableToken('t-wiz', { name: 'Aliyr', type: 'character', linkedId: 'wiz' });
+    const res = await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 3, metamagic: ['quickened'] });
+    expect(res.status).toBe(200);
+    expect(spent).toEqual([{ ids: ['t-wiz'], cast: 'bonus', mode: 'slot' }]);
   });
   it('a refused cast spends nothing', async () => {
     await cast({ spellId: 'sp-fb', mode: 'slot', slotLevel: 1 });

@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-11 00:16
+// Written by Irmak Hakman — 2026-12-12 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -122,11 +122,13 @@ function sLogout() { ConsoleLogin.logout(); }
 // ── Small helpers ────────────────────────────────────────────────────────────
 function sEl(id) { return document.getElementById(id); }
 
-// Players never see a monster's real name, only its identifier ("G7").
-function sMonsterIdent(name) { return String(name || '').trim().split(' ').pop(); }
+// Players never see a monster's real name, only its identifier ("G7"), or
+// "Creature" for an older token that has none (v416: the last word of the
+// name gave away "Dragon").
+function sMonsterIdent() { return 'Creature'; }
 
 function sTokDisplayName(tok) {
-  if (!sIsDM() && tok.type === 'monster') return tok.label || sMonsterIdent(tok.name);
+  if (!sIsDM() && tok.type === 'monster') return tok.label || (typeof tokDisplayName === 'function' ? tokDisplayName(tok) : sMonsterIdent());
   return tok.name;
 }
 
@@ -192,7 +194,8 @@ function sInitRows(initData, tokens, viewer) {
     const showHp = !!tok && (viewer.isDM || !foe || mine);
     return {
       id: e.id,
-      name: (viewer.isDM || !foe) ? e.name : sMonsterIdent(e.name),
+      // A player: the server's masked name, else the token's identifier (v416).
+      name: (viewer.isDM || !foe) ? e.name : (e.masked ? e.name : ((tok && String(tok.label || '').trim()) || sMonsterIdent())),
       roll: e.roll,
       current: e.id === initData.currentId,
       foe,

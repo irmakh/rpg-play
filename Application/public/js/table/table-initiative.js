@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-12 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -36,7 +36,7 @@ function renderInitiativeTracker(showBadge) {
     // token (matches the access loadSideQroll() enforces on the sheet/stat block).
     const canView  = isDM() || (!!eTok && isMyToken(eTok));
     const eDisplayName = e.monsterId
-      ? (eTok ? tokDisplayName(eTok) : (() => { const p = e.name.trim().split(' '); return p[p.length - 1]; })())
+      ? (eTok ? tokDisplayName(eTok) : (e.masked || isDM() ? e.name : 'Creature'))
       : e.name;
     const nameHtml = (e.monsterId && isDM())
       ? `<span style="color:inherit;text-decoration:underline dotted;cursor:pointer" title="${esc(e.name)}" onclick="event.stopPropagation();viewInitEntry('${escJs(e.id)}');showMonsterInfoModal('${escJs(e.monsterId)}')">${esc(eDisplayName)}</span>`

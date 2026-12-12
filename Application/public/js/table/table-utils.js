@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-11-15 12:25
+// Written by Irmak Hakman — 2026-12-12 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -62,9 +62,12 @@ function initials(name) {
 function tokDisplayName(tok) {
   if (tok.type === 'monster') {
     if (tok.label) return tok.label;
-    // Fallback for older tokens without label: use last word (the auto-generated identifier)
-    const parts = String(tok.name || '').trim().split(' ');
-    return parts[parts.length - 1] || tok.name;
+    // An older token without an identifier: never part of its real name (v416).
+    // The server names its initiative row "Creature N" for players.
+    if (typeof isDM === 'function' && isDM()) return tok.name || 'Creature';
+    const e = ((typeof initData !== 'undefined' && initData && initData.entries) || [])
+      .find(x => x.masked && tok.initiativeId && x.id === tok.initiativeId);
+    return e ? e.name : 'Creature';
   }
   return tok.name;
 }

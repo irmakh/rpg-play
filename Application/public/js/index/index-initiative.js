@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:43
+// Written by Irmak Hakman — 2026-12-12 16:35
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -84,7 +84,8 @@ function renderInitiativeTracker(showBadge = false) {
     // Players must never see a monster's type — show only its identifier (the last
     // word of the name, e.g. "Goblin A" → "A"), matching the table token display.
     // DM sees the real name.
-    const displayName = (e.monsterId && !dm) ? initMonsterIdentifier(e.name) : e.name;
+    // A player's list already holds the identifier or "Creature N" (v416).
+    const displayName = (e.monsterId && !dm && !e.masked) ? 'Creature' : e.name;
     // Monster rows are DM-only to edit/remove; hide the buttons (the edit modal would
     // otherwise reveal the real monster name) for players.
     const canEdit = dm || !e.monsterId;

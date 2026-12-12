@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-11 16:00
+// Written by Irmak Hakman — 2026-12-12 15:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -36,9 +36,39 @@ export default function register(app, ctx) {
           .map(t => t.initiativeId));
         if (secret.size) entries = entries.filter(e => !secret.has(e.id));
       }
+      // Players never get a monster's real name (v416): its token's identifier,
+      // or "Creature 1", "Creature 2"… for one with none. The browser used to
+      // hide it by showing the last word, which gave away "Dragon".
+      if (!masterAuth(req)) {
+        const toks = ldb.listTableTokens();
+        entries = entries.map(e => {
+          if (!e.monsterId) return e;
+          const t = toks.find(x => x.initiativeId === e.id && String(x.label || '').trim());
+          return { ...e, name: t ? String(t.label).trim() : ctx.creatureName(e.id, all), masked: true };
+        });
+      }
       res.json({ entries, currentId });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
+
+  /**
+   * "Creature N" for a monster with no identifier. N counts the monster entries
+   * and tokens that have none, in a fixed order, so every screen numbers alike.
+   * `id` is an initiative entry id or a token id.
+   */
+  ctx.creatureName = (id, entries = ldb.listInitEntries()) => {
+    const toks = ldb.listTableTokens();
+    const labelled = new Set(toks.filter(t => t.initiativeId && String(t.label || '').trim()).map(t => t.initiativeId));
+    const ids = [];
+    for (const e of entries) if (e.monsterId && !labelled.has(e.id)) ids.push(e.id);
+    for (const t of toks) {
+      if (t.type !== 'monster' || String(t.label || '').trim()) continue;
+      if (!(t.initiativeId && ids.includes(t.initiativeId))) ids.push(t.id);
+    }
+    let i = ids.indexOf(id);
+    if (i < 0) { const t = toks.find(x => x.id === id); if (t && t.initiativeId) i = ids.indexOf(t.initiativeId); }
+    return `Creature ${i >= 0 ? i + 1 : 1}`;
+  };
 
   // POST /api/initiative/entries — add or upsert an initiative entry
   // - monsters: require DM auth
@@ -148,6 +178,8 @@ export default function register(app, ctx) {
       const rows = ldb.snapshotRows('initiative_entries', [req.params.id]);
       ldb.deleteInitEntry(req.params.id);
       if (wasCurrentTurn) ldb.setInitState(nextId || '');
+      // The next creature's turn starts as it does on Next (v416).
+      if (wasCurrentTurn && nextId) ctx.beginTurn(req.params.id, nextId);
       broadcast('initiative', { action: 'updated' });
       // Undo (v384) brings the entry back, and its turn if nobody has moved on.
       const undoInfo = registerDeleteUndo(ctx, {
@@ -172,6 +204,7 @@ export default function register(app, ctx) {
       const firstId = entries[0].id;
       ldb.setInitState(firstId);
       ctx.clearTurnUse?.();   // a fresh fight: nobody has used anything yet (v395)
+      _resetAllMovedFt();     // nor moved: movement before the fight does not count (v416)
       ctx.onTurnChange?.('', firstId);
       broadcast('initiative', { action: 'start' });
       ctx.notify?.({
@@ -213,10 +246,8 @@ export default function register(app, ctx) {
       const idx    = state?.currentId ? entries.findIndex(e => e.id === state.currentId) : -1;
       const nextId = entries[(idx + 1) % entries.length].id;
       ldb.setInitState(nextId);
-      _resetMovedFt(nextId);
-      ctx.onTurnChange?.(state?.currentId || '', nextId);
+      ctx.beginTurn(state?.currentId || '', nextId);
       broadcast('initiative', { action: 'next' });
-      notifyTurn(entries.find(e => e.id === nextId));
       res.json({ ok: true });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
@@ -302,6 +333,30 @@ export default function register(app, ctx) {
       title: "It's your turn", body: entry.name ? entry.name + ' is up.' : 'You are up in initiative.',
       data: { href: '/table.html' },
     });
+  }
+
+  /**
+   * A creature's turn begins (v416): its movement comes back, the start-of-turn
+   * steps run (action economy, condition timers, Innate Sorcery) and its player
+   * is told. Next uses it, and so does removing the creature whose turn it was
+   * (its entry here, or its token in server/routes/table.js).
+   */
+  ctx.beginTurn = (prevId, nextId) => {
+    if (!nextId) return;
+    _resetMovedFt(nextId);
+    ctx.onTurnChange?.(prevId || '', nextId);
+    notifyTurn(ldb.getInitEntry(nextId));
+  };
+
+  // Every token's movement back to 0 — a new fight.
+  function _resetAllMovedFt() {
+    try {
+      for (const t of ldb.listTableTokens()) {
+        if (!t.movedFt) continue;
+        ldb.updateTableToken(t.id, { movedFt: 0 });
+        if (typeof ctx.broadcastToken === 'function') ctx.broadcastToken(t, { action: 'token-updated', token: { ...t, movedFt: 0 } });
+      }
+    } catch {}
   }
 
   // Reset movedFt to 0 for all tokens linked to the given initiative entry

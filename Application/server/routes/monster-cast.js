@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-06 22:25
+// Written by Irmak Hakman — 2026-12-12 16:20
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -90,7 +90,8 @@ export default function register(app, ctx) {
       const cr = parseFloat(data.cr && typeof data.cr === 'object' ? data.cr.cr : data.cr) || 1;
       const info = SD.spellCastInfo(row.s, row.lib ? row.lib.data : null, castLevel, sc.casterLevel || Math.max(1, Math.round(cr)));
       const hidden = !tok.visible;
-      const sender = String(tok.label || String(tok.name || 'Monster').split(' ').pop() || 'Monster').slice(0, 40);
+      // Its identifier, never part of its real name (v416).
+      const sender = String(String(tok.label || '').trim() || (ctx.creatureName ? ctx.creatureName(tok.id) : 'Creature')).slice(0, 40);
       const entry = {
         id: genId(),
         type: 'spell',
