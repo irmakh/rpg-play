@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-12 14:04
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -36,13 +36,16 @@ function extractFunctions(src, ...names) {
   }).join('\n');
 }
 
-const FN_SRC = extractFunctions(SRC, '_actAttackRange', 'setActionFilter', 'toggleActionBox', 'actionRest');
+// The weapon range table and thrown-weapon pattern the range helpers read.
+const RANGE_CONSTS = (SRC.match(/const ACT_WEAPON_RANGES[\s\S]*?\n};\nconst ACT_THROWN_MELEE[^\n]*\n/) || [''])[0];
+const FN_SRC = RANGE_CONSTS + extractFunctions(SRC, '_actRangeFromText', '_actWeaponTableRange', '_actAttackRange', 'setActionFilter', 'toggleActionBox', 'actionRest');
 
-function load({ actions = [], items = [], filter = 'all', chips = [] } = {}) {
+function load({ actions = [], items = [], spells = [], filter = 'all', chips = [] } = {}) {
   const rollCalls = [];
   const ctx = createContext({
     actions:        actions.map(a => ({ ...a })),
     items:          items.map(i => ({ ...i })),
+    spells:         spells.map(s => ({ ...s })),
     _actionFilter:  filter,
     rollDamage:     (label, expr) => rollCalls.push({ label, expr }),
     renderActionsTab: () => {},
@@ -53,7 +56,7 @@ function load({ actions = [], items = [], filter = 'all', chips = [] } = {}) {
         return [];
       },
     },
-    parseInt, Math,
+    parseInt, Math, String, Object, RegExp,
   });
   runInContext(FN_SRC, ctx);
   return {
@@ -90,6 +93,46 @@ describe('_actAttackRange', () => {
     const r = load();
     expect(r._actAttackRange(null)).toBe('5 ft.');
     expect(r._actAttackRange(999)).toBe('5 ft.');
+  });
+
+  // Bug 1 (2026-12-12): unlinked rows always showed 5 ft. and ignored their notes.
+  it('reads the range from an unlinked row\'s own notes (Fire Bolt "120 ft cantrip")', () => {
+    const r = load();
+    expect(r._actAttackRange(null, 'Fire Bolt', '120 ft cantrip')).toBe('120 ft.');
+    expect(r._actAttackRange(null, 'Shot', 'range 80/320 feet')).toBe('80/320 ft.');
+  });
+
+  it('uses the range of a spell with the same name when the notes give none', () => {
+    const r = load({ spells: [{ name: 'Fire Bolt', range: '120 feet' }] });
+    expect(r._actAttackRange(null, 'fire bolt', '')).toBe('120 ft.');
+  });
+
+  it('knows the standard ranged weapons typed in by hand', () => {
+    const r = load();
+    expect(r._actAttackRange(null, 'Longbow', '')).toBe('150/600 ft.');
+    expect(r._actAttackRange(null, 'Heavy Crossbow', '')).toBe('100/400 ft.');
+    expect(r._actAttackRange(null, 'Hand Crossbow +1', '')).toBe('30/120 ft.');
+  });
+
+  it('gives a linked ranged weapon its distance, not 5 ft. or "ranged"', () => {
+    const r = load({ items: [
+      { id: 1, name: 'Longbow', weaponProperties: ['Range'] },
+      { id: 2, name: 'Shortbow', weaponProperties: ['Ammunition', 'Two-Handed'] },
+      { id: 3, name: 'Dagger', weaponProperties: ['Finesse', 'Light', 'Thrown'] },
+    ] });
+    expect(r._actAttackRange(1, 'Longbow', '')).toBe('150/600 ft.');
+    expect(r._actAttackRange(2, 'Shortbow', '')).toBe('80/320 ft.');
+    expect(r._actAttackRange(3, 'Dagger', '')).toBe('5 ft. or 20/60 ft.');
+  });
+
+  it('shows 5 ft. for a "Range" weapon only when nothing else is known — as "ranged"', () => {
+    const r = load({ items: [{ id: 1, name: 'Odd Thing', weaponProperties: ['Range'] }] });
+    expect(r._actAttackRange(1, 'Odd Thing', '')).toBe('ranged');
+  });
+
+  it('does not take a plain melee weapon for a thrown one', () => {
+    const r = load({ items: [{ id: 1, name: 'Longsword', weaponProperties: ['Versatile'] }] });
+    expect(r._actAttackRange(1, 'Longsword', '')).toBe('5 ft.');
   });
 });
 

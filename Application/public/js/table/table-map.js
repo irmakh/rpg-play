@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:16
+// Written by Irmak Hakman — 2026-12-12 14:52
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1297,7 +1297,7 @@ overlayCanvas.addEventListener('mousedown', e => {
   } else if (currentTool === 'multi') {
     multiSelectState = { x1: pos.x, y1: pos.y };
   } else if (currentTool === 'note') {
-    onNoteToolDown(e, pos);
+    if (typeof onNoteToolDown === 'function') onNoteToolDown(e, pos);
   }
 });
 

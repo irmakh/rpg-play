@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-12 14:25
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -1660,7 +1660,7 @@ function pmConfirmToken() {
     const portrait = pmPortraitDataUrl || mon.data?.portrait || null;
     const portraitThumb = pmPortraitDataUrl ? null : (mon.data?.portraitThumb || null);
     config = {
-      id: genId(), name: unique ? mon.name : `${mon.name} ${identifier}`, label: identifier,
+      id: genId(), name: unique ? mon.name : monsterTokenName(mon.name, identifier), label: identifier,
       type: 'monster', linkedId: mon.id,
       hpCurrent: hp, hpMax: hp, speed: spd, ac, visibleToPlayers,
       color: document.getElementById('pm-tok-color')?.value || '#cc3333',

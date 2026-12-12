@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:22
+// Written by Irmak Hakman — 2026-12-12 14:52
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -211,7 +211,7 @@ function startSSE() {
       }
     },
     notification: (d) => { typeof handleNotification === 'function' && handleNotification(d); },
-    sound: (d) => { handleSoundEvent(d); },
+    sound: (d) => { if (typeof handleSoundEvent === 'function') handleSoundEvent(d); },
     // DM rolled/set weather or moved the campaign date — refresh the toolbar widget.
     handouts: () => {
       // Covers hand-out, outcome confirmation and recall alike; the server

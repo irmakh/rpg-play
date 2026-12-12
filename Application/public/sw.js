@@ -1,8 +1,8 @@
-// Written by Irmak Hakman — 2026-12-12 05:42
+// Written by Irmak Hakman — 2026-12-12 15:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
-const CACHE = 'rpg-v414';
+const CACHE = 'rpg-v415';
 
 const STATIC = [
   // Core pages
@@ -114,6 +114,7 @@ const STATIC = [
   '/js/table/table-chat.js',
   '/js/table/table-monsters.js',
   '/js/lib/monster-attack.js',
+  '/js/lib/monster-name.js',
   '/js/table/table-details.js',
   '/js/table/table-panel.js',
   '/js/table/table-hppanel.js',

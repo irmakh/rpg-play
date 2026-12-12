@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-12 14:04
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -14,13 +14,54 @@
 const ACT_CAT_LABEL = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction', other: 'Other' };
 
 // ── Data readers ────────────────────────────────────────────────────────────────
-function _actAttackRange(itemId) {
-  if (itemId != null) {
-    const it = (typeof items !== 'undefined' ? items : []).find(i => i.id === itemId);
-    const p = (it && it.weaponProperties) || [];
-    if (p.includes('Reach'))                                return '10 ft.';
-    if (p.includes('Ammunition') || p.includes('Thrown'))  return 'ranged';
+// Normal/long range of the standard ranged and thrown weapons, by name.
+const ACT_WEAPON_RANGES = {
+  'hand crossbow': '30/120', 'heavy crossbow': '100/400', 'light crossbow': '80/320',
+  'crossbow': '80/320', 'longbow': '150/600', 'shortbow': '80/320', 'sling': '30/120',
+  'blowgun': '25/100', 'dart': '20/60', 'dagger': '20/60', 'handaxe': '20/60',
+  'javelin': '30/120', 'light hammer': '20/60', 'spear': '20/60', 'trident': '20/60',
+  'net': '5/15', 'musket': '40/120', 'pistol': '30/90',
+};
+const ACT_THROWN_MELEE = /\b(dagger|handaxe|javelin|light hammer|spear|trident)s?\b/;
+
+// A distance written in free text: "120 ft cantrip", "range 150/600", "30 feet".
+function _actRangeFromText(text) {
+  const m = /(\d+)\s*(?:\/\s*(\d+))?\s*(?:ft\b|ft\.|feet|foot|')/i.exec(String(text || ''));
+  return m ? (m[2] ? `${m[1]}/${m[2]} ft.` : `${m[1]} ft.`) : '';
+}
+
+// Range of a standard weapon whose name appears in the attack's name (longest match first).
+function _actWeaponTableRange(name) {
+  const n = String(name || '').toLowerCase();
+  const key = Object.keys(ACT_WEAPON_RANGES).sort((a, b) => b.length - a.length)
+    .find(k => new RegExp(`\\b${k}s?\\b`).test(n));
+  return key ? ACT_WEAPON_RANGES[key] : '';
+}
+
+// An attack row's range: its own notes, then a spell of the same name, then the
+// linked item's notes, then the standard weapon table, then the weapon's properties.
+function _actAttackRange(itemId, name, notes) {
+  const fromNotes = _actRangeFromText(notes);
+  if (fromNotes) return fromNotes;
+  const key = String(name || '').trim().toLowerCase();
+  if (key) {
+    const sp = (typeof spells !== 'undefined' ? spells : []).find(s => String(s.name || '').trim().toLowerCase() === key);
+    if (sp && sp.range) return _actRangeFromText(sp.range) || String(sp.range);
   }
+  const it = itemId != null ? (typeof items !== 'undefined' ? items : []).find(i => i.id === itemId) : null;
+  const p = (it && it.weaponProperties) || [];
+  const fromItem = it ? _actRangeFromText(it.notes) : '';
+  if (fromItem) return fromItem;
+  const wname = (it && it.name) || name;
+  const table = _actWeaponTableRange(wname);
+  const ranged = p.includes('Ammunition') || p.includes('Range');
+  if (table) {
+    // A thrown melee weapon (dagger, spear…) is used in melee or thrown at range.
+    const thrownMelee = !ranged && (p.includes('Thrown') || ACT_THROWN_MELEE.test(String(wname).toLowerCase()));
+    return thrownMelee ? `${p.includes('Reach') ? 10 : 5} ft. or ${table} ft.` : `${table} ft.`;
+  }
+  if (p.includes('Reach')) return '10 ft.';
+  if (ranged || p.includes('Thrown')) return 'ranged';
   return '5 ft.';
 }
 
@@ -31,12 +72,13 @@ function _actCollectAttacks() {
     if (inp.length < 3) return;
     const name = (inp[0].value || '').trim();
     if (!name) return;
+    const notes = inp[3]?.value || '';
     rows.push({
       name,
       atk: inp[1]?.value || '+0',
       dmg: inp[2]?.value || '',
-      notes: inp[3]?.value || '',
-      range: _actAttackRange(tr.dataset.itemId ? parseInt(tr.dataset.itemId) : null)
+      notes,
+      range: _actAttackRange(tr.dataset.itemId ? parseInt(tr.dataset.itemId) : null, name, notes)
     });
   });
   return rows;

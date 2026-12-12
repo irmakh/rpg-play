@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-12 14:25
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -264,7 +264,7 @@ async function submitAddToken() {
       identifier = letters[Math.floor(Math.random() * letters.length)]
                  + (Math.floor(Math.random() * 9) + 1);
     }
-    const name = unique ? baseName : `${baseName} ${identifier}`;
+    const name = unique ? baseName : monsterTokenName(baseName, identifier);
     const mData = mon?.data || {};
     const hp = mData.hp?.average || mData.hp || 10;
     const spd = mData.speed?.walk || (typeof mData.speed === 'string' ? parseInt(mData.speed) : null) || 30;

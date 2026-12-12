@@ -21,6 +21,21 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [415] — 2026-12-12 — Attack ranges, doubled monster names, console map screen
+
+- **Attack ranges are right on the Actions tab.** A spell attack such as Fire Bolt shows its
+  own range (120 ft.) instead of 5 ft. A bow or crossbow shows its distance (Longbow
+  150/600 ft.), and a dagger or spear shows "5 ft. or 20/60 ft.". The range comes from the
+  row's notes, a spell of the same name, or the standard weapon list.
+- **A monster's name no longer repeats its identifier.** "Captain Rhessa Vorn" with the
+  identifier "Vorn" stays "Captain Rhessa Vorn", on the table and in Map Prep. Names already
+  saved as "… Vorn Vorn" on the map, in initiative and on prepared maps are put right
+  when the campaign opens.
+- **The console map screen loads with map items and drawings on it.** A visible door or
+  other map item stopped the screen before tokens, drawings and live updates appeared, and
+  lines, circles and areas never showed. Rolls and music on that screen no longer fail
+  either.
+
 ## [414] — 2026-12-12 — DM page as a session overview, one Menu on phones
 
 - **The DM page starts with what needs you**: the running combat and whose turn it is, the

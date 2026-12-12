@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-08 16:35
+// Written by Irmak Hakman — 2026-12-12 14:30
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -12,6 +12,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
 import { normKey } from '../lib/feature-match.js';
+import { undoubleMonsterName } from '../lib/monster-name-node.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = path.dirname(__filename);
@@ -471,6 +472,44 @@ db.prepare("INSERT OR IGNORE INTO calendar_state (id, fr_year, fr_month, fr_day,
   console.log(`[treasury] migrated ${lootRows.length} loot + ${shopRows.length} shop items`);
 })();
 foldShopSaleTags();
+
+// ── Doubled monster names (v415) ──────────────────────────────────────────────
+// Before v415 a monster whose name already ended with its identifier was named
+// "Captain Rhessa Vorn Vorn". Put such names right on table tokens, their
+// initiative entries and the tokens placed on prepared maps. Safe to run on
+// every open: a name that is right already comes back unchanged.
+(function undoubleMonsterNames() {
+  try {
+    const toks = db.prepare("SELECT id, name, label, initiativeId FROM table_tokens WHERE type = 'monster' AND label != ''").all();
+    const setTok = db.prepare('UPDATE table_tokens SET name = ? WHERE id = ?');
+    const getEntry = db.prepare('SELECT name FROM initiative_entries WHERE id = ?');
+    const setEntry = db.prepare('UPDATE initiative_entries SET name = ? WHERE id = ?');
+    const maps = db.prepare('SELECT id, preparedTokens FROM prepared_maps').all();
+    const setMap = db.prepare('UPDATE prepared_maps SET preparedTokens = ? WHERE id = ?');
+    db.transaction(() => {
+      for (const t of toks) {
+        const fixed = undoubleMonsterName(t.name, t.label);
+        if (fixed !== t.name) setTok.run(fixed, t.id);
+        const e = t.initiativeId ? getEntry.get(t.initiativeId) : null;
+        if (e) {
+          const fe = undoubleMonsterName(e.name, t.label);
+          if (fe !== e.name) setEntry.run(fe, t.initiativeId);
+        }
+      }
+      for (const m of maps) {
+        let list; try { list = JSON.parse(m.preparedTokens || '[]'); } catch { continue; }
+        if (!Array.isArray(list)) continue;
+        let changed = false;
+        for (const t of list) {
+          if (!t || t.type !== 'monster' || !t.label) continue;
+          const fixed = undoubleMonsterName(t.name, t.label);
+          if (fixed !== t.name) { t.name = fixed; changed = true; }
+        }
+        if (changed) setMap.run(JSON.stringify(list), m.id);
+      }
+    })();
+  } catch (e) { console.warn('[monster names] clean-up skipped:', e.message); }
+})();
 
 // ── Characters ────────────────────────────────────────────────────────────────
 function listCharacters() {
