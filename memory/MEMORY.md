@@ -165,7 +165,8 @@
 - v375 (waiting-screen caption readable, card under image on phones) and v376 (DM map notes translatable) released 2026-12-03: production serving v376, repo at c497c47. Nothing pending.
 - 2026-12-04: UX plan releases A-E all done and live; production on v391 (commit ecad1dc). Undo rule: keep confirm() everywhere, undo is a separate sticky toast (10 min server window).
 - 2026-12-06: v392-v399 released and uploaded (commit 026722d): UA spells, crowded-map token names, action economy per turn (public/js/lib/turn-use.js shared with server via lib/turn-use-node.js; table_tokens.turnUse), compact turn banner, auto-select turn token pref, 10 s notifications, legendary actions. User must restart production once; prod .env needs BOOK_UA_URL. Shell lesson: backslashes inside python heredocs from Git Bash get mangled - use the Edit tool for JS containing \n or quotes.
+- ANDROID SIGNING KEYS ARE DEBUG ONLY (user, 2026-12-13; supersedes the 2026-10-15 'never regenerate' note): the console app has not been released anywhere yet, so the existing key need not be preserved. A device with the old build must uninstall it before installing one signed with a new key.
 ---
 
-*Last updated: 2026-12-11*
+*Last updated: 2026-12-13*
 *This file is the source of truth for persistent facts. Edit directly to update.*
