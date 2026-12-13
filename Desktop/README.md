@@ -44,6 +44,26 @@ npm run pack       # unpacked folder only, for a quick check
 Both artifacts are x64. The app is unsigned, so SmartScreen will warn on first
 run of the installer.
 
+## Building for Linux
+
+```bash
+npm run build:linux   # AppImage, into Desktop/dist/
+npm run pack:linux    # unpacked folder only, for a quick check
+```
+
+Build it on Linux. The result is one x64 file,
+`dist/RPG-Table-<version>-linux-x86_64.AppImage`, which needs FUSE 2 to run
+(`fuse2` on Arch). Some file managers have no app set for AppImage files; start
+it from a terminal or a launcher entry instead.
+
+The Linux build uses `normal` compression on purpose. With the `maximum` the
+Windows build uses, the AppImage took over a minute to show a window; with
+`normal` it takes about 1.5 seconds and is 24 MB larger.
+
+`desktopName` in `package.json` is the window's app id on Linux. A hand-made
+launcher entry should be called `rpg-table-desktop.desktop` and have
+`StartupWMClass=rpg-table-desktop`, so the window gets the right icon.
+
 ---
 
 ## First run

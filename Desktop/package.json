@@ -7,11 +7,14 @@
   "license": "SEE LICENSE IN ../LICENSE",
   "private": true,
   "main": "src/main/main.js",
+  "desktopName": "rpg-table-desktop.desktop",
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
     "pack": "electron-builder --win --dir",
     "build": "electron-builder --win",
+    "pack:linux": "electron-builder --linux --dir",
+    "build:linux": "electron-builder --linux",
     "test:e2e": "electron test/e2e-window-reuse.js"
   },
   "devDependencies": {
@@ -38,6 +41,16 @@
       "target": [
         { "target": "nsis", "arch": ["x64"] },
         { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "category": "Game",
+      "syncDesktopName": true,
+      "compression": "normal",
+      "artifactName": "RPG-Table-${version}-linux-${arch}.${ext}",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] }
       ]
     },
     "nsis": {
