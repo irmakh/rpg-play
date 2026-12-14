@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 14:52
+// Written by Irmak Hakman — 2026-12-14 19:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -285,6 +285,21 @@ function _dismissMapCtxMenu() {
   if (_mapCtxMenu) { _mapCtxMenu.remove(); _mapCtxMenu = null; }
 }
 
+/**
+ * Where a map menu of size w x h goes for a click at cx, cy: right of the
+ * click, pushed back inside the screen. With `flip` (a note, which can be wide)
+ * it goes to the left of the click when only that side has room, so it does not
+ * cover what was clicked.
+ */
+function mapMenuPos(cx, cy, w, h, vw, vh, flip) {
+  const right = cx + 8, left = cx - 8 - w;
+  const x = flip && right + w > vw - 8 && left >= 8 ? left : right;
+  return {
+    left: Math.max(8, Math.min(x, vw - w - 8)),
+    top:  Math.max(8, Math.min(cy - 10, vh - h - 8)),
+  };
+}
+
 function _showMapCtxMenu(cx, cy, html) {
   _dismissMapCtxMenu();
   const div = document.createElement('div');
@@ -296,9 +311,15 @@ function _showMapCtxMenu(cx, cy, html) {
   div.innerHTML = html;
   document.body.appendChild(div);
   _mapCtxMenu = div;
-  const w = div.offsetWidth || 160, h = div.offsetHeight || 90;
-  div.style.left = Math.min(cx + 8, window.innerWidth - w - 8) + 'px';
-  div.style.top  = Math.min(cy - 10, window.innerHeight - h - 8) + 'px';
+  const hasNote = typeof fitNoteMenu === 'function' && fitNoteMenu(div);
+  const place = () => {
+    const p = mapMenuPos(cx, cy, div.offsetWidth || 160, div.offsetHeight || 90, window.innerWidth, window.innerHeight, hasNote);
+    div.style.left = p.left + 'px';
+    div.style.top  = p.top + 'px';
+  };
+  place();
+  // A note grows when its translation arrives; keep it on the screen then too.
+  if (hasNote && window.ResizeObserver) new ResizeObserver(place).observe(div);
   const dismiss = e => { if (!div.contains(e.target)) { _dismissMapCtxMenu(); document.removeEventListener('pointerdown', dismiss, true); } };
   setTimeout(() => document.addEventListener('pointerdown', dismiss, true), 10);
 }

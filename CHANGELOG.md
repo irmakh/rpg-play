@@ -21,6 +21,17 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [419] — 2026-12-14 — DM notes are easier to read
+
+- **A DM note on the map opens as large as its text needs.** It used to be a small box
+  that showed about ten lines. Now a long note gets a wider and taller window with bigger
+  text, and a short one stays small. It takes less than half the width of the screen,
+  always stays inside it, and opens beside the pin. Only very long notes still scroll,
+  and Edit and Delete stay in view.
+- **The note editor grows with the text** too, and is wider for a long note.
+
+---
+
 ## Server update — 2026-12-14 — Map pictures stay, monster import returns ids *(no frontend bump)*
 
 - **Map pictures no longer disappear.** Only the 50 newest chat pictures and sounds are

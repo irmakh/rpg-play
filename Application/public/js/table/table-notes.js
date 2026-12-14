@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:16
+// Written by Irmak Hakman — 2026-12-14 19:42
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -147,6 +147,36 @@ function _mctxNoteBody(n) {
     + `</div>`;
 }
 
+/**
+ * The widths a note may take in the map menu, narrowest first. Never more than
+ * just under half of a wide screen, so the map stays in view; on a phone there
+ * is one width, the screen's.
+ */
+function noteMenuWidths(vw, fs) {
+  if (vw <= 760) return [vw - 16];
+  const max = Math.round(vw * 0.46);
+  return [...new Set([300, 400, 500, 600, 700].map(w => Math.min(Math.round(w * (fs || 1)), max)))];
+}
+
+/** The template's text size (--fs), as a number. */
+function _noteFs(el) { return parseFloat(getComputedStyle(el).getPropertyValue('--fs')) || 1; }
+
+/**
+ * Size a map menu by the notes in it: the narrowest width that shows them in
+ * under half the screen's height, else the widest. table.css caps the height,
+ * and only a note longer than that scrolls. Returns whether there is a note.
+ */
+function fitNoteMenu(menu) {
+  const texts = [...menu.querySelectorAll('.mctx-note-text')];
+  if (!texts.length) return false;
+  menu.classList.add('mctx-note');
+  for (const w of noteMenuWidths(window.innerWidth, _noteFs(menu))) {
+    menu.style.maxWidth = w + 'px';
+    if (texts.reduce((sum, t) => sum + t.scrollHeight, 0) <= window.innerHeight * 0.45) break;
+  }
+  return true;
+}
+
 /** Map-menu layers for the notes under a canvas point, topmost first. */
 function noteLayersAt(px, py) {
   if (!isDM()) return [];
@@ -191,8 +221,25 @@ function _noteEditorEl() {
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveMapNote(); }
     else if (e.key === 'Enter' && e.target.id === 'map-note-title') { e.preventDefault(); document.getElementById('map-note-text').focus(); }
   }, true);
+  el.querySelector('#map-note-text').addEventListener('input', _fitNoteEditor);
   document.body.appendChild(el);
   return el;
+}
+
+/** Height for the editor's text box: its content, within what the screen leaves free. */
+function noteEditorHeight(contentPx, vh, fs) {
+  const f = fs || 1;
+  return Math.round(Math.max(110 * f, Math.min(contentPx, vh * 0.58, vh - 300 * f)));
+}
+
+/** Size the editor by its text: wider for a long note, as tall as the text needs. */
+function _fitNoteEditor() {
+  const ta = document.getElementById('map-note-text');
+  ta.closest('.map-note-box').classList.toggle('long', ta.value.length > 400);
+  const at = ta.scrollTop;
+  ta.style.height = 'auto';
+  ta.style.height = noteEditorHeight(ta.scrollHeight + 2, window.innerHeight, _noteFs(ta)) + 'px';
+  ta.scrollTop = at;
 }
 
 /** Open the editor for an existing note (id) or a new one at cell `at`. */
@@ -208,6 +255,7 @@ function openMapNoteEditor(id, at) {
   document.getElementById('map-note-text').value = n ? (n.text || '') : '';
   document.getElementById('map-note-del').style.display = n ? '' : 'none';
   el.style.display = 'flex';
+  _fitNoteEditor();
   setTimeout(() => document.getElementById(n && n.title ? 'map-note-text' : 'map-note-title')?.focus(), 0);
 }
 
