@@ -1,8 +1,8 @@
-// Written by Irmak Hakman — 2026-12-14 19:42
+// Written by Irmak Hakman — 2026-12-15 00:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
-const CACHE = 'rpg-v419';
+const CACHE = 'rpg-v423';
 
 const STATIC = [
   // Core pages
@@ -83,6 +83,7 @@ const STATIC = [
   '/js/lib/lookup-card.js',
   '/js/lib/feature-info.js',
   '/js/lib/music-sync.js',
+  '/js/lib/youtube-player.js',
   '/js/lib/page-music.js',
   '/js/lib/dice-engine.js',
   '/js/lib/lightbox.js',

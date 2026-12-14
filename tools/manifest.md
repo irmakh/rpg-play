@@ -405,3 +405,8 @@ must leave array rows alone (see `action-rest` in `routes/characters.js`).
 - **`lib/summon.js`** — `SUMMON_RULES` holds the SRD summon spells; `applyLocalSummons(cfg)` adds the server's own (`summons.json`), `resetSummonRules()` goes back to the SRD set
 - **`public/js/lib/fr_calendar.js`** — generic built-in calendar; takes `window.RPG_LOCAL.calendar` when the server sends one. `frYearLabel`, `frMonthTitle`, `frWeekLabels`, `frFillCalendarControls` (fills `select[data-cal]` / `[data-cal="era"]`)
 - Tests: `tests/unit/local-content.test.js`, the calendar cases in `tests/unit/calendar-list.test.js`, the config cases in `tests/unit/summon.test.js`, the no-source cases in `tests/api/spells.api.test.js`
+
+## Application — YouTube music, queue and song requests (v423)
+- `Application/lib/youtube.js` — `youtubeId(link)`, `youtubeUrl(id)`, `youtubeLookup(id)` (title, or why it cannot be used). A YouTube track is a `sound_files` row with the plain watch address in `url` and `mime_type` `video/youtube`
+- `Application/public/js/lib/youtube-player.js` — `musicSink(audio)` stands in for a page's `<audio>` and plays YouTube links in YouTube's player; `musicBoxInit(page)` is the floating player (drag, position, DM controls); `musicAskOpen()` sends a song
+- `server/routes/sound.js` — `POST /api/sounds/youtube`, queue `GET/POST/DELETE /api/sound/queue` (+ `/order`, `/:id`), requests `POST/GET /api/sound/requests` and `POST /api/sound/requests/:id { approve, queue }`, control actions `resume` and `ended` (the server picks what follows: queue, then playlist). Queue and requests live in memory

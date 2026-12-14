@@ -1,4 +1,4 @@
-/* Written by Irmak Hakman — 2026-12-12 05:11 */
+/* Written by Irmak Hakman — 2026-12-15 00:22 */
 /* Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) */
 
 /* ════════════════════════════════════════════════════════════
@@ -302,11 +302,7 @@ body[data-theme="modern"] .chat-input {
 body[data-theme="modern"] .chat-send-btn,
 body[data-theme="modern"] #chat-img-label { border-radius: calc(16px*var(--fs, 1)) }
 
-/* ── Now-playing & draw toolbars ── */
-body[data-theme="modern"] #now-playing-bar {
-  background: var(--ink);
-  border-bottom: 1px solid var(--wash);
-}
+/* ── Draw toolbar ── */
 body[data-theme="modern"] #draw-toolbar {
   background: var(--ink);
   border-bottom: 1px solid var(--wash);

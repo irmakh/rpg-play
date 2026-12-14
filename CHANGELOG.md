@@ -21,6 +21,24 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## [423] — 2026-12-15 — YouTube music, a queue, and songs from the players
+
+- **YouTube links in playlists.** In the Music Library, **+ YouTube** adds a link as a track. It plays in YouTube's own
+  player for everyone at the table, and the DM's controls and scenes work on it as on an uploaded track. Each device
+  taps **Tap to turn on music** once. A video that other sites may not play is refused when it is added.
+- **One small music player that floats.** It takes the place of the bar at the top of the table, for uploaded tracks too,
+  and shows on every page while a video plays. Drag it by its title line to where it is not in the way; each device
+  remembers the place. It has the position, the volume of this device and, for the DM, pause, stop and next for everyone.
+  The DM can also tap the video to pause it for everyone.
+- **A queue.** **+ Queue** on a track in the music window plays it after the current one, and **Up next** there is the
+  list: reorder, remove, clear, or add a YouTube link. After the queue the playlist goes on.
+- **A finished track is followed by the next one.** With **No Loop** the music used to stop after one track; now it
+  plays to the end of the playlist.
+- **Players can send a song.** They send a YouTube link from the table, the music player or their sheet. The DM gets a
+  notification and picks **Play now**, **Queue** or **No**; nothing plays before that.
+
+---
+
 ## [419] — 2026-12-14 — DM notes are easier to read
 
 - **A DM note on the map opens as large as its text needs.** It used to be a small box

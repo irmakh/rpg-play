@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:01
+// Written by Irmak Hakman — 2026-12-15 00:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -223,6 +223,7 @@ function phoneRenderMore() {
     </div>` : ''}
     <div class="ph-lab">Table</div>
     <div class="ph-grid">
+      ${!dm && typeof musicAskOpen === 'function' ? gi('i-music', 'Send a song', "phoneMoreRun('musicAskOpen')") : ''}
       ${typeof openPalette === 'function' ? gi('i-search', 'Search', "phoneMoreRun('openPalette')") : ''}
       ${typeof openPrefs === 'function' ? gi('i-gear', 'Settings', "phoneMoreRun('openPrefs')") : ''}
       ${gi('i-exit', 'Log out', "phoneMoreRun('logout')")}

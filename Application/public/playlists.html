@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-12 04:22 -->
+<!-- Written by Irmak Hakman — 2026-12-15 00:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en" class="lamplit app-page">
 <head>
@@ -48,6 +48,9 @@
 #lib-controls{flex-shrink:0;display:flex;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));border-bottom:1px solid var(--rule);flex-wrap:wrap}
 #lib-controls input[type=text]{flex:1;min-width:calc(90px*var(--fs, 1));width:auto}
 #lib-controls select{width:auto;font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1));flex-shrink:0}
+#yt-add{flex-shrink:0;display:flex;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));border-bottom:1px solid var(--rule)}
+#yt-add[hidden]{display:none}
+#yt-add input{flex:1;min-width:0;width:auto}
 #lib-bulk{flex-shrink:0;display:none;align-items:center;gap:calc(5px*var(--fs, 1));padding:calc(6px*var(--fs, 1)) calc(8px*var(--fs, 1));background:var(--wash);border-bottom:1px solid var(--rule-hi);font-size:calc(12px * var(--fs, 1));flex-wrap:wrap}
 #lib-bulk select{width:auto;flex:1;min-width:calc(80px*var(--fs, 1));font-size:calc(12px * var(--fs, 1));padding:calc(3px*var(--fs, 1)) calc(4px*var(--fs, 1))}
 
@@ -178,8 +181,13 @@
       <div class="sb-hdr">
         <span>Sound Library</span>
         <span class="sb-hdr-meta" id="lib-count"></span>
+        <button class="btn sm" onclick="el('yt-add').hidden=!el('yt-add').hidden;if(!el('yt-add').hidden)el('yt-url').focus()" title="Add a YouTube link as a track">+ YouTube</button>
         <button class="btn sm" onclick="openUploadModal()"><svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg> Upload</button>
       </div>
+      <form id="yt-add" hidden onsubmit="event.preventDefault();addYoutube()">
+        <input aria-label="YouTube link" type="text" id="yt-url" placeholder="Paste a YouTube link…" autocomplete="off">
+        <button class="btn sm primary" id="yt-btn">Add</button>
+      </form>
       <div id="lib-controls">
         <input aria-label="Search sounds" type="text" id="lib-search" placeholder="Search…" oninput="renderLibrary()">
         <select id="lib-sort" onchange="renderLibrary()" title="Sort">
@@ -280,6 +288,7 @@
 <script src="/js/lib/icons.js"></script>
 <script src="/js/lib/realtime.js"></script>
 <script src="/js/lib/music-sync.js"></script>
+<script src="/js/lib/youtube-player.js"></script>
 <script src="/js/lib/page-music.js"></script>
 <script src="/js/lib/notifications.js"></script>
 <script src="/js/lib/dm-nav.js" defer></script>
@@ -364,7 +373,7 @@ try { durations = JSON.parse(localStorage.getItem('plSoundDur') || '{}'); } catc
 const _durQueue = [];
 let _durActive = 0;
 function queueDurations() {
-  sounds.forEach(s => { if (durations[s.id] == null && !_durQueue.includes(s.id)) _durQueue.push(s.id); });
+  sounds.forEach(s => { if (!ytmVideoId(s.url) && durations[s.id] == null && !_durQueue.includes(s.id)) _durQueue.push(s.id); });
   pumpDurations();
 }
 function pumpDurations() {
@@ -693,6 +702,24 @@ function renderLibrary() {
 }
 function updateLibHeader() {
   el('lib-count').textContent = sounds.length + totalDurLabel(sounds.map(s => s.id));
+}
+
+// A YouTube link as a track; into the open playlist too, when there is one.
+async function addYoutube() {
+  const url = el('yt-url').value.trim();
+  if (!url) return;
+  el('yt-btn').disabled = true;
+  try {
+    const r = await fetch('/api/sounds/youtube', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ url }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { showStatus(d.error || 'Could not add the link', true); return; }
+    el('yt-url').value = '';
+    await loadAll();
+    const pl = playlists.find(p => p.id === selectedPlId);
+    if (pl && !plSoundIds(pl).includes(d.id)) await addSoundsToPl(pl.id, [d.id]);
+    showStatus((d.existing ? 'Already in the library: ' : 'Added: ') + d.name);
+  } catch { showStatus('Could not add the link', true); }
+  finally { el('yt-btn').disabled = false; }
 }
 
 // Multi-select + bulk add

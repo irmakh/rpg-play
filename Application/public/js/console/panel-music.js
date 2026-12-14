@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-10-11 00:19
+// Written by Irmak Hakman — 2026-12-15 00:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -131,6 +131,8 @@ function sMusicPosition() {
 function sMusicPlayPause() {
   if (sEl('s-music-play-btn')?.textContent === 'Pause') {
     musicSendControl({ action: 'pause', position: sMusicPosition() });
+  } else if (_musicCurrentName) {
+    musicSendControl({ action: 'resume', position: sMusicPosition() });
   } else if (_sMusicPlaylistId) {
     musicSendControl({ action: 'play', playlistId: _sMusicPlaylistId, trackIndex: _sMusicTrackIdx ?? 0, position: sMusicPosition() });
   } else {

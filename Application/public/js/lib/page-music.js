@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-12 04:19
+// Written by Irmak Hakman — 2026-12-15 00:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -84,6 +84,7 @@ function pgmLoad(url, position) {
   if (a.src !== full) {
     if (position > 0) a.addEventListener('loadedmetadata', () => { a.currentTime = position; }, { once: true });
     a.src = url;
+    a.trackName = pgm.name;
   } else if (typeof position === 'number' && Math.abs(a.currentTime - position) > 1) {
     a.currentTime = position;
   }
@@ -120,6 +121,7 @@ function pgmResume() {
 function pgmOnSound(d) {
   if (!d) return;
   const a = pgm.audio;
+  if (d.action === 'requests') { if (typeof musicAskedLoad === 'function') musicAskedLoad(); return; }
   if (d.action === 'play') {
     pgm.name = d.name; pgm.url = d.url || pgm.url; pgm.playing = true;
     if (pgm.owning && a) { pgmLoad(d.url, d.position || 0); pgmPlay(); }
@@ -144,11 +146,8 @@ function pgmApplyLoop() {
   const a = pgm.audio;
   if (!a) return;
   a.loop = pgm.loopMode === 'track';
-  a.onended = (pgmIsDm() && pgm.owning)
-    ? (pgm.loopMode === 'playlist' ? () => pgmControl({ action: 'next' })
-     : pgm.loopMode === 'none'     ? () => pgmControl({ action: 'stop' })
-     : null)
-    : null;
+  a.onended = pgmIsDm() && pgm.owning
+    && pgm.loopMode !== 'track' ? () => pgmControl({ action: 'ended', url: a.src }) : null;
 }
 function pgmControl(body) {
   const token = pgmDmToken();
@@ -169,7 +168,16 @@ function pgmEsc(s) {
 function pgmRenderChip() {
   const chip = pgm.chip;
   if (!chip) return;
-  if (!pgm.name) { chip.hidden = true; pgmClosePop(); return; }
+  if (!pgm.name) {
+    // Nothing playing: a player keeps a small button to send the DM a song.
+    chip.hidden = pgmIsDm() || typeof musicAskOpen !== 'function';
+    if (chip.hidden) { pgmClosePop(); return; }
+    chip.classList.toggle('pgm-blocked', false);
+    chip.innerHTML = pgmIcon('music');
+    chip.title = 'Send the DM a song';
+    chip.setAttribute('aria-label', chip.title);
+    return;
+  }
   chip.hidden = false;
   const muted = pgmVolume() === 0;
   const elsewhere = pgm.playing && !pgm.owning;
@@ -185,6 +193,7 @@ function pgmRenderChip() {
 function pgmChipClick(e) {
   e.preventDefault(); e.stopPropagation();
   if (pgm.blocked && pgm.playing) { pgmResume(); return; }
+  if (!pgm.name) { musicAskOpen(); return; }
   if (pgm.pop && !pgm.pop.hidden) pgmClosePop(); else pgmOpenPop();
 }
 
@@ -218,6 +227,7 @@ function pgmRenderPop() {
       <input type="range" id="pgm-vol" min="0" max="100" value="${v}" oninput="pgmSetVolume(this.value)" aria-label="Music volume on this device">
       <b>${v}%</b></label>
     <button type="button" class="pgm-pop-btn" onclick="pgmToggleMute()">${v === 0 ? 'Unmute' : 'Mute'}</button>
+    ${!pgmIsDm() && typeof musicAskOpen === 'function' ? '<button type="button" class="pgm-pop-btn" onclick="pgmClosePop();musicAskOpen()">Send the DM a song</button>' : ''}
     <div class="pgm-pop-note">This device only. The DM controls what plays.</div>`;
 }
 
@@ -270,12 +280,20 @@ function pgmMountChip() {
 // ── Start ────────────────────────────────────────────────────────────────────
 function pgmInit() {
   if (!pgmShouldRun()) return;
-  const a = document.createElement('audio');
-  a.id = 'page-music';
-  a.preload = 'auto';
+  const tag = document.createElement('audio');
+  tag.id = 'page-music';
+  tag.preload = 'auto';
+  tag.hidden = true;
+  document.body.appendChild(tag);
+  // The same element, able to play YouTube links too (js/lib/youtube-player.js).
+  const a = typeof musicSink === 'function' ? musicSink(tag) : tag;
   a.volume = pgmVolume() / 100;
-  a.hidden = true;
-  document.body.appendChild(a);
+  a.onvolume = v => pgmSetVolume(v);
+  if (typeof musicBoxInit === 'function') musicBoxInit({
+    name: () => pgm.name, playing: () => pgm.playing, duration: () => a.duration || 0, position: () => a.currentTime,
+    isDm: () => !!pgmDmToken(), send: pgmControl, setVolume: v => pgmSetVolume(v),
+    seek: p => { a.currentTime = p; pgmControl({ action: 'seek', position: p }); },
+  });
   pgm.audio = a;
   // The DM's device reports the track's length, as the table does.
   a.addEventListener('loadedmetadata', () => {

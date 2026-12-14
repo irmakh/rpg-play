@@ -1,10 +1,10 @@
-// Written by Irmak Hakman — 2026-11-17 15:00
+// Written by Irmak Hakman — 2026-12-15 00:22
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
 // ── Music Player — table screen module ───────────────────────────────────────
 // The table screen is an audio SINK: it holds the page's <audio> element, plays
-// whatever the DM broadcasts over realtime, and shows the Now Playing bar.
+// whatever the DM broadcasts over realtime, and shows the floating player.
 //
 // It owns NO player UI of its own. The controls live in /music.html, which the
 // modal loads in an iframe and the ↗ button opens as a standalone window — the
@@ -14,6 +14,8 @@
 let _musicPlaying     = false;
 let _musicCurrentName = null;
 let _musicDuration    = 0;
+let _musicPos         = 0;      // last known position, and when it was known
+let _musicPosAt       = 0;
 let _musicLoopMode    = 'none';
 let _musicSeeking     = false;
 let _musicProgressTick = null;
@@ -21,6 +23,12 @@ let _musicProgressTick = null;
 let _musicArb         = null;   // audio-ownership arbiter
 let _musicOwning      = true;   // does THIS window play the audio?
 let _musicModalLoaded = false;  // iframe src is set on first open, not on page load
+
+// The page's <audio>, which also plays YouTube links (js/lib/youtube-player.js).
+function _musicEl() {
+  const el = document.getElementById('bg-music');
+  return el && typeof musicSink === 'function' ? musicSink(el) : el;
+}
 
 // ── Time helpers ──────────────────────────────────────────────────────────────
 function fmtTime(s) {
@@ -42,7 +50,7 @@ function stopProgressTick() {
 }
 
 function tickProgress() {
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (!audioEl) return;
   const pos = audioEl.currentTime;
   const dur = isFinite(audioEl.duration) ? audioEl.duration : _musicDuration;
@@ -53,6 +61,7 @@ function tickProgress() {
 }
 
 function renderMusicPosition(pos) {
+  _musicPos = pos; _musicPosAt = Date.now();
   if (!_musicSeeking) {
     const sk = document.getElementById('now-playing-seek');
     if (sk) { sk.max = _musicDuration || 100; sk.value = pos; }
@@ -71,7 +80,7 @@ function updateDurationDisplay(dur) {
 
 // ── Resume audio from the server's playback state ─────────────────────────────
 function _resumeAudioFromServer() {
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (!audioEl) return;
   fetch('/api/sound/state').then(r => r.json()).then(st => {
     _musicLoopMode = st.loopMode || 'none';
@@ -82,7 +91,7 @@ function _resumeAudioFromServer() {
     _musicCurrentName = st.name;
     const currentPos  = st.currentPosition ?? 0;
 
-    if (!st.isPlaying) { updateNowPlaying(st.name, 'paused'); return; }
+    if (!st.isPlaying) { renderMusicPosition(currentPos); updateNowPlaying(st.name, 'paused'); return; }
 
     _musicPlaying = true;
     updateNowPlaying(st.name, _musicOwning ? 'loading' : 'playing');
@@ -94,6 +103,7 @@ function _resumeAudioFromServer() {
         audioEl.addEventListener('loadedmetadata', () => { audioEl.currentTime = currentPos; }, { once: true });
       }
       audioEl.src = st.url;
+      audioEl.trackName = st.name;
     } else if (currentPos > 0) {
       audioEl.currentTime = currentPos;
     }
@@ -106,8 +116,19 @@ function _resumeAudioFromServer() {
 
 // ── Init (called by table-main.js once the role is known) ─────────────────────
 function initMusicPlayer() {
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (!audioEl) return;
+  audioEl.onvolume = setLocalVolume;
+  // The floating player (js/lib/youtube-player.js) is the table's music display,
+  // for uploaded tracks too. The console has its own panel and only shows videos.
+  if (typeof musicBoxInit === 'function') musicBoxInit({
+    always: !document.getElementById('now-playing-bar'),
+    name: () => _musicCurrentName, playing: () => _musicPlaying, duration: () => _musicDuration,
+    position: () => _musicOwning && audioEl.src ? audioEl.currentTime
+      : _musicPos + (_musicPlaying ? (Date.now() - _musicPosAt) / 1000 : 0),
+    isDm: () => sessionRole === 'dm' && !!masterPw,
+    send: musicSendControl, seek: musicSeekSend, setVolume: setLocalVolume,
+  });
 
   const savedVol = localStorage.getItem('localVolume');
   if (savedVol !== null) applyLocalVolume(savedVol);
@@ -121,6 +142,8 @@ function initMusicPlayer() {
       }
     });
   } else {
+    const btn = document.getElementById('btn-send-song');
+    if (sessionRole === 'character' && btn) btn.style.display = '';
     const sk = document.getElementById('now-playing-seek');
     if (sk) { sk.style.pointerEvents = 'none'; sk.style.cursor = 'default'; }
   }
@@ -137,7 +160,7 @@ function initMusicPlayer() {
       },
       onRelease() {
         _musicOwning = false;
-        const el = document.getElementById('bg-music');
+        const el = _musicEl();
         if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
         stopProgressTick();
       },
@@ -159,7 +182,8 @@ function initMusicPlayer() {
 
 // ── SSE handler (called by table-realtime.js for 'sound' channel) ─────────────
 function handleSoundEvent(d) {
-  const audioEl = document.getElementById('bg-music');
+  if (d.action === 'requests') { if (typeof musicAskedLoad === 'function') musicAskedLoad(); return; }
+  const audioEl = _musicEl();
   if (!audioEl) return;
 
   if (d.action === 'play') {
@@ -176,6 +200,7 @@ function handleSoundEvent(d) {
           audioEl.addEventListener('loadedmetadata', () => { audioEl.currentTime = pos; }, { once: true });
         }
         audioEl.src = d.url;
+        audioEl.trackName = d.name;
       } else if (isSameTrack && typeof d.position === 'number' && Math.abs(audioEl.currentTime - d.position) > 1) {
         audioEl.currentTime = d.position;
       }
@@ -192,9 +217,10 @@ function handleSoundEvent(d) {
     if (_musicOwning) audioEl.pause();
     _musicPlaying = false;
     stopProgressTick();
+    if (typeof d.position === 'number') renderMusicPosition(d.position);
     updateNowPlaying(_musicCurrentName, 'paused');
   } else if (d.action === 'stop') {
-    if (_musicOwning) { audioEl.pause(); audioEl.src = ''; }
+    if (_musicOwning) { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); }
     _musicPlaying     = false;
     _musicCurrentName = null;
     stopProgressTick();
@@ -222,6 +248,7 @@ function updateNowPlaying(name, state) {
       state === 'paused'  ? 'Paused:'  :
       state === 'loading' ? 'Loading:' : 'Now playing:';
   if (nameEl) nameEl.textContent = name || '';
+  if (typeof ytmRender === 'function') ytmRender();
 }
 
 // ── Local volume — this machine only, shared by every window of the app ───────
@@ -231,7 +258,7 @@ function applyLocalVolume(val) {
   if (slider && String(slider.value) !== String(pct)) slider.value = pct;
   const label = document.getElementById('local-vol-pct');
   if (label) label.textContent = pct + '%';
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (audioEl) audioEl.volume = pct / 100;
   localStorage.setItem('localVolume', String(pct));
 }
@@ -253,22 +280,20 @@ function musicSeekSend(val) {
   if (sessionRole !== 'dm') return;
   _musicSeeking = false;
   const pos = parseFloat(val);
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (audioEl && _musicOwning) audioEl.currentTime = pos;
   musicSendControl({ action: 'seek', position: pos });
 }
 
 function applyLoopToAudio(mode) {
-  const audioEl = document.getElementById('bg-music');
+  const audioEl = _musicEl();
   if (!audioEl) return;
   audioEl.loop = (mode === 'track');
   // Only the DM's client advances the playlist, and only while it is the window
   // actually playing the track — otherwise every client would fire a 'next'.
-  audioEl.onended = (sessionRole === 'dm' && _musicOwning)
-    ? (mode === 'playlist' ? () => musicSendControl({ action: 'next' })
-     : mode === 'none'     ? () => musicSendControl({ action: 'stop' })
-     : null)
-    : null;
+  // The server knows what comes next: the queue, then the playlist.
+  audioEl.onended = sessionRole === 'dm' && _musicOwning
+    && mode !== 'track' ? () => musicSendControl({ action: 'ended', url: audioEl.src }) : null;
 }
 
 function musicSendControl(body) {

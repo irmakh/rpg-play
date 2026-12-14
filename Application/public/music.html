@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Written by Irmak Hakman — 2026-12-12 04:25 -->
+<!-- Written by Irmak Hakman — 2026-12-15 00:22 -->
 <!-- Copyright (c) 2026 Irmak Hakman — SPDX-License-Identifier: BUSL-1.1 (see LICENSE) -->
 <html lang="en">
 <head>
@@ -111,7 +111,14 @@ body.dm #pl-row{display:block}
 body.dm #transport{display:flex}
 body.dm #loops{display:flex}
 body.dm #tracks-wrap{display:flex}
+body.dm #queue-wrap{display:block;border-top:1px solid var(--rule);padding-top:calc(8px*var(--fs, 1))}
+#queue{max-height:calc(130px*var(--fs, 1));overflow-y:auto;scrollbar-width:thin;margin-top:calc(5px*var(--fs, 1))}
+#asked{flex:none;border:1px solid var(--arc);border-radius:calc(6px*var(--fs, 1))}
 body.dm #lnk-playlists{display:inline-block}
+
+/* With the YouTube player on top the window is short: scroll what is below it. */
+body:has(#ytm-slot) #body{overflow-y:auto}
+body:has(#ytm-slot) #tracks-wrap,body:has(#ytm-slot) #tracks{flex:none;overflow:visible}
 
 #owner-note{font-size:calc(12px * var(--fs, 1)); color:var(--ash); text-align:center; min-height:calc(12px*var(--fs, 1))}
 </style>
@@ -176,6 +183,18 @@ body.dm #lnk-playlists{display:inline-block}
 
   <div id="owner-note"></div>
 
+  <!-- Player: ask the DM for a song. DM: the songs players asked for. -->
+  <button class="btn" id="ask-btn" onclick="musicAskOpen()" hidden>Send the DM a song</button>
+  <div id="asked" hidden></div>
+
+  <!-- DM: what plays next, before the playlist goes on -->
+  <div class="dm-only" id="queue-wrap">
+    <div class="row"><span class="lbl" style="flex:1">Up next</span>
+      <button class="btn sm" onclick="musicAskOpen()">+ YouTube link</button>
+      <button class="btn sm" id="queue-clear" onclick="queueCall('DELETE')" hidden>Clear</button></div>
+    <div id="queue"></div>
+  </div>
+
   <!-- DM: the tracks in the selected playlist -->
   <div class="dm-only" id="tracks-wrap">
     <span class="lbl">Tracks</span>
@@ -188,6 +207,7 @@ body.dm #lnk-playlists{display:inline-block}
 <script src="/js/lib/esc.js"></script>
 <script src="/js/lib/realtime.js"></script>
 <script src="/js/lib/music-sync.js"></script>
+<script src="/js/lib/youtube-player.js"></script>
 <script>
 // ── Music surface ─────────────────────────────────────────────────────────────
 // ONE page serving three contexts:
@@ -201,7 +221,7 @@ body.dm #lnk-playlists{display:inline-block}
 
 const params   = new URLSearchParams(location.search);
 const EMBED    = params.get('embed') === '1';   // table modal: parent owns the audio
-const audio    = document.getElementById('audio');
+const audio    = musicSink(document.getElementById('audio'));   // plays YouTube links too
 
 let role       = 'none';
 let masterPw   = '';
@@ -213,6 +233,8 @@ let stName     = null;      // track name
 let stPlaying  = false;
 let stPlaylist = null;
 let stTrackIdx = 0;
+let stQueued   = false;     // playing from the queue, not the playlist's own track
+let queue      = [];
 let stDuration = 0;
 let stLoop     = 'none';
 
@@ -301,12 +323,39 @@ function renderTracks() {
   // Only highlight the active track when the selected playlist is the one the
   // table is actually playing — otherwise browsing a playlist would falsely
   // mark its 3rd track as live.
-  const activeIdx = (currentPl && currentPl.id === stPlaylist) ? stTrackIdx : -1;
+  const activeIdx = (currentPl && currentPl.id === stPlaylist && !stQueued) ? stTrackIdx : -1;
   el.innerHTML = tracks.map((t, i) => `
     <div class="trk${i === activeIdx ? ' active' : ''}" onclick="playTrack(${i})" title="${esc(t.name)}">
       <span class="trk-idx">${i === activeIdx ? (stPlaying ? '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg> ' : '<svg class="lt-icon" aria-hidden="true" focusable="false"><use href="#i-pause"></use></svg> ') : (i + 1) + '.'}</span>
       <span class="trk-name">${esc(t.name)}</span>
+      <button class="btn sm" onclick="event.stopPropagation();queueAdd('${esc(t.id)}')" title="Play after the current track">+ Queue</button>
     </div>`).join('');
+}
+
+// ── Queue (DM) ────────────────────────────────────────────────────────────────
+const queueCall = (method, path = '', body) => fetch('/api/sound/queue' + path, {
+  method, headers: { 'Content-Type': 'application/json', 'X-Master-Password': masterPw },
+  ...(body ? { body: JSON.stringify(body) } : {}),
+}).catch(() => {});
+async function loadQueue() {
+  if (!isDM) return;
+  const r = await queueCall('GET');
+  if (!r || !r.ok) return;
+  queue = await r.json();
+  $('queue').innerHTML = !queue.length ? '<div class="empty">Nothing queued. The playlist goes on by itself.</div>' : queue.map((t, i) => `
+    <div class="trk" style="cursor:default" title="${esc(t.name)}">
+      <span class="trk-idx">${i + 1}.</span>
+      <span class="trk-name">${esc(t.name)}${t.by ? ` <small>(${esc(t.by)})</small>` : ''}</span>
+      ${i ? `<button class="btn sm" onclick="queueUp(${i})" aria-label="Move up" title="Move up">↑</button>` : ''}
+      <button class="btn sm" onclick="queueCall('DELETE','/${esc(t.id)}')" aria-label="Remove from the queue" title="Remove">×</button>
+    </div>`).join('');
+  $('queue-clear').hidden = !queue.length;
+}
+function queueAdd(soundId) { queueCall('POST', '', { soundId }); }
+function queueUp(i) {
+  const ids = queue.map(q => q.id);
+  ids.splice(i - 1, 0, ids.splice(i, 1)[0]);
+  queueCall('POST', '/order', { ids });
 }
 
 // ── Position clock ────────────────────────────────────────────────────────────
@@ -342,10 +391,8 @@ function applyLoopToAudio() {
   audio.loop = (stLoop === 'track');
   // Only the DM's client advances the playlist — every client hitting 'next' at
   // the end of a track would fire one request per player.
-  audio.onended = !isDM ? null
-    : stLoop === 'playlist' ? () => sendControl({ action: 'next' })
-    : stLoop === 'none'     ? () => sendControl({ action: 'stop' })
-    : null;
+  // The server knows what comes next: the queue, then the playlist.
+  audio.onended = isDM && stLoop !== 'track' ? () => sendControl({ action: 'ended', url: audio.src }) : null;
 }
 
 function playAudio(url, position) {
@@ -356,6 +403,7 @@ function playAudio(url, position) {
       audio.addEventListener('loadedmetadata', () => { audio.currentTime = position; }, { once: true });
     }
     audio.src = url;
+    audio.trackName = stName;
   } else if (position > 0 && Math.abs(audio.currentTime - position) > 1) {
     audio.currentTime = position;
   }
@@ -378,6 +426,7 @@ function applyVolume(v, broadcast) {
   if (broadcast && arbiter) arbiter.post({ t: 'volume', v: pct });
 }
 function onVolInput(v) { applyVolume(v, true); }
+audio.onvolume = onVolInput;
 
 // ── Seek (DM only — players get pointer-events:none on the slider) ────────────
 function onSeekInput(v) {
@@ -416,13 +465,11 @@ function togglePlay() {
   if (stPlaying) {
     sendControl({ action: 'pause', position: currentPos() });
   } else {
-    // Resume the live playlist if there is one, otherwise start whatever the DM
-    // has selected in the dropdown.
-    const plId = stPlaylist || ($('pl-sel') && $('pl-sel').value) || '';
-    if (!plId) return;
-    const idx = plId === stPlaylist ? stTrackIdx : 0;
-    const pos = plId === stPlaylist ? currentPos() : 0;
-    sendControl({ action: 'play', playlistId: plId, trackIndex: idx, position: pos });
+    // Resume what is paused, otherwise start whatever the DM has selected in
+    // the dropdown.
+    if (stName) { sendControl({ action: 'resume', position: currentPos() }); return; }
+    const plId = ($('pl-sel') && $('pl-sel').value) || '';
+    if (plId) sendControl({ action: 'play', playlistId: plId, trackIndex: 0, position: 0 });
   }
 }
 
@@ -477,6 +524,7 @@ function applyServerState(st) {
   stLoop     = st.loopMode || 'none';
   stTrackIdx = st.trackIndex != null ? st.trackIndex : 0;
   stPlaylist = st.playlistId || null;
+  stQueued   = !!st.queued;
   stDuration = st.duration || 0;
   stName     = st.url ? st.name : null;
   stPlaying  = !!st.isPlaying;
@@ -499,10 +547,13 @@ function refreshFromServer() {
 
 // ── Realtime sound events ─────────────────────────────────────────────────────
 function onSound(d) {
+  if (d.action === 'requests') { musicAskedLoad(); return; }
+  if (d.action === 'queue') { loadQueue(); return; }
   if (d.action === 'play') {
     stName     = d.name;
     stPlaying  = true;
     stTrackIdx = d.trackIndex != null ? d.trackIndex : 0;
+    stQueued   = !!d.queued;
     if (d.playlistId) stPlaylist = d.playlistId;
     if (d.duration) { stDuration = d.duration; renderDuration(); }
     markPosition(d.position || 0);
@@ -612,6 +663,9 @@ audio.addEventListener('loadedmetadata', () => {
   }
 });
 
+$('ask-btn').hidden = role !== 'character';
+musicAskedInto($('asked'));
+loadQueue();
 loadPlaylists().then(refreshFromServer);
 connectRealtime({ sound: onSound });
 </script>
