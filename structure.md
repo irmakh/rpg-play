@@ -276,6 +276,7 @@ char_sheet/
 │   │       ├── lib-esc.test.js         #     HTML-escape helper
 │   │       ├── lib-upload-paths.test.js#     Upload path resolution
 │   │       ├── localdb-import.test.js  #     localdb import
+│   │       ├── mediadb.test.js         #     Chat media cap leaves map pictures alone
 │   │       ├── login-guard.test.js     #     Failed-login lockout
 │   │       ├── music-sync.test.js      #     Music audio ownership
 │   │       ├── page-music.test.js      #     Music on every page: which pages play, ownership, tap to resume
@@ -373,6 +374,8 @@ char_sheet/
 ├── memory/                             # GOTCHA: persistent memory
 │   └── MEMORY.md                       #   Session-start index (daily logs are untracked)
 ├── tools/                              # GOTCHA: execution scripts
+│   ├── maps/
+│   │   └── relink_map_pictures.py      #     Relink prepared maps to pictures still on disk (dry run unless --apply)
 │   ├── memory/                         #   Memory tool scripts (Python)
 │   │   ├── __init__.py                 #     Package marker
 │   │   ├── embed_memory.py             #     Generate embeddings for search

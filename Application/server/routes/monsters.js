@@ -1,4 +1,4 @@
-// Written by Irmak Hakman — 2026-12-04 00:05
+// Written by Irmak Hakman — 2026-12-14 11:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 import { registerDeleteUndo } from '../../lib/undo.js';
@@ -112,7 +112,9 @@ export default function register(app, ctx) {
       }
       if (toInsert.length === 0) return res.status(400).json({ error: 'No valid monsters found' });
       for (const m of toInsert) ldb.createMonster(m.id, m);
-      res.json({ ok: true, count: toInsert.length });
+      // ids: in the order they were sent, entries with no name left out, so a
+      // tool can link tokens to the monsters it just made.
+      res.json({ ok: true, count: toInsert.length, ids: toInsert.map(m => m.id) });
     } catch (err) { console.error(err); res.status(500).json({ error: 'Server error' }); }
   });
 

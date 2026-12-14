@@ -1,4 +1,4 @@
-// Written by Irmak Hakman in 2026.
+// Written by Irmak Hakman — 2026-12-14 11:10
 // Copyright (c) 2026 Irmak Hakman
 // SPDX-License-Identifier: BUSL-1.1  (see LICENSE)
 
@@ -88,6 +88,16 @@ describe('POST /api/monsters/import — raw stat blocks (the 5etools paste path)
 
   it('rejects an empty array', async () => {
     expect((await importRaw({ monsters: [] })).status).toBe(400);
+  });
+
+  it('returns the new ids in the order the monsters were sent', async () => {
+    const res = await importRaw({ monsters: [
+      { ...RAW_GOBLIN, name: 'Zombie' }, { cr: '1' }, { ...RAW_GOBLIN, name: 'Aboleth' },
+    ] });
+    expect(res.body).toMatchObject({ ok: true, count: 2 });
+    // The entry with no name is skipped and has no id.
+    expect(res.body.ids).toHaveLength(2);
+    expect(res.body.ids.map(id => ldb.getMonster(id).name)).toEqual(['Zombie', 'Aboleth']);
   });
 
   it('rejects an array with nothing valid in it', async () => {

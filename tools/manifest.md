@@ -12,6 +12,10 @@
 - **hybrid_search.py** - Combined keyword + semantic search for best results
 - **embed_memory.py** - Generate and manage embeddings for memory entries
 
+## Map Tools (`tools/maps/`)
+
+- **relink_map_pictures.py** - Gives prepared maps their picture back when the `prep-map-<id>` row in `media.db` is gone (or names a missing file) but the picture is still under `public/uploads/` and has the map's recorded size (one of another size is listed as CHECK, never linked). `python3 tools/maps/relink_map_pictures.py [--campaign <id|slug|name>] [--app-dir <dir>] [--apply]`; a dry run that only reports unless `--apply` is given. Standard library only, so it runs without Docker
+
 ## Application Tools (`Application/scripts/`)
 
 - **build_templates.py** - Generates `public/css/templates.css`, the twenty large-text display templates (Visme's first twenty website colour schemes mapped onto the design tokens, `--fs` 1.2), each with a second block setting the console's `--c-*` tokens (focus and turn colours chosen so they never resemble foe or ok), plus the template pop-up styles. Checks every text colour for WCAG AA on all four surfaces and moves a failing colour's OKLCH lightness until it passes, and checks the ids match `public/js/lib/template.js`. Edit the palettes there, never templates.css. Run: `python3 scripts/build_templates.py` (`--check` reports only).
@@ -43,7 +47,7 @@
 
 **`Application/lib/passwords.js`** — `hashPassword` / `verifyPassword` (scrypt, `salt:hash` format), shared by the server, the registry and the bootstrap.
 
-**`Application/db/mediadb.js`** — `openMediaDb(file)`: per-campaign `shared_media` (chat images + the table map blob), lifted out of `server.js`. The 50-item cap is now per campaign, so a busy campaign no longer evicts a quiet one's map.
+**`Application/db/mediadb.js`** — `openMediaDb(file)`: per-campaign `shared_media` (chat images + the table map blob), lifted out of `server.js`. The 50-item cap is per campaign and covers chat media only: the `table-map` and `prep-map-<id>` rows are neither counted nor removed by it.
 
 **`Application/db/localdb.js`** — now `openCampaignDb(file)`, a factory returning the same 120-name API. Function bodies are unchanged; they close over a per-campaign `db`. `lootRowToTreasury`, `shopRowToTreasury`, `normalizeShopTags` and `SHOP_MAX_ACTIVE_TAGS` stay module-level exports because they are pure. `db/storiesdb.js` (`openStoriesDb`) and `aiDM/db.js` (`openAiDmDb`) got the same treatment.
 

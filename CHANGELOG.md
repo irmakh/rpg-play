@@ -21,6 +21,19 @@ went out with, marked *(no frontend bump)*.
 
 ---
 
+## Server update — 2026-12-14 — Map pictures stay, monster import returns ids *(no frontend bump)*
+
+- **Map pictures no longer disappear.** Only the 50 newest chat pictures and sounds are
+  kept, but the maps' pictures were counted with them, so a chat upload past the limit
+  could take the picture off a prepared map or the table. Now only chat media counts, and
+  only chat media is removed.
+- New tool `tools/maps/relink_map_pictures.py` gives a prepared map its picture back when
+  the file is still on disk. It only reports unless run with `--apply`.
+- `POST /api/monsters/import` also answers with `ids`, the new monsters' ids in the order
+  they were sent.
+
+---
+
 ## [418] — 2026-12-12 — Shop, treasury, music and checks on what the server stores
 
 - **Buying keeps your coins as they are.** You pay with your smallest coins first, and
