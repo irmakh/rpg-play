@@ -59,6 +59,7 @@
 - Free loot (session 83, FRONTEND_VERSION 143): players SELECT free loot and the DM approves — nothing reaches an inventory without an approval. treasury_requests table per campaign; requesters are visible to ALL players (deliberate); approve reuses grantItems() + loot_logs; stock exhaustion auto-declines the rest; /api/treasury/claim is now an alias for /api/treasury/request. DM UI: 🙋 Requests panel beside the Ledger + per-item Requested-by section.
 - Notification system (session 83, FRONTEND_VERSION 144, phase 1 of 3): server/notify.js provides ctx.notify({to,kind,title,body,priority,data}) to every route — 'dm'/'all'/'players'/charId, priority alert vs feed. Per-campaign notifications + notification_recipients tables, fan-out one row per recipient (like handout_recipients), server-side seenAt. Routes in server/routes/notifications.js scope every action to viewer(req). Client js/lib/notifications.js + css/notifications.css: a page opts in just by having a [data-notif-bell] element. Wired: loot granted/declined, loot requested (DM), handout, combat start, your turn. TODO phase 2 (more pages, ambient + character-change events) and phase 3 (dice/chat coalescing, Electron native popups via window.rpgDesktop.notify + Desktop rebuild). GOTCHA: a frontend edit without a version bump is masked by the SERVICE WORKER cache — in tests use session.clearStorageData({storages:['serviceworkers','cachestorage']}), clearCache() is not enough.
 - Notifications phase 3 (FRONTEND_VERSION 146): dice + chat fold via coalescing (notifications.count column, 45s window, same kind+actorName, rebroadcast under the original id so the client replaces in place); ONLY /api/chat notifies for rolls, never /api/dice/broadcast, or every roll is announced twice. Desktop native popups: window.rpgDesktop.notify -> ipcMain 'notify:show' -> Electron Notification, click restores+focuses the raising window. All three notification phases complete; Desktop rebuilt but NOT uploaded.
+- **YouTube music, queue, song requests (v423)**: a sound may be a YouTube link (mime video/youtube), played in YouTube's own player (public/js/lib/youtube-player.js); server side in lib/youtube.js and routes/sound.js. Scene Prep 0.13.0 sends its music this way.
 
 ## Key Facts — App Stack
 
@@ -170,5 +171,5 @@
 - 2026-12-14: server-only release on top of v418, commit 125c81e (the chat media cap no longer removes map pictures; POST /api/monsters/import returns ids). Production restarted and serving it. Lost map pictures are NOT to be relinked (user's choice); tools/maps/relink_map_pictures.py exists if that changes.
 ---
 
-*Last updated: 2026-12-14*
+*Last updated: 2026-12-15*
 *This file is the source of truth for persistent facts. Edit directly to update.*
